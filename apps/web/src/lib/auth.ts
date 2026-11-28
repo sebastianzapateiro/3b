@@ -6,13 +6,13 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
-import { twoFactor } from "better-auth/plugins";
+import { magicLink, twoFactor } from "better-auth/plugins";
 import { db, schema } from "@las3b/db";
 import { ipDeLaPeticion, registrarConsentimientos } from "./consentimientos";
 import { POLITICAS_POR_TIPO, tipoDeCabeceras } from "./ingreso";
 import { eq } from "drizzle-orm";
 import { enviarCorreo } from "./correo";
-import { bienvenidaCliente, bienvenidaProveedor, confirmarCorreo, recuperarClave } from "./plantillas";
+import { bienvenidaCliente, bienvenidaProveedor, confirmarCorreo, enlaceIngreso, recuperarClave } from "./plantillas";
 
 export const googleHabilitado = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 
@@ -24,8 +24,7 @@ const social = {
   ...(appleHabilitado ? { apple: { clientId: process.env.APPLE_CLIENT_ID!, clientSecret: process.env.APPLE_CLIENT_SECRET! } } : {}),
 };
 
-/**
- * El sitio puede servirse con y sin «www» (según el dominio principal en Vercel). Better Auth rechaza con
+/** El sitio puede servirse con y sin «www» (según el dominio principal en Vercel). Better Auth rechaza con
  * INVALID_ORIGIN cualquier origen distinto de BETTER_AUTH_URL, así que se aceptan ambas variantes del mismo dominio.
  */
 function origenesConfiables(): string[] {
@@ -67,6 +66,8 @@ export const auth = betterAuth({
   }),
   emailAndPassword: {
     enabled: true,
+    // El registro genera la clave en el servidor (/api/v1/registro) y nadie la ve: el ingreso es por enlace mágico.
+    // Se conserva para cuentas del backoffice (clave + TOTP) y para recuperación, no como método habitual.
     minPasswordLength: 8,
     requireEmailVerification: true,
     revokeSessionsOnPasswordReset: true,
@@ -81,7 +82,7 @@ export const auth = betterAuth({
     sendVerificationEmail: async ({ user, url }) => {
       void enviarCorreo({ para: user.email, ...confirmarCorreo({ nombre: user.name, url }) });
     },
-    // Al confirmar el correo: bienvenida de proveedor (si tiene perfil de proveedor) o de cliente.
+    // Después de confirmar el correo, enviamos un mensaje de bienvenida y indicamos cómo ingresar.
     afterEmailVerification: async (user) => {
       const [prov] = await db.select({ id: schema.proveedores.id }).from(schema.proveedores).where(eq(schema.proveedores.usuarioId, user.id)).limit(1);
       void enviarCorreo({ para: user.email, ...(prov ? bienvenidaProveedor({ nombre: user.name }) : bienvenidaCliente({ nombre: user.name })) });
@@ -173,7 +174,19 @@ export const auth = betterAuth({
     },
   },
   // «Confiar en este equipo» dura lo mismo que la sesión del backoffice (8 h); por defecto Better Auth usa 30 días.
-  plugins: [twoFactor({ issuer: "LasTresB", trustDeviceMaxAge: 8 * 60 * 60 }), nextCookies()],
+  plugins: [
+    twoFactor({ issuer: "LasTresB", trustDeviceMaxAge: 8 * 60 * 60 }),
+    // Ingreso sin clave: solo cuentas ya registradas y con correo confirmado. Token de un solo uso, hashear en base.
+    magicLink({
+      expiresIn: 15 * 60,
+      disableSignUp: true,
+      storeToken: "hashed",
+      sendMagicLink: async ({ email, url }) => {
+        void enviarCorreo({ para: email, ...enlaceIngreso({ url }) });
+      },
+    }),
+    nextCookies(),
+  ],
 });
 
 export type Session = typeof auth.$Infer.Session;

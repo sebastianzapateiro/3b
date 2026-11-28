@@ -10,6 +10,9 @@ export type Variante = "base" | "localidad" | "urgente" | "economico";
 
 const MARCA = "| LasTresB";
 const mayuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Títulos de las tarjetas de trabajos/problemas: empiezan con mayúscula, sin alterar las claves de búsqueda. */
+export const capitalizar = mayuscula;
 const sinBogota = (principal: string) => principal.replace(/ en Bogotá$/i, "");
 
 /** Texto que cierra la línea de título: evita pasar de 60 caracteres. */
@@ -41,7 +44,18 @@ export function titulo(sub: Subcategoria, v: Variante, localidad?: string): stri
   return ajustar([completo, corto, `${sub.nombre} en ${localidad ?? "Bogotá"}`]);
 }
 
-/** Descripción de 140 a 155 caracteres con la palabra principal, una búsqueda relacionada y un llamado a la acción. */
+/**
+ * H1 visible de la landing de especialidad: promete servicio a domicilio en Bogotá sin inventarlo.
+ * «Maestro de obra y construcción» ya trae esa wording en el catálogo y suena mejor sin «a domicilio».
+ */
+export function titularLanding(sub: Subcategoria, v: Variante, localidad?: string): string {
+  if (v !== "base") return h1(sub, v, localidad);
+  if (sub.slug === "maestro-de-obra") return "Maestro de obra y construcción en Bogotá";
+  const base = sinBogota(sub.seo.principal);
+  return base.toLowerCase().includes("a domicilio") ? mayuscula(base) : `${mayuscula(base)} a domicilio en Bogotá`;
+}
+
+/** Descripción de 140 a 155 caracteres: palabra principal y primera búsqueda relacionada; se recorta lo demás si no cabe. */
 export function descripcion(sub: Subcategoria, v: Variante, localidad?: string): string {
   const [r1, r2] = sub.seo.relacionadas;
   const cuerpo: Record<Variante, string> = {
@@ -50,10 +64,16 @@ export function descripcion(sub: Subcategoria, v: Variante, localidad?: string):
     urgente: `${h1(sub, v)}: proveedores que declaran atender urgencias, con reseñas reales.`,
     economico: `${h1(sub, v)}: compara el precio desde de proveedores verificados y sus reseñas.`,
   };
-  const piezas = [cuerpo[v], r1 ? `También ${r1}${r2 ? ` y ${r2}` : ""}.` : "", "Contacta por WhatsApp, sin comisiones."].filter(Boolean);
+  let relacionada = r1 ? `También ${r1}${r2 ? ` y ${r2}` : ""}.` : "";
+  const piezas = [cuerpo[v], relacionada, "Contacta por WhatsApp, sin comisiones."].filter(Boolean);
   let texto = piezas.join(" ");
-  while (texto.length > 155 && piezas.length > 2) {
-    piezas.splice(piezas.length - 2, 1);
+  while (texto.length > 155) {
+    if (r2 && relacionada.includes(` y ${r2}`)) {
+      relacionada = `También ${r1}.`;
+      piezas[1] = relacionada;
+    } else if (piezas.length > 2) {
+      piezas.pop();
+    } else break;
     texto = piezas.join(" ");
   }
   if (texto.length < 140) texto = `${texto} Gratis para ti.`;
@@ -73,6 +93,11 @@ export function introduccion(sub: Subcategoria, v: Variante, localidad?: string,
     return `${sub.seo.intro} Esta lista está ordenada por el «precio desde» que cada proveedor publica. Es un valor orientativo: el precio final lo acuerdas con él antes de empezar.`;
   }
   return sub.seo.intro;
+}
+
+/** Microcopia de respaldo de un trabajo: invita a pedir cotización, sin inventar diagnósticos ni precios. */
+export function descripcionProblema(sub: Subcategoria, problema: string): string {
+  return `¿Necesitas ${capitalizar(problema)}? Pide cotización a especialistas en ${sub.nombre.toLowerCase()} en Bogotá y acuerda precio y fecha directo por WhatsApp o llamada.`;
 }
 
 const cop = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
@@ -102,3 +127,10 @@ export function preguntas(sub: Subcategoria, o: { localidad?: string; precios: n
 
 /** Aviso fijo de la página urgente de gas. Es solo una indicación de seguridad: LasTresB no publica números de servicios públicos. */
 export const AVISO_GAS = "Si hueles gas, sal del lugar, no enciendas luces y llama a la línea de emergencias de tu empresa de gas.";
+
+/**
+ * Regla de negocio (CU-30, CU-71): la mensajería solo transporta carga.
+ * Se muestra en la landing de Mensajería; no se mezcla con los campos SEO para no debilitar la guardia
+ * que prohíbe ofrecer transporte de personas en la taxonomía.
+ */
+export const AVISO_MENSAJERIA = "Solo documentos, encomiendas y paquetes. No es transporte de pasajeros ni de personas.";

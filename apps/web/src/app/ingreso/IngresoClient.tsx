@@ -46,7 +46,7 @@ const VISUAL: Record<Tipo, { foto: string; alt: string; titulo: string; puntos: 
 
 const AVISOS: Record<Exclude<Aviso_, null>, { tono: "exito" | "error"; texto: string }> = {
   verificado: { tono: "exito", texto: "Tu correo quedó confirmado. Ya puedes ingresar." },
-  clave: { tono: "exito", texto: "Listo, cambiaste tu clave. Ingresa con la nueva." },
+  clave: { tono: "exito", texto: "Listo, cambiaste tu clave. Pide un enlace para ingresar." },
   enlace: { tono: "error", texto: "El enlace venció o ya se usó. Ingresa y te enviamos uno nuevo." },
   oauth: { tono: "error", texto: "No pudimos completar el ingreso. Intenta de nuevo o usa tu correo." },
 };

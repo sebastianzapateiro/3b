@@ -10,7 +10,7 @@ import { SITIO_URL } from "@/lib/seo";
 import { construirSitemap, type DatosSitemap } from "@/lib/sitemap-construir";
 
 const OFICIOS = ["Plomería", "Electricidad", "Aseo y limpieza"]; // alfabético por segmento: aseo-y-limpieza, electricidad, plomeria
-const vacio: DatosSitemap = { proveedores: [], localidades: [], oficios: [], combinaciones: [], minimo: 3 };
+const vacio: DatosSitemap = { proveedores: [], localidades: [], oficios: [], combinaciones: [], categorias: [], minimo: 1, minimoCombinada: 2 };
 
 const ficha = (extra: Partial<PortafolioCompleto> = {}) =>
   ({

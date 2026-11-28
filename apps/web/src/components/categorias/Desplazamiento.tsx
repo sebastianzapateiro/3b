@@ -1,15 +1,17 @@
 "use client";
 
 /**
- * P1 · Carrusel del Home que se desplaza solo, poco a poco, hacia la derecha y vuelve a empezar sin saltos
- * (el contenido va dos veces; al terminar la primera vuelta se reubica). Se detiene al pasar el cursor, al tocarlo,
- * con el foco del teclado y si la persona prefiere menos movimiento; además trae un botón para pausar.
+ * P1 · Carrusel del Home (tiles de categoría o píldoras de oficios) que se desplaza solo, poco a poco,
+ * hacia la derecha y vuelve a empezar sin saltos (el contenido va dos veces; al terminar la primera vuelta se
+ * reubica). Se detiene al pasar el cursor, al tocarlo, con el foco del teclado y si la persona prefiere menos
+ * movimiento; además trae un botón para pausar. `clase` permite cambiar la cuadrícula por una fila flexible.
  */
 import { useEffect, useRef, useState } from "react";
 
 const VELOCIDAD_PX_S = 36;
 
-export function Desplazamiento({ children, copia, etiqueta }: { children: React.ReactNode; copia: React.ReactNode; etiqueta: string }) {
+export function Desplazamiento({ children, copia, etiqueta, clase }: { children: React.ReactNode; copia: React.ReactNode; etiqueta: string; clase?: string }) {
+  const claseContenedor = clase ?? "-mx-5 grid auto-cols-[78%] grid-flow-col grid-rows-1 gap-3 overflow-x-auto scroll-px-5 px-5 pb-3 sm:-mx-6 sm:auto-cols-[300px] sm:gap-4 sm:px-6 sm:scroll-px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
   const ref = useRef<HTMLDivElement>(null);
   const copiaRef = useRef<HTMLDivElement>(null);
   const [pausado, setPausado] = useState(false);
@@ -63,7 +65,7 @@ export function Desplazamiento({ children, copia, etiqueta }: { children: React.
         role="region"
         aria-label={etiqueta}
         tabIndex={0}
-        className="-mx-5 grid auto-cols-[78%] grid-flow-col grid-rows-1 gap-3 overflow-x-auto scroll-px-5 px-5 pb-3 sm:-mx-6 sm:auto-cols-[300px] sm:gap-4 sm:px-6 sm:scroll-px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className={claseContenedor}
       >
         {children}
         {/* La copia solo sirve para el bucle visual: fuera del teclado y de los lectores de pantalla. */}
