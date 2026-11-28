@@ -4,7 +4,7 @@ import { sql } from "drizzle-orm";
 import { consultar } from "@las3b/db";
 import { urlPublica } from "@/lib/almacenamiento";
 import { FICHA_INDEXABLE_SQL, localidadesIndexables } from "@/lib/indexacion";
-import { conteosPorOficio, conteosPorOficioYLocalidad, minProveedoresSeo } from "@/lib/publicacion";
+import { conteosPorCategoria, conteosPorOficio, conteosPorOficioYLocalidad, minProveedoresSeo } from "@/lib/publicacion";
 import { construirSitemap, type DatosSitemap } from "@/lib/sitemap-construir";
 
 /**
@@ -41,7 +41,9 @@ const leerDatos = unstable_cache(
       localidades: [...localidades],
       oficios: (await conteosPorOficio()).map((c) => ({ ...c, modificado: aTexto(c.modificado) })),
       combinaciones: (await conteosPorOficioYLocalidad()).map((c) => ({ ...c, modificado: aTexto(c.modificado) })),
-      minimo: await minProveedoresSeo(),
+      categorias: await conteosPorCategoria(),
+      minimo: await minProveedoresSeo("base"),
+      minimoCombinada: await minProveedoresSeo("combinada"),
     };
   },
   ["sitemap-datos"],

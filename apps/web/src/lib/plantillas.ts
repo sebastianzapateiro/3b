@@ -70,6 +70,11 @@ export function confirmarCorreo(d: { nombre?: string | null; url: string }): Men
   return armar({ asunto: "Confirma tu correo en LasTresB", nombre: d.nombre, titulo: "Confirma tu correo", cuerpo: ["Un último paso para activar tu cuenta."], boton: { texto: "Confirmar mi correo", url: d.url }, pie: "Si no creaste una cuenta en LasTresB, ignora este correo." });
 }
 
+/** Ingreso sin clave: enlace mágico enviado al correo (vence en 15 minutos). */
+export function enlaceIngreso(d: { nombre?: string | null; url: string }): Mensaje {
+  return armar({ asunto: "Tu enlace para ingresar a LasTresB", nombre: d.nombre, titulo: "Entra a LasTresB", cuerpo: ["Usa este enlace para entrar a tu cuenta. No necesitas clave y vence en 15 minutos."], boton: { texto: "Ingresar a LasTresB", url: d.url }, pie: "Si no lo pediste, ignora este correo: tu cuenta sigue segura." });
+}
+
 /** Recuperar clave (la persona lo pidió). */
 export function recuperarClave(d: { nombre?: string | null; url: string }): Mensaje {
   return armar({ asunto: "Cambia tu clave de LasTresB", nombre: d.nombre, titulo: "Crea una clave nueva", cuerpo: ["Usa este enlace para elegir una clave nueva. Vence en 1 hora."], boton: { texto: "Crear clave nueva", url: d.url }, pie: "Si no lo pediste, ignora este correo: tu clave no cambia." });

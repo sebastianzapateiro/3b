@@ -13,7 +13,7 @@ const VARIANTE: Variante = "economico";
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const d = await cargarPaginaServicio({ oficio: (await params).sub, variante: VARIANTE });
   if (!d || d.publicar === "no") return {};
-  return meta({ titulo: titulo(d.sub, VARIANTE), descripcion: descripcion(d.sub, VARIANTE), ruta: `/servicios/${d.sub.slug}/economico` });
+  return meta({ titulo: titulo(d.sub, VARIANTE), descripcion: descripcion(d.sub, VARIANTE), ruta: `/servicios/${d.sub.slug}/economico`, noindex: d.publicar !== "si" });
 }
 
 export default async function Servicio_economico({ params }: Props) {

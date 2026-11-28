@@ -15,8 +15,12 @@ export type DatosSitemap = {
   localidades: string[];
   oficios: { oficio: string; total: number; urgentes: number; conPrecio: number; modificado: string | null }[];
   combinaciones: { oficio: string; localidad: string; total: number; modificado: string | null }[];
-  /** Mínimo de proveedores para publicar una página de oficio (`min_proveedores_seo`). */
+  /** Categorías con al menos una ficha indexable (conteosPorCategoria), para no enviar categorías vacías. */
+  categorias: { categoria: string; total: number }[];
+  /** Mínimo para la página base del oficio (`min_proveedores_seo`). */
   minimo: number;
+  /** Mínimo para oficio + localidad, urgente y económico. */
+  minimoCombinada: number;
 };
 
 type Entrada = MetadataRoute.Sitemap[number];
@@ -31,8 +35,9 @@ const pagina = (ruta: string, prioridad: number, frecuencia: Entrada["changeFreq
 /** Fotos de «Cómo funciona» (public/como-funciona): se declaran en su página para que Google las rastree. */
 const IMAGENES_COMO_FUNCIONA = COMO_FUNCIONA.pestanas.flatMap((p) => p.pasos.flatMap((s) => (s.imagen ? [absoluta(s.imagen)] : [])));
 
-/** Páginas que siempre se indexan, tengan o no oferta. */
-export function paginasFijas(): MetadataRoute.Sitemap {
+/** Páginas fijas: las institucionales siempre; las categorías solo si tienen fichas indexables. */
+export function paginasFijas(d?: Pick<DatosSitemap, "categorias">): MetadataRoute.Sitemap {
+  const conOferta = new Set((d?.categorias ?? []).filter((c) => c.total > 0).map((c) => c.categoria));
   return [
     pagina("/", 1, "daily"),
     pagina("/proveedores", 0.8, "weekly"),
@@ -48,13 +53,13 @@ export function paginasFijas(): MetadataRoute.Sitemap {
     pagina("/cookies", 0.2, "yearly"),
     pagina("/resenas", 0.3, "yearly"),
     pagina("/reclamos", 0.3, "yearly"),
-    ...CATEGORIAS.map((c) => pagina(`/categorias/${c.slug}`, 0.8, "weekly")),
+    ...CATEGORIAS.filter((c) => conOferta.has(c.slug)).map((c) => pagina(`/categorias/${c.slug}`, 0.8, "weekly")),
     ...GUIAS.map((g) => pagina(`/guias/${g.slug}`, 0.6, "monthly", g.fecha)),
   ];
 }
 
 export function construirSitemap(d: DatosSitemap): MetadataRoute.Sitemap {
-  const paginas = paginasFijas();
+  const paginas = paginasFijas(d);
 
   // Localidades: solo las que tienen proveedores (las demás funcionan para el usuario, con noindex).
   for (const slug of d.localidades) if (LOCALIDADES_BOGOTA.some((l) => l.slug === slug)) paginas.push(pagina(`/localidades/${slug}`, 0.7, "weekly"));
@@ -72,11 +77,11 @@ export function construirSitemap(d: DatosSitemap): MetadataRoute.Sitemap {
     if (!hallado) continue;
     const mod = c.modificado ?? undefined;
     if (c.total >= d.minimo) paginas.push(pagina(`/servicios/${c.oficio}`, 0.8, "weekly", mod));
-    if (hallado.sub.atiendeUrgencias && c.urgentes >= d.minimo) paginas.push(pagina(`/servicios/${c.oficio}/urgente`, 0.7, "weekly", mod));
-    if (c.conPrecio >= d.minimo) paginas.push(pagina(`/servicios/${c.oficio}/economico`, 0.7, "weekly", mod));
+    if (hallado.sub.atiendeUrgencias && c.urgentes >= d.minimoCombinada) paginas.push(pagina(`/servicios/${c.oficio}/urgente`, 0.7, "weekly", mod));
+    if (c.conPrecio >= d.minimoCombinada) paginas.push(pagina(`/servicios/${c.oficio}/economico`, 0.7, "weekly", mod));
   }
   for (const c of d.combinaciones) {
-    if (c.total < d.minimo || !subcategoriaPorSlug(c.oficio) || !LOCALIDADES_BOGOTA.some((l) => l.slug === c.localidad)) continue;
+    if (c.total < d.minimoCombinada || !subcategoriaPorSlug(c.oficio) || !LOCALIDADES_BOGOTA.some((l) => l.slug === c.localidad)) continue;
     paginas.push(pagina(`/servicios/${c.oficio}/${c.localidad}`, 0.7, "weekly", c.modificado ?? undefined));
   }
 

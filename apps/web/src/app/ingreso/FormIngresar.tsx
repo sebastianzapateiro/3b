@@ -1,73 +1,58 @@
 "use client";
+/**
+ * A0 · Ingreso sin clave: la persona escribe su correo y recibe un enlace de un solo uso (15 minutos).
+ * La clave la genera el servidor al registrar y nadie la conoce; el equipo del backoffice sigue entrando por /admin/ingresar.
+ */
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Aviso, botonPrincipal, campo, CampoClave, etiqueta } from "@/components/cuenta";
-import { PasoSegundoFactor } from "@/components/SegundoFactor";
+import { Aviso, botonPrincipal, campo, etiqueta } from "@/components/cuenta";
 import { authClient, mensajeDeError } from "@/lib/auth-client";
 
 export function FormIngresar({ destino }: { destino: string }) {
-  const router = useRouter();
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(false);
-  // Cuentas con 2FA (equipo del backoffice): tras la clave se pide el código en esta misma pantalla.
-  const [pideCodigo, setPideCodigo] = useState(false);
+  const [enviadoA, setEnviadoA] = useState("");
   const listo = `/ingreso/listo?destino=${encodeURIComponent(destino)}`;
 
-  async function ingresar(e: React.FormEvent<HTMLFormElement>) {
+  async function pedirEnlace(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const datos = new FormData(e.currentTarget);
+    const correo = String(datos.get("correo") ?? "").trim();
     setCargando(true);
     setError("");
-    const { data, error } = await authClient.signIn.email({
-      email: String(datos.get("correo")),
-      password: String(datos.get("clave")),
-      // Better Auth navega aquí al ingresar; también es el destino del enlace si reenvía la verificación.
-      callbackURL: listo,
-    });
-    if (error) {
-      setError(mensajeDeError(error));
-      setCargando(false);
-      return;
-    }
-    if ((data as { twoFactorRedirect?: boolean } | null)?.twoFactorRedirect) {
-      setCargando(false);
-      return setPideCodigo(true);
-    }
-    entrar();
+    const { error } = await authClient.signIn.magicLink({ email: correo, callbackURL: listo });
+    setCargando(false);
+    if (error) return setError(mensajeDeError(error));
+    setEnviadoA(correo);
   }
 
-  function entrar() {
-    router.replace(listo);
-    router.refresh();
-  }
-
-  if (pideCodigo) {
+  if (enviadoA) {
     return (
       <div className="flex flex-col gap-3.5">
-        <p className="text-[15px] leading-normal text-tinta-2">Tu cuenta tiene verificación en dos pasos. Abre tu app autenticadora y escribe el código de LasTresB.</p>
-        <PasoSegundoFactor onVerificado={entrar} onVolver={() => setPideCodigo(false)} />
+        <Aviso tono="exito">
+          Te enviamos un enlace a <strong>{enviadoA}</strong>. Ábrelo en los próximos 15 minutos para entrar. No necesitas clave.
+        </Aviso>
+        <button type="button" onClick={() => setEnviadoA("")} className="self-start text-sm font-semibold text-verde hover:text-verde-oscuro">
+          Usar otro correo
+        </button>
       </div>
     );
   }
 
   return (
-    <form onSubmit={ingresar} className="flex flex-col gap-3.5">
+    <form onSubmit={pedirEnlace} className="flex flex-col gap-3.5">
       <div className="flex flex-col gap-1.5">
         <label htmlFor="correo" className={etiqueta}>Correo electrónico</label>
         <input id="correo" name="correo" type="email" autoComplete="email" placeholder="tucorreo@ejemplo.com" required className={campo} />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <div className="flex items-baseline justify-between">
-          <label htmlFor="clave" className={etiqueta}>Clave</label>
-          <Link href="/recuperar" className="text-sm font-semibold text-verde hover:text-verde-oscuro">¿La olvidaste?</Link>
-        </div>
-        <CampoClave id="clave" autoComplete="current-password" />
+        <p className="text-[13px] leading-normal text-gris">Te enviamos un enlace para entrar. Sin contraseñas que recordar.</p>
       </div>
       {error && <Aviso tono="error">{error}</Aviso>}
       <button type="submit" disabled={cargando} className={`mt-1.5 ${botonPrincipal}`}>
-        {cargando ? "Ingresando…" : "Ingresar"}
+        {cargando ? "Enviando enlace…" : "Enviar enlace de ingreso"}
       </button>
+      <p className="text-center text-[13px] text-gris">
+        ¿Eres del equipo? <Link href="/admin/ingresar" className="font-semibold text-verde underline">Ingresa aquí</Link>
+      </p>
     </form>
   );
 }

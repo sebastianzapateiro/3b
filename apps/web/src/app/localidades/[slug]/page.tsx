@@ -9,6 +9,7 @@ import { buscarProveedores } from "@/lib/busqueda";
 import { localidadesIndexables } from "@/lib/indexacion";
 import { conteosPorOficioYLocalidad, minProveedoresSeo } from "@/lib/publicacion";
 import { jsonLdLista, jsonLdMigas, meta } from "@/lib/seo";
+import { telefonosPorSlugs } from "@/lib/telefonos";
 import { Faq } from "@/components/Faq";
 import { faqLocalidad } from "@/lib/faqs";
 
@@ -48,12 +49,14 @@ export default async function Localidad({ params }: Props) {
 
   const ruta = `/localidades/${localidad.slug}`;
   // Oferta real de esta localidad (nunca se inventa disponibilidad). Si la base falla, la página queda como «sin oferta» y noindex.
-  const minimo = await minProveedoresSeo();
+  // Enlace a la sub-ruta /servicios/oficio/localidad: exige el mínimo de sub-rutas, no el de la página base.
+  const minimo = await minProveedoresSeo("combinada");
   const [conteos, proveedores, conOferta] = await Promise.all([
     conteosPorOficioYLocalidad().catch(() => []),
     buscarProveedores({ localidad: localidad.slug }).catch(() => null),
     localidadesIndexables(),
   ]);
+  const telefonos = await telefonosPorSlugs((proveedores?.items ?? []).slice(0, 6).map((r) => r.slug)).catch((): Record<string, string> => ({}));
   const aqui = new Map(conteos.filter((c) => c.localidad === localidad.slug).map((c) => [c.oficio, c.total]));
   // Con la página SEO del oficio en esta localidad solo si ya cumple la regla; si no, a los resultados filtrados.
   const buscar = (oficio: string) => ((aqui.get(oficio) ?? 0) >= minimo ? `/servicios/${oficio}/${localidad.slug}` : `/proveedores?categoria=${oficio}&localidad=${localidad.slug}`);
@@ -123,7 +126,7 @@ export default async function Localidad({ params }: Props) {
                 {total > (proveedores?.items.length ?? 0) && <Link href={`/proveedores?localidad=${localidad.slug}&vista=proveedores`} className="text-sm font-semibold text-verde underline">Ver los {total} proveedores</Link>}
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-                {(proveedores?.items ?? []).slice(0, 6).map((r) => <TarjetaResultado key={r.slug} r={r} />)}
+                {(proveedores?.items ?? []).slice(0, 6).map((r) => <TarjetaResultado key={r.slug} r={r} telefono={telefonos[r.slug]} origen="localidad" />)}
               </div>
             </section>
           </>

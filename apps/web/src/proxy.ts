@@ -90,10 +90,16 @@ export async function proxy(request: Request) {
     return NextResponse.redirect(new URL(ingreso, url));
   }
 
-  // Verificar que el usuario tenga consentimientos registrados (RF-19). Una sola consulta: la base está lejos.
-  const [c] = await consultar<{ falta: boolean }>(sql`
-    SELECT EXISTS (SELECT 1 FROM politicas WHERE esencial)
-       AND NOT EXISTS (SELECT 1 FROM consentimientos WHERE usuario_id = ${session.user.id}) AS falta`);
+  // Una sola consulta: consentimiento vigente (RF-19) y cuenta activa (CU-27).
+  // El enlace mágico crea sesión sin pasar por el hook de `databaseHooks.session`, así que se cubre aquí también.
+  const [c] = await consultar<{ eliminado: boolean; suspendido: boolean; falta: boolean }>(sql`
+    SELECT EXISTS (SELECT 1 FROM "user" WHERE id = ${session.user.id} AND eliminado_en IS NOT NULL) AS eliminado,
+           EXISTS (SELECT 1 FROM "user" WHERE id = ${session.user.id} AND suspendido_hasta > NOW()) AS suspendido,
+           EXISTS (SELECT 1 FROM politicas WHERE esencial)
+              AND NOT EXISTS (SELECT 1 FROM consentimientos WHERE usuario_id = ${session.user.id}) AS falta`);
+  if (c?.eliminado || c?.suspendido) {
+    return NextResponse.redirect(new URL("/ingreso", url));
+  }
   if (c?.falta) {
     return NextResponse.redirect(new URL("/consentimiento", url));
   }

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { oficioPrincipal, REDES, rutaProveedor, type ClaveRed } from "@las3b/shared";
+import { avatarClass, getAvatarInfo } from "@/lib/avatar-helper";
 import { AccionesPerfil } from "@/components/AccionesPerfil";
 import { MarcaPerfilPublico } from "@/components/ayuda/MarcaPerfilPublico";
 import { FotoTrabajo } from "@/components/FotoTrabajo";
@@ -8,6 +9,7 @@ import { Resena } from "@/components/Resena";
 import { NivelPerfilMarca } from "@/components/TarjetaProveedor";
 import { fotoGenericaPara } from "@/lib/foto-generica";
 import type { PortafolioCompleto } from "@/lib/portafolio-completo";
+import { telefonoParaLlamar } from "@/lib/telefonos";
 import { absoluta } from "@/lib/seo";
 
 const pesos = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
@@ -54,6 +56,24 @@ function IconoWhatsApp({ tam }: { tam: number }) {
   );
 }
 
+function IconoTelefono({ tam }: { tam: number }) {
+  return (
+    <svg width={tam} height={tam} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.7 2z" />
+    </svg>
+  );
+}
+
+function BotonLlamar({ href, clase }: { href: string | null; clase: string }) {
+  const base = `flex items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-tinta bg-white font-bold text-tinta ${clase}`;
+  const contenido = <><IconoTelefono tam={20} />Llamar</>;
+  return href ? (
+    <a href={href} className={`${base} hover:bg-piedra`}>{contenido}</a>
+  ) : (
+    <span aria-disabled="true" className={`${base} opacity-60`}>{contenido}</span>
+  );
+}
+
 function Verificacion({ ok, texto }: { ok: boolean; texto: string }) {
   return (
     <li className={`flex items-center gap-2.5 ${ok ? "" : "text-gris"}`}>
@@ -85,11 +105,17 @@ function BotonWhatsApp({ href, clase }: { href: string | null; clase: string }) 
  * Diseño de referencia: docs/mockups/Perfil_web.dc.html y Perfil_movil.dc.html.
  */
 export function PerfilProveedor({ proveedor: p }: { proveedor: PortafolioCompleto }) {
-  const iniciales = p.nombre.split(" ").map((x) => x[0]).join("").toUpperCase().slice(0, 2);
+  const avatar = getAvatarInfo({
+    fotoPerfil: p.fotoPerfil,
+    fotos_trabajos: p.fotos.map((f) => ({ url: f.rutaMiniatura ?? f.ruta })),
+    fotoGenerica: fotoGenericaPara(p.categorias),
+    nombre: p.nombre,
+  });
   const ruta = rutaProveedor(p.slug, oficioPrincipal(p.categorias));
   const url = absoluta(ruta);
   // El clic se registra en `contactos` antes de abrir WhatsApp: es lo que habilita la reseña (regla 4).
   const enlaceWA = p.esEjemplo || !p.whatsapp ? null : `/api/v1/contactos/ir?p=${p.slug}&origen=perfil`;
+  const telefono = p.esEjemplo ? null : telefonoParaLlamar(p.whatsapp);
   const subtitulo = [p.categorias.join(" y "), p.localidades.join(", ")].filter(Boolean).join(" · ");
   const tiene = (clave: string) => p.insignias.some((i) => i.clave === clave);
   const desde = p.desde.toLocaleDateString("es-CO", { month: "long", year: "numeric", timeZone: "UTC" });
@@ -127,13 +153,11 @@ export function PerfilProveedor({ proveedor: p }: { proveedor: PortafolioComplet
 
           {/* Cabecera del perfil */}
           <section className="-mx-5 flex flex-col gap-3.5 bg-[linear-gradient(#0F6B5C_0_48px,transparent_48px)] px-5 lg:mx-0 lg:flex-row lg:flex-wrap lg:items-center lg:gap-[22px] lg:rounded-[26px] lg:border lg:border-borde-suave lg:bg-white lg:bg-none lg:p-7">
-            {p.fotoPerfil || fotoGenericaPara(p.categorias) ? (
+            {avatar.url ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={p.fotoPerfil ?? fotoGenericaPara(p.categorias)!} alt={p.fotoPerfil ? `Foto de ${p.nombre}` : ""} className="size-24 flex-none rounded-[26px] border-4 border-crema object-cover lg:size-28" />
+              <img src={avatar.url} alt={avatar.type === "generica" ? "" : `Foto de ${p.nombre}`} className={avatarClass(avatar.type, "lg")} />
             ) : (
-              <span aria-hidden="true" className="flex size-24 flex-none items-center justify-center rounded-[26px] border-4 border-crema bg-[#D7E8E2] font-display text-[34px] font-extrabold text-verde-oscuro lg:size-28 lg:rounded-[30px] lg:border-0 lg:text-[40px]">
-              {iniciales}
-            </span>
+              <span className={avatarClass(avatar.type, "lg")} aria-hidden="true">{avatar.iniciales}</span>
             )}
             <div className="flex min-w-0 flex-col gap-2 lg:flex-[1_1_300px]">
               <h1 className="text-balance font-display text-[30px] font-extrabold leading-[1.1] tracking-[-0.8px] lg:text-[38px] lg:leading-[1.05] lg:tracking-[-1px]">{p.nombre}</h1>
@@ -152,6 +176,7 @@ export function PerfilProveedor({ proveedor: p }: { proveedor: PortafolioComplet
             </div>
             <div className="flex flex-col gap-2 lg:hidden">
               <BotonWhatsApp href={enlaceWA} clase="h-[54px] text-[17px]" />
+              <BotonLlamar href={telefono} clase="h-[54px] text-[17px]" />
               <span className="text-center text-[13px] text-gris">Se abre WhatsApp con un mensaje listo. Acuerdas precio y fecha directo.</span>
             </div>
           </section>
@@ -258,6 +283,7 @@ export function PerfilProveedor({ proveedor: p }: { proveedor: PortafolioComplet
           <div className={`hidden flex-col gap-3.5 p-[22px] shadow-[0_8px_30px_rgba(27,38,35,0.06)] lg:flex ${tarjeta} rounded-[26px]`}>
             <b className="font-display text-xl">Contacta directo</b>
             <BotonWhatsApp href={enlaceWA} clase="h-[54px] text-base" />
+            <BotonLlamar href={telefono} clase="h-[54px] text-base" />
             <span className="text-[13px] leading-[1.45] text-gris">Acuerdas precio, fecha y garantía directo con el proveedor. LasTresB no cobra comisión.</span>
             <div className="flex flex-col gap-1.5 border-t border-borde-suave pt-3.5">
               <span className="text-sm leading-[1.4] text-tinta-2">Comparte este perfil con quien lo necesite.</span>

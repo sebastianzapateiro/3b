@@ -17,6 +17,7 @@ import { ETIQUETA_INSIGNIA, ORDENES, aplicaNinos, etiquetaTope, paramsDesdeValor
 import { FAQ_BUSCAR } from "@/lib/faqs";
 import { JsonLd } from "@/components/JsonLd";
 import { jsonLdLista, jsonLdMigas, meta } from "@/lib/seo";
+import { telefonosPorSlugs } from "@/lib/telefonos";
 
 
 /**
@@ -113,6 +114,12 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
   const palabra = porServicios ? "Servicios" : "Proveedores";
   const titulo = tema ? `${tema}${lugar}` : nombreLocalidad ? `${palabra} en ${nombreLocalidad}` : palabra;
   const hayMas = resultado.items.length < resultado.total;
+  // Teléfonos públicos para el botón «Llamar»; nunca pasan por la API ni entran en el JSON-LD.
+  const telefonos = demo ? {} : await telefonosPorSlugs(
+    porServicios
+      ? (resultado as PaginaServicios).items.map((s) => s.proveedor.slug)
+      : (resultado as PaginaResultados).items.map((r) => r.slug),
+  ).catch((): Record<string, string> => ({}));
 
   /** URL de /proveedores con los parámetros actuales y los cambios indicados (null = quitar). */
   const href = (cambios: Record<string, string | string[] | null>) => {
@@ -226,25 +233,6 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
               <Link href={href({ demo: demo ? "0" : "1", mostrar: null })} className="font-semibold underline">{demo ? "Ver datos reales" : "Ver tarjetas de muestra"}</Link>
             </p>
           )}
-          {false && listaCompleta && (
-            <div className="pt-1">
-              <p className="font-display text-[28px] font-extrabold leading-[1.1] tracking-[-0.8px] text-tinta sm:text-[40px] sm:tracking-[-1.2px]">
-                Encuentra personas que te ayudan <span className="text-ladrillo">en tu día a día</span>
-              </p>
-            </div>
-          )}
-          <form action="/proveedores" className="hidden" role="search" aria-hidden="true">
-            <div className="flex h-12 min-w-0 flex-[2_1_200px] items-center gap-2 rounded-[14px] border-[1.5px] border-borde-campo bg-white px-3 shadow-[0_2px_8px_rgba(27,38,35,0.05)]">
-              <svg className="flex-none" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B6663" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-              <input name="q" type="search" defaultValue={q} aria-label="Servicio o clase" placeholder="Ej: plomero, clases de inglés" className="min-w-0 flex-1 bg-transparent text-base outline-none" />
-            </div>
-            <select name="localidad" aria-label="Localidad" defaultValue={localidad ?? ""} className="h-12 min-w-0 flex-[1_1_140px] rounded-[14px] border-[1.5px] border-borde-campo bg-white px-3 text-base shadow-[0_2px_8px_rgba(27,38,35,0.05)]">
-              <option value="">Toda Bogotá</option>
-              {LOCALIDADES_BOGOTA.map((l) => <option key={l.slug} value={l.slug}>{l.nombre}</option>)}
-            </select>
-            <button type="submit" className="h-12 rounded-[14px] bg-ladrillo px-6 text-[15px] font-semibold text-white hover:bg-ladrillo-oscuro">Buscar</button>
-          </form>
-
           {activos.length > 0 && (
             <ul aria-label="Filtros activos" className="flex flex-wrap gap-2">
               {activos.map((a) => (
@@ -283,8 +271,8 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
           {resultado.items.length > 0 ? (
             <section aria-label="Resultados" className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 2xl:grid-cols-3">
               {porServicios
-                ? (resultado as PaginaServicios).items.map((s) => <TarjetaServicio key={s.id} s={s} />)
-                : (resultado as PaginaResultados).items.map((r) => <TarjetaResultado key={r.slug} r={r} />)}
+                ? (resultado as PaginaServicios).items.map((s) => <TarjetaServicio key={s.id} s={s} telefono={telefonos[s.proveedor.slug]} origen="listado" />)
+                : (resultado as PaginaResultados).items.map((r) => <TarjetaResultado key={r.slug} r={r} telefono={telefonos[r.slug]} origen="listado" />)}
             </section>
           ) : null}
 

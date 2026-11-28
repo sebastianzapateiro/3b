@@ -20,11 +20,11 @@ type Publicadas = { oficios: Set<string>; combinaciones: Map<string, string[]>; 
 /** Qué páginas por oficio y por localidad existen hoy. Se guarda 1 hora: el pie sale en todas las páginas. */
 const leerPublicadas = unstable_cache(
   async (): Promise<{ oficios: string[]; combinaciones: [string, string[]][]; localidades: string[] }> => {
-    const minimo = await minProveedoresSeo();
-    const oficios = (await conteosPorOficio()).filter((c) => c.total >= minimo).map((c) => c.oficio);
+    const [minimoBase, minimoCombinada] = await Promise.all([minProveedoresSeo("base"), minProveedoresSeo("combinada")]);
+    const oficios = (await conteosPorOficio()).filter((c) => c.total >= minimoBase).map((c) => c.oficio);
     const combinaciones = new Map<string, string[]>();
     for (const c of await conteosPorOficioYLocalidad()) {
-      if (c.total < minimo) continue;
+      if (c.total < minimoCombinada) continue;
       combinaciones.set(c.oficio, [...(combinaciones.get(c.oficio) ?? []), c.localidad]);
     }
     const conOferta = await localidadesIndexables();

@@ -190,7 +190,18 @@ export function meta(o: { titulo: string; descripcion: string; ruta: string; tip
 }
 
 /** Servicio ofrecido en Bogotá (o en una localidad): habilita la comprensión del tema de la página. */
-export function jsonLdServicio(s: { nombre: string; descripcion: string; ruta: string; categoria: string; localidad?: string }) {
+export function jsonLdServicio(s: {
+  nombre: string;
+  descripcion: string;
+  ruta: string;
+  categoria: string;
+  localidad?: string;
+  /** Problemas y neces frecuentes del oficio: entran al catálogo para búsquedas de cola larga. */
+  problemas?: { nombre: string; descripcion: string }[];
+}) {
+  const area = s.localidad
+    ? { "@type": "AdministrativeArea", name: `${s.localidad}, Bogotá`, containedInPlace: { "@type": "City", name: "Bogotá" } }
+    : { "@type": "City", name: "Bogotá", containedInPlace: { "@type": "Country", name: "Colombia" } };
   return {
     "@context": "https://schema.org",
     "@type": "Service",
@@ -201,9 +212,17 @@ export function jsonLdServicio(s: { nombre: string; descripcion: string; ruta: s
     serviceType: s.categoria,
     inLanguage: "es-CO",
     provider: { "@id": absoluta("/#organizacion") },
-    areaServed: s.localidad
-      ? { "@type": "AdministrativeArea", name: `${s.localidad}, Bogotá`, containedInPlace: { "@type": "City", name: "Bogotá" } }
-      : { "@type": "City", name: "Bogotá", containedInPlace: { "@type": "Country", name: "Colombia" } },
+    areaServed: area,
+    hasOfferCatalog: s.problemas?.length
+      ? {
+          "@type": "OfferCatalog",
+          name: `Problemas frecuentes que resuelve ${s.nombre}`,
+          itemListElement: s.problemas.map((p) => ({
+            "@type": "Offer",
+            itemOffered: { "@type": "Service", name: p.nombre, description: p.descripcion, serviceType: s.categoria, areaServed: area },
+          })),
+        }
+      : undefined,
   };
 }
 

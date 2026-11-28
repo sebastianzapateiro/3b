@@ -58,8 +58,10 @@ export type TileMosaico = {
   /** «Hogar» en los tiles de sus subgrupos; null en las demás categorías. */
   etiqueta: string | null;
   nombre: string;
-  /** Los 3 primeros oficios en el orden de la taxonomía. */
-  oficios: string[];
+  /** Los 3 primeros oficios en el orden de la taxonomía, con su slug real para enlazar la landing. */
+  oficios: { nombre: string; slug: string }[];
+  /** Todos los slugs del tile: miden la popularidad del carrusel, no solo los 3 visibles. */
+  slugs: string[];
   total: number;
   href: string;
   icono: CategoriaPadre["icono"];
@@ -78,7 +80,8 @@ export function construirMosaico(categorias: CategoriaPadre[]): TileMosaico[] {
       clave,
       etiqueta,
       nombre,
-      oficios: subs.slice(0, 3).map((s) => s.nombre),
+      oficios: subs.slice(0, 3).map((s) => ({ nombre: s.nombre, slug: s.slug })),
+      slugs: subs.map((s) => s.slug),
       total: subs.length,
       href,
       icono: padre.icono,
@@ -89,15 +92,21 @@ export function construirMosaico(categorias: CategoriaPadre[]): TileMosaico[] {
   for (const c of categorias) {
     const grupos = [...new Set(c.subcategorias.map((s) => s.subgrupo).filter((g): g is string => Boolean(g)))];
     if (grupos.length === 0) {
-      agregar(c.slug, null, c.nombre, `/proveedores?categoria=${c.slug}`, c, c.subcategorias);
+      agregar(c.slug, null, c.nombre, `/categorias/${c.slug}`, c, c.subcategorias);
       continue;
     }
     for (const g of grupos) {
       const clave = sugerirSlug(g);
       const subs = c.subcategorias.filter((s) => s.subgrupo === g);
-      // Los resultados llegan ya filtrados por los oficios del grupo.
-      agregar(clave, c.nombre, g, `/proveedores?categoria=${subs.map((s) => s.slug).join(",")}`, c, subs);
+      // El grupo no es una categoría: abre la de su padre en el ancla del subgrupo.
+      agregar(clave, c.nombre, g, `/categorias/${c.slug}#${clave}`, c, subs);
     }
   }
   return tiles;
+}
+
+/** Ordena el mosaico del Home por oferta real (suma de proveedores de sus oficios) y luego alfabético. */
+export function ordenarMosaicoPorPopularidad(tiles: TileMosaico[], conteos: Map<string, number>): TileMosaico[] {
+  const peso = (t: TileMosaico) => t.slugs.reduce((total, slug) => total + (conteos.get(slug) ?? 0), 0);
+  return [...tiles].sort((a, b) => peso(b) - peso(a) || a.nombre.localeCompare(b.nombre, "es"));
 }
