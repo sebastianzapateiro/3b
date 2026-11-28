@@ -1,12 +1,11 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { Aviso, botonPrincipal, campo, CampoClave, etiqueta } from "@/components/cuenta";
+import { Aviso, botonPrincipal, campo, etiqueta } from "@/components/cuenta";
 import { normalizarWhatsapp } from "@las3b/shared";
 import { SelectorOficios } from "@/components/panel/SelectorOficios";
 import { CampoWhatsapp } from "@/components/CampoWhatsapp";
 import { enviarEvento } from "@/lib/analitica-eventos";
-import { authClient, mensajeDeError } from "@/lib/auth-client";
 
 const casilla = "mt-0.5 size-5 flex-none accent-verde";
 
@@ -15,18 +14,7 @@ export function FormRegistro({ proveedor, oficios, alIngresar }: { proveedor: bo
   const [cargando, setCargando] = useState(false);
   const [enviadoA, setEnviadoA] = useState("");
 
-  /** Genera una contraseña aleatoria criptográficamente segura (24 caracteres). */
-function generarPasswordAleatoria(): string {
-  const caracteres =
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()-_=+";
-  let password = "";
-  for (let i = 0; i < 24; i++) {
-    password += caracteres.charAt(Math.floor(Math.random() * caracteres.length));
-  }
-  return password;
-}
-
-async function registrar(e: React.FormEvent<HTMLFormElement>) {
+  async function registrar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const datos = new FormData(e.currentTarget);
     const correo = String(datos.get("correo"));
@@ -38,24 +26,30 @@ async function registrar(e: React.FormEvent<HTMLFormElement>) {
     if (proveedor && oficiosElegidos.length === 0) return setError("Elige al menos un oficio.");
     setCargando(true);
     setError("");
-    // Se genera una contraseña aleatoria y segura en el cliente que Better Auth aceptará
-    // pero que nunca se muestra al usuario; el acceso será vía Magic Link o OTP.
-    const passwordAleatorio = generarPasswordAleatoria();
-    const { error } = await authClient.signUp.email({
-      name: String(datos.get("nombre")).trim(),
-      email: correo,
-      password: passwordAleatorio,
-      declaraMayorDeEdad: datos.get("mayorDeEdad") === "on",
-      ...(whatsapp ? ({ telefono: whatsapp } as object) : {}),
-      // Lo valida y registra el servidor (hooks de auth.ts → consentimientos).
-      ...({ aceptaPoliticas: datos.get("politicas") === "on", ...(proveedor ? { oficios: oficiosElegidos } : {}) } as object),
-      callbackURL: "/ingreso?verificado=1",
-    });
-    setCargando(false);
-    if (error) return setError(mensajeDeError(error));
-    // Un proveedor creó su cuenta: evento clave en GA4 (el registro de cliente, solo para calificar, no cuenta).
-    if (proveedor) enviarEvento("registro_proveedor", { metodo: "correo" });
-    setEnviadoA(correo);
+    // La clave la genera el servidor y nunca llega al navegador (regla 7).
+    try {
+      const res = await fetch("/api/v1/registro", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          nombre: String(datos.get("nombre")).trim(),
+          correo,
+          whatsapp,
+          oficios: proveedor ? oficiosElegidos : undefined,
+          declaraMayorDeEdad: datos.get("mayorDeEdad") === "on",
+          aceptaPoliticas: datos.get("politicas") === "on",
+        }),
+      });
+      const respuesta: { error?: string } = await res.json().catch(() => ({}));
+      if (!res.ok) return setError(respuesta.error || "No pudimos crear tu cuenta. Intenta de nuevo.");
+      // Un proveedor creó su cuenta: evento clave en GA4 (el registro de cliente, solo para calificar, no cuenta).
+      if (proveedor) enviarEvento("registro_proveedor", { metodo: "correo" });
+      setEnviadoA(correo);
+    } catch {
+      setError("No pudimos crear tu cuenta. Revisa tu conexión e intenta de nuevo.");
+    } finally {
+      setCargando(false);
+    }
   }
 
   if (enviadoA) {

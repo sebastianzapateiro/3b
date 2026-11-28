@@ -2,215 +2,103 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useState, useEffect, useRef } from "react";
-import { CATEGORIAS, TODAS_LAS_SUBCATEGORIAS, OFICIOS_POPULARES, LOCALIDADES_BOGOTA } from "@las3b/shared";
+import { CATEGORIAS, TODAS_LAS_SUBCATEGORIAS, LOCALIDADES_BOGOTA } from "@las3b/shared";
 
 const campo = "h-12 w-full rounded-campo border-[1.5px] border-borde-campo bg-white px-3.5 text-base text-tinta";
 const etiqueta = "text-[13px] font-semibold text-gris";
 
 const sinTildes = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
-// Mapeo de sinónimos cotidianos en español de Colombia al oficio principal
+/** Sinónimos cotidianos del español de Colombia → slug real del oficio (packages/shared/src/categorias.ts). */
 const sinónimosOficio: Record<string, string> = {
   // Cerrajería / seguridad
-  "llaves": "cerrajero",
-  "chapa": "cerrajero",
-  "llave": "cerrajero",
-  "me quedé por fuera": "cerrajero",
-  "me bloqueo": "cerrajero",
-  "abrir puerta": "cerrajero",
-  "cambio de guarda": "cerrajero",
-  "cerraduras": "cerrajero",
-  "cerrareria": "cerrajero",
+  "llaves": "cerrajero", "chapa": "cerrajero", "llave": "cerrajero", "me quedé por fuera": "cerrajero",
+  "me bloqueo": "cerrajero", "abrir puerta": "cerrajero", "cambio de guarda": "cerrajero",
+  "cerraduras": "cerrajero", "cerrareria": "cerrajero",
   // Plomería / fontanería
-  "fuga": "plomeria",
-  "tubo": "plomeria",
-  "fuga de agua": "plomeria",
-  "cañería": "plomeria",
-  "lavaplatos": "plomeria",
-  "sanitario": "plomeria",
-  "goteo": "plomeria",
-  "inodoro": "plomeria",
-  "cambio de grifería": "plomeria",
-  "desecadores": "plomeria",
-  // Nuevas búsquedas de usuario para destapar cañerías
-  "acido para destapar cañeria": "plomeria",
-  "acido para destapar cañerias": "plomeria",
-  "como destapar cañerias de desague": "plomeria",
-  "como destapar cañerías muy tapadas": "plomeria",
-  "como destapar un bajante de agua": "plomeria",
-  "como puedo destapar una cañeria": "plomeria",
-  "con que se destapa una tuberia": "plomeria",
-  // Raíces clave para coincidencia parcial
-  "destapar cañeria": "plomeria",
-  "destapar tuberia": "plomeria",
-  "cañeria tapada": "plomeria",
-  "bajante de agua": "plomeria",
-  "desague tapado": "plomeria",
+  "fuga": "plomero", "tubo": "plomero", "fuga de agua": "plomero", "cañería": "plomero",
+  "lavaplatos": "plomero", "sanitario": "plomero", "goteo": "plomero", "inodoro": "plomero",
+  "cambio de grifería": "plomero", "desecadores": "plomero",
+  "acido para destapar cañeria": "plomero", "acido para destapar cañerias": "plomero",
+  "como destapar cañerias de desague": "plomero", "como destapar cañerías muy tapadas": "plomero",
+  "como destapar un bajante de agua": "plomero", "como puedo destapar una cañeria": "plomero",
+  "con que se destapa una tuberia": "plomero", "destapar cañeria": "plomero", "destapar tuberia": "plomero",
+  "cañeria tapada": "plomero", "bajante de agua": "plomero", "desague tapado": "plomero",
   // Aseo y limpieza
-  "limpiar": "aseo",
-  "aseo": "aseo",
-  "aseadora": "aseo",
-  "señora del aseo": "aseo",
-  "limpieza de hogar": "aseo",
-  "lavado de muebles": "aseo",
-  "alfombras": "aseo",
-  "colchones": "aseo",
-  // Nuevas búsquedas de usuario para lavandería y ropa
-  "con que sale la grasa de la ropa": "aseo",
-  "quitar grasa de la ropa": "aseo",
-  "manchas en la ropa": "aseo",
-  "lavado de ropa": "aseo",
+  "limpiar": "aseo", "aseo": "aseo", "aseadora": "aseo", "señora del aseo": "aseo",
+  "limpieza de hogar": "aseo", "lavado de muebles": "aseo", "alfombras": "aseo", "colchones": "aseo",
+  "con que sale la grasa de la ropa": "aseo", "quitar grasa de la ropa": "aseo",
+  "manchas en la ropa": "aseo", "lavado de ropa": "aseo",
   // Electricidad
-  "luz": "electricista",
-  "arreglo de luces": "electricista",
-  "se fue la luz": "electricista",
-  "corto circuito": "electricista",
-  "salta el taco": "electricista",
-  "tomas e interruptores": "electricista",
-  "breakers": "electricista",
-  "cableado": "electricista",
+  "luz": "electricista", "arreglo de luces": "electricista", "se fue la luz": "electricista",
+  "corto circuito": "electricista", "salta el taco": "electricista", "tomas e interruptores": "electricista",
+  "breakers": "electricista", "cableado": "electricista",
   // Pintura
-  "pintar": "pintura y acabados",
-  "pintura": "pintura y acabados",
-  "estuco": "pintura y acabados",
-  "resanes": "pintura y acabados",
-  "fachadas": "pintura y acabados",
-  "drywall": "pintura y acabados",
+  "pintar": "pintor", "pintura": "pintor", "estuco": "pintor", "resanes": "pintor",
+  "fachadas": "pintor", "drywall": "pintor",
   // Mudanzas / transporte
-  "trasteos": "trasteos y mudanzas",
-  "mudanzas": "trasteos y mudanzas",
-  "acarreos": "trasteos y mudanzas",
-  "camión para trasteo": "trasteos y mudanzas",
-  "furgón": "trasteos y mudanzas",
-  "llevar un mueble": "trasteos y mudanzas",
-  "electrodomésticos": "trasteos y mudanzas",
+  "trasteos": "trasteos", "mudanzas": "trasteos", "acarreos": "trasteos",
+  "camión para trasteo": "trasteos", "furgón": "trasteos", "llevar un mueble": "trasteos",
+  "electrodomésticos": "trasteos",
   // Mascotas
-  "peluquería canina": "peluquería canina",
-  "baño de perros": "peluquería canina",
-  "corte de pelo para perros": "peluquería canina",
-  "grooming": "peluquería canina",
-  "paseo de perros": "paseador de perros",
-  "paseador": "paseador de perros",
+  "peluquería canina": "peluqueria-canina", "baño de perros": "peluqueria-canina",
+  "corte de pelo para perros": "peluqueria-canina", "grooming": "peluqueria-canina",
+  "paseo de perros": "paseador-de-perros", "paseador": "paseador-de-perros",
   // Tecnología
-  "arreglo de computadores": "tecnico de computadores",
-  "formatear": "tecnico de computadores",
-  "wifi": "tecnico de computadores",
-  "celulares": "tecnico de computadores",
+  "arreglo de computadores": "tecnico-de-computadores", "formatear": "tecnico-de-computadores",
+  "wifi": "tecnico-de-computadores", "celulares": "tecnico-de-computadores",
   // Belleza
-  "uñas": "belleza a domicilio",
-  "peluquero a domicilio": "belleza a domicilio",
-  "barbero a domicilio": "belleza a domicilio",
-  "maquillaje": "belleza a domicilio",
+  "uñas": "belleza-a-domicilio", "peluquero a domicilio": "belleza-a-domicilio",
+  "barbero a domicilio": "belleza-a-domicilio", "maquillaje": "belleza-a-domicilio",
   // Costura
-  "arreglos de ropa": "costura",
-  "modista": "costura",
-  "sastre": "costura",
-  "ruedos": "costura",
-  "cremalleras": "costura",
+  "arreglos de ropa": "costurera", "modista": "costurera", "sastre": "costurera",
+  "ruedos": "costurera", "cremalleras": "costurera",
   // Fotografía
-  "sesión de fotos": "fotografía",
-  "retratos": "fotografía",
-  "fotografía de eventos": "fotografía",
+  "sesión de fotos": "fotografo", "retratos": "fotografo", "fotografía de eventos": "fotografo",
   // Contabilidad
-  "contador público": "contadores y administradores de empresas",
-  "contabilidad": "contadores y administradores de empresas",
-  "declaración de renta": "contadores y administradores de empresas",
-  "RUT": "contadores y administradores de empresas",
-  "facturación electrónica": "contadores y administradores de empresas",
-  "asesoría contable": "contadores y administradores de empresas",
+  "contador público": "contador", "contabilidad": "contador", "declaración de renta": "contador",
+  "RUT": "contador", "facturación electrónica": "contador", "asesoría contable": "contador",
   // Arquitectura
-  "diseño de interiores": "arquitectos y diseño de interiores",
-  "planos": "arquitectos y diseño de interiores",
-  "remodelación de apartamento": "arquitectos y diseño de interiores",
-  "licencia de construcción": "arquitectos y diseño de interiores",
-  "decoración": "arquitectos y diseño de interiores",
-  "renders": "arquitectos y diseño de interiores",
+  "diseño de interiores": "arquitecto", "planos": "arquitecto", "remodelación de apartamento": "arquitecto",
+  "licencia de construcción": "arquitecto", "decoración": "arquitecto", "renders": "arquitecto",
   // Rotulación
-  "letrero": "letreros y publicidad",
-  "aviso": "letreros y publicidad",
-  "luminoso": "letreros y publicidad",
-  "valla": "letreros y publicidad",
-  "pendón": "letreros y publicidad",
-  "stand": "letreros y publicidad",
+  "letrero": "letreros-y-publicidad", "aviso": "letreros-y-publicidad", "luminoso": "letreros-y-publicidad",
+  "valla": "letreros-y-publicidad", "pendón": "letreros-y-publicidad", "stand": "letreros-y-publicidad",
   // Electricidad automotriz
-  "electricidad del carro": "electricista automotriz",
-  "scanner automotriz": "electricista automotriz",
-  "batería del carro": "electricista automotriz",
-  "alternador": "electricista automotriz",
-  "motor de arranque": "electricista automotriz",
-  "luces del carro": "electricista automotriz",
-  "alarma de carro": "electricista automotriz",
+  "electricidad del carro": "electricista-automotriz", "scanner automotriz": "electricista-automotriz",
+  "batería del carro": "electricista-automotriz", "alternador": "electricista-automotriz",
+  "motor de arranque": "electricista-automotriz", "luces del carro": "electricista-automotriz",
+  "alarma de carro": "electricista-automotriz",
   // Bicicletas
-  "taller de bicicletas": "mecanico de bicicletas",
-  "arreglo de bicicleta": "mecanico de bicicletas",
-  "ajuste de frenos de bicicleta": "mecanico de bicicletas",
-  "cambios de bicicleta": "mecanico de bicicletas",
-  "mantenimiento de bicicleta": "mecanico de bicicletas",
-  "parchar llanta de bicicleta": "mecanico de bicicletas",
+  "taller de bicicletas": "mecanico-de-bicicletas", "arreglo de bicicleta": "mecanico-de-bicicletas",
+  "ajuste de frenos de bicicleta": "mecanico-de-bicicletas", "cambios de bicicleta": "mecanico-de-bicicletas",
+  "mantenimiento de bicicleta": "mecanico-de-bicicletas", "parchar llanta de bicicleta": "mecanico-de-bicicletas",
 };
 
-/** Convierte un texto libre en el oficio principal usando sinónimos. */
-function _oficioDesdeSinonimos(texto: string): string | null {
+/** Patrones normalizados (sin tildes y en minúsculas), los más largos primero para que gane la frase exacta. */
+const patronesSinonimo = Object.entries(sinónimosOficio)
+  .map(([patron, oficio]): [string, string] => [sinTildes(patron), oficio])
+  .sort((a, b) => b[0].length - a[0].length);
+
+/** Convierte un texto libre en el slug del oficio usando sinónimos colombianos. */
+function oficioDesdeSinonimos(texto: string): string | null {
   const t = sinTildes(texto).trim();
   if (!t) return null;
-  // Primero buscar coincidencia exacta de sinonimos
-  for (const [patron, oficio] of Object.entries(sinónimosOficio)) {
-    if (t.includes(patron)) return oficio;
-  }
-  // Luego buscar si la primera palabra del texto es un sinónimo conocido
-  const primeraPalabra = t.split(" ")[0] ?? "";
-  if (sinónimosOficio[primeraPalabra]) return sinónimosOficio[primeraPalabra];
-  return null;
+  return patronesSinonimo.find(([patron]) => t.includes(patron))?.[1] ?? null;
 }
 
-/** Obtener el nombre legible de un oficio desde su clave (slug). */
-function nombreOficioDesdeClave(clave: string): string | null {
-  const sub = TODAS_LAS_SUBCATEGORIAS.find((s) => s.sub.slug === clave);
-  return sub ? sub.sub.nombre : null;
-}
-
-/** Obtener el ícono SVG de la categoría para las sugerencias. */
-function iconoCategoriaSVG(categoriaIcono: string) {
-  if (categoriaIcono === "casa") {
-    return (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0 text-[#0F6B5C]">
-        <path d="M3 9l9-3 9 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 20V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v7"/><circle cx="3" cy="9" r="4"/>
-      </svg>
-    );
-  }
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0 text-[#0F6B5C]">
-      <path d="M9 18v6h4v-6l2-3-2-3h-2l-2 3 2 3h-2v-6Z"/>
-    </svg>
-  );
-}
-
-/** Obtiene los conteos de proveedores activos para cada oficio/categoría. */
+/** Trae los conteos reales del endpoint público; si falla, el buscador sigue funcionando sin números. */
 async function obtenerConteosSugerencias(): Promise<Map<string, number>> {
   try {
-    const mapa = new Map<string, number>();
-    
-    // Para cada subcategoría, contar proveedores
-    for (const { sub } of TODAS_LAS_SUBCATEGORIAS) {
-      const filtros: any = { categoria: sub.slug };
-      const { total } = await Promise.resolve({ total: 0 });
-      if (total > 0) {
-        mapa.set(sub.slug, total);
-      }
-    }
-    
-    // También contar por categorías principales
-    for (const padre of CATEGORIAS) {
-      const filtros: any = { categoria: padre.slug };
-      const { total } = await Promise.resolve({ total: 0 });
-      if (total > 0 && !mapa.has(padre.slug)) {
-        mapa.set(padre.slug, total);
-      }
-    }
-    
-    return mapa;
-  } catch (error) {
-    console.error("Error al obtener conteos de sugerencias:", error);
+    const res = await fetch("/api/v1/sugerencias/conteos");
+    if (!res.ok) return new Map();
+    const datos: unknown = await res.json();
+    if (!datos || typeof datos !== "object" || Array.isArray(datos)) return new Map();
+    const pares = Object.entries(datos).flatMap(([slug, n]) =>
+      typeof n === "number" && Number.isFinite(n) && n > 0 ? [[slug, n] as [string, number]] : [],
+    );
+    return new Map(pares);
+  } catch {
     return new Map();
   }
 }
@@ -248,13 +136,20 @@ async function construirSugerencias(texto: string, conteos: Map<string, number>)
     })
     .map((s) => ({ nombre: s.sub.nombre, clave: s.sub.slug, grupo: s.padre.nombre }));
 
-  // 3. Oficios cuyos sinónimos coinciden
+  // 3. Oficios cuyas palabras clave de catálogo coinciden
   const desdeSinonimos: typeof empieza = [];
   for (const { sub, padre } of TODAS_LAS_SUBCATEGORIAS) {
     const claves = sinTildes(sub.claves).split(/[\s,]+/).filter(Boolean);
     if (claves.some((c) => c.startsWith(t))) {
       desdeSinonimos.push({ nombre: sub.nombre, clave: sub.slug, grupo: padre.nombre });
     }
+  }
+
+  // 4. Frases cotidianas mapeadas a un oficio («llaves» → cerrajería, «fuga de agua» → plomería).
+  const slugSinonimo = oficioDesdeSinonimos(texto);
+  const oficioSinonimo = slugSinonimo && TODAS_LAS_SUBCATEGORIAS.find(({ sub }) => sub.slug === slugSinonimo);
+  if (oficioSinonimo) {
+    desdeSinonimos.unshift({ nombre: oficioSinonimo.sub.nombre, clave: oficioSinonimo.sub.slug, grupo: oficioSinonimo.padre.nombre });
   }
 
   // Combinar y quitar duplicados por nombre
@@ -295,14 +190,6 @@ function obtenerCategoriasParaDropdown() {
     icono: c.icono,
     subcategorias: c.subcategorias.filter((s) => s.popular || s.exigeInsigniaMenores).slice(0, 12),
   }));
-}
-
-/** Verifica si el texto corresponde a una búsqueda libre (no está en las sugerencias). */
-function esBusquedaLibre(texto: string, textosSugeridos: string[]): boolean {
-  const t = sinTildes(texto).trim();
-  if (textosSugeridos.includes(t)) return false;
-  if (textosSugeridos.some((s) => t.startsWith(s))) return false;
-  return true;
 }
 
 export function BuscadorInicio() {

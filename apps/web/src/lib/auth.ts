@@ -6,13 +6,13 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
-import { twoFactor } from "better-auth/plugins";
+import { magicLink, twoFactor } from "better-auth/plugins";
 import { db, schema } from "@las3b/db";
 import { ipDeLaPeticion, registrarConsentimientos } from "./consentimientos";
 import { POLITICAS_POR_TIPO, tipoDeCabeceras } from "./ingreso";
 import { eq } from "drizzle-orm";
 import { enviarCorreo } from "./correo";
-import { bienvenidaCliente, bienvenidaProveedor, confirmarCorreo, recuperarClave } from "./plantillas";
+import { bienvenidaCliente, bienvenidaProveedor, confirmarCorreo, enlaceIngreso, recuperarClave } from "./plantillas";
 
 export const googleHabilitado = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 
@@ -66,9 +66,8 @@ export const auth = betterAuth({
   }),
   emailAndPassword: {
     enabled: true,
-    // La contraseña se genera automáticamente en el servidor de Better Auth y es segura;
-    // nunca se muestra en pantalla ni se le pide al usuario al registrarse.
-    // El usuario entrará por Magic Link o OTP que se enviará a su correo.
+    // El registro genera la clave en el servidor (/api/v1/registro) y nadie la ve: el ingreso es por enlace mágico.
+    // Se conserva para cuentas del backoffice (clave + TOTP) y para recuperación, no como método habitual.
     minPasswordLength: 8,
     requireEmailVerification: true,
     revokeSessionsOnPasswordReset: true,
@@ -175,7 +174,19 @@ export const auth = betterAuth({
     },
   },
   // «Confiar en este equipo» dura lo mismo que la sesión del backoffice (8 h); por defecto Better Auth usa 30 días.
-  plugins: [twoFactor({ issuer: "LasTresB", trustDeviceMaxAge: 8 * 60 * 60 }), nextCookies()],
+  plugins: [
+    twoFactor({ issuer: "LasTresB", trustDeviceMaxAge: 8 * 60 * 60 }),
+    // Ingreso sin clave: solo cuentas ya registradas y con correo confirmado. Token de un solo uso, hashear en base.
+    magicLink({
+      expiresIn: 15 * 60,
+      disableSignUp: true,
+      storeToken: "hashed",
+      sendMagicLink: async ({ email, url }) => {
+        void enviarCorreo({ para: email, ...enlaceIngreso({ url }) });
+      },
+    }),
+    nextCookies(),
+  ],
 });
 
 export type Session = typeof auth.$Infer.Session;
