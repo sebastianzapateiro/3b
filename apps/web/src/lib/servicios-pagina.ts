@@ -1,6 +1,6 @@
 /**
  * Carga de datos y regla de publicación de las páginas SEO /servicios/[oficio]... (ver lib/publicacion.ts).
- * Devuelve `publicar`: «si» (indexable), «noindex» (solo la página general de un oficio sin proveedores suficientes) o «no» (404).
+ * Devuelve `publicar`: «si» (indexable), «noindex» (sin oferta suficiente, pero visible) o «no» (404, sin oferta en una sub-ruta).
  */
 import { LOCALIDADES_BOGOTA, subcategoriaPorSlug } from "@las3b/shared";
 import { buscarProveedores, type PaginaResultados } from "@/lib/busqueda";
@@ -16,7 +16,8 @@ export async function cargarPaginaServicio(o: { oficio: string; variante: Varian
   if (o.localidad && !localidad) return null;
   if (o.variante === "urgente" && !hallado.sub.atiendeUrgencias) return null;
 
-  const minimo = await minProveedoresSeo();
+  const [minimoBase, minimoCombinada] = await Promise.all([minProveedoresSeo("base"), minProveedoresSeo("combinada")]);
+  const minimo = o.variante === "base" ? minimoBase : minimoCombinada;
   const resultado = await buscarProveedores({
     categoria: o.oficio,
     localidad: localidad?.slug,
@@ -31,7 +32,8 @@ export async function cargarPaginaServicio(o: { oficio: string; variante: Varian
   const enLocalidad = localidad ? (await conteosPorOficioYLocalidad().catch(() => [])).find((c) => c.oficio === o.oficio && c.localidad === localidad.slug)?.total ?? 0 : 0;
   const disponibles = localidad ? enLocalidad : o.variante === "urgente" ? mio?.urgentes ?? 0 : o.variante === "economico" ? mio?.conPrecio ?? 0 : mio?.total ?? 0;
   const suficiente = disponibles >= minimo;
-  const publicar: "si" | "noindex" | "no" = suficiente ? "si" : o.variante === "base" ? "noindex" : "no";
+  // Base: sin oferta se deja visible con noindex. Sub-rutas: con 0 sales 404; con oferta insuficiente pero > 0, noindex.
+  const publicar: "si" | "noindex" | "no" = suficiente ? "si" : o.variante === "base" || disponibles > 0 ? "noindex" : "no";
   return {
     ...hallado,
     variante: o.variante,
@@ -41,10 +43,10 @@ export async function cargarPaginaServicio(o: { oficio: string; variante: Varian
     publicar,
     minimo,
     precios: await preciosDesde(o.oficio, localidad?.slug).catch(() => []),
-    localidadesFuertes: await localidadesConProveedores(o.oficio, minimo).catch(() => []),
+    localidadesFuertes: await localidadesConProveedores(o.oficio, minimoCombinada).catch(() => []),
     variantesPublicadas: {
-      urgente: hallado.sub.atiendeUrgencias && (mio?.urgentes ?? 0) >= minimo,
-      economico: (mio?.conPrecio ?? 0) >= minimo,
+      urgente: hallado.sub.atiendeUrgencias && (mio?.urgentes ?? 0) >= minimoCombinada,
+      economico: (mio?.conPrecio ?? 0) >= minimoCombinada,
     },
   };
 }

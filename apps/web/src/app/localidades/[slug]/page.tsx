@@ -48,7 +48,8 @@ export default async function Localidad({ params }: Props) {
 
   const ruta = `/localidades/${localidad.slug}`;
   // Oferta real de esta localidad (nunca se inventa disponibilidad). Si la base falla, la página queda como «sin oferta» y noindex.
-  const minimo = await minProveedoresSeo();
+  // Enlace a la sub-ruta /servicios/oficio/localidad: exige el mínimo de sub-rutas, no el de la página base.
+  const minimo = await minProveedoresSeo("combinada");
   const [conteos, proveedores, conOferta] = await Promise.all([
     conteosPorOficioYLocalidad().catch(() => []),
     buscarProveedores({ localidad: localidad.slug }).catch(() => null),

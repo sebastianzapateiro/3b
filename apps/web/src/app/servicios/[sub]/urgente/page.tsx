@@ -13,7 +13,7 @@ const VARIANTE: Variante = "urgente";
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const d = await cargarPaginaServicio({ oficio: (await params).sub, variante: VARIANTE });
   if (!d || d.publicar === "no") return {};
-  return meta({ titulo: titulo(d.sub, VARIANTE), descripcion: descripcion(d.sub, VARIANTE), ruta: `/servicios/${d.sub.slug}/urgente` });
+  return meta({ titulo: titulo(d.sub, VARIANTE), descripcion: descripcion(d.sub, VARIANTE), ruta: `/servicios/${d.sub.slug}/urgente`, noindex: d.publicar !== "si" });
 }
 
 export default async function Servicio_urgente({ params }: Props) {

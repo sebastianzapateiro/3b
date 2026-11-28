@@ -8,12 +8,13 @@ import { Faq } from "@/components/Faq";
 import { TarjetaResultado } from "@/components/TarjetaResultado";
 import { TarjetaServicio } from "@/components/TarjetaServicio";
 import { buscarProveedores, buscarServicios } from "@/lib/busqueda";
+import { conteosPorCategoria } from "@/lib/publicacion";
 import { JsonLd } from "@/components/JsonLd";
 import { faqCategoria } from "@/lib/faqs";
 import { absoluta, jsonLdMigas, meta } from "@/lib/seo";
 
 /** Lista completa de oficios de una categoría (P2, CU-03). Mismo estilo que /categorias. Datos: CATEGORIAS de @las3b/shared. */
-type Props = { params: Promise<{ slug: string }> };
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 const uno = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) || undefined;
 
@@ -25,17 +26,22 @@ export function generateStaticParams() {
   return CATEGORIAS.map((c) => ({ slug: c.slug }));
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const categoria = categoriaPorSlug((await params).slug);
   if (!categoria) return {};
+  const conFiltros = Object.keys(await searchParams).length > 0;
+  // Sin filtros solo se indexa con oferta real: la misma cuenta de fichas indexables que usa el sitemap.
+  const total = conFiltros ? 1 : ((await conteosPorCategoria().catch(() => [])).find((c) => c.categoria === categoria.slug)?.total ?? 0);
   return meta({
     titulo: `${categoria.nombre} en Bogotá: proveedores verificados`,
     descripcion: `${categoria.descripcion}. Proveedores verificados en Bogotá: compara reseñas y escríbeles directo por WhatsApp.`,
+    // Las variantes con ?localidad= (o cualquier filtro) no se indexan: canonical siempre a la ruta limpia.
     ruta: `/categorias/${categoria.slug}`,
+    noindex: conFiltros || total === 0,
   });
 }
 
-export default async function Categoria({ params, searchParams }: Props & { searchParams: Promise<{ localidad?: string }> }) {
+export default async function Categoria({ params, searchParams }: Props) {
   const categoria = categoriaPorSlug((await params).slug);
   if (!categoria) notFound();
 

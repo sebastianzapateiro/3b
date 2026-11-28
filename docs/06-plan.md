@@ -146,6 +146,14 @@ Todo lo anterior (SEO del 10 nov, Cómo funciona, alta de una página y tarjetas
 4. Decidir la revisión de los servicios «Otro servicio» (previa o posterior).
 5. Alta asistida: conservar lo escrito cuando hay un error de validación.
 
+## Ajustes de SEO técnico, 28 nov 2026
+
+- **Categorías (`/categorias/[slug]`):** `generateMetadata` lee `searchParams`. Cualquier filtro por query (p. ej. `?localidad=suba`) lleva `noindex, follow` y canonical a la ruta limpia; sin filtros, la categoría se indexa solo si `conteosPorCategoria()` (mismas fichas indexables del sitemap) devuelve al menos 1 proveedor. La vista filtrada sigue funcionando.
+- **Sitemap:** `paginasFijas` ya no incluye `/categorias/*` sin oferta real; `DatosSitemap` recibe los conteos por categoría y el mínimo de sub-rutas. No hay cambios de rutas ni de esquema.
+- **Umbrales (`min_proveedores_seo`, CU-79):** si no hay valor en `configuracion`, la página base de oficio/localidad entra desde 1 ficha indexable y las combinadas (`/servicios/[sub]/[localidad]`, `urgente`, `economico`) desde 2. Con 1 en una combinada la página se ve con `noindex` (antes daba 404); con 0 sigue siendo 404. Si el equipo fija el parámetro, ese valor aplica a todas las variantes; `PARAMETROS` muestra el nuevo defecto.
+- **Contenido del oficio:** `PaginaServicio` sustituye los chips por una sección visible «Problemas frecuentes que resuelven nuestros especialistas en [Oficio]», con una descripción breve por problema (`descripcionProblema`). Los problemas y sus búsquedas relacionadas entran al `OfferCatalog`/`Service` del JSON-LD (`lib/seo.ts`), sin inventar diagnósticos ni precios.
+- **Validación:** `pnpm typecheck` (4 paquetes), `pnpm test` (140 pruebas) y build de producción pasan. Pendiente comprobar en producción el `/sitemap.xml` con categorías reales y el HTML de una combinada con 1 proveedor (`noindex` pero 200).
+
 ## [x] 8. Páginas legales `/terminos`, `/privacidad`, `/reclamos`
 
 > **Hecha (oct 2026):** además `/cookies`, `/terminos-proveedores`, `/resenas`, `/retiro-de-contenido`, `/reportar`. Pendiente: textos definitivos de Drive.

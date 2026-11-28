@@ -7,7 +7,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CATEGORIAS, LOCALIDADES_BOGOTA, TODAS_LAS_SUBCATEGORIAS, categoriaPorSlug, rutaProveedor, subcategoriaPorSlug } from "@las3b/shared";
 import { altFotoTrabajo } from "@/lib/alt-imagenes";
 import { construirMosaico } from "@/lib/mosaico";
-import { jsonLdProveedor, meta, SITIO_URL } from "@/lib/seo";
+import { jsonLdProveedor, jsonLdServicio, meta, SITIO_URL } from "@/lib/seo";
+import { descripcionProblema } from "@/lib/seo-servicios";
 import { construirSitemap, paginasFijas, type DatosSitemap } from "@/lib/sitemap-construir";
 
 const conUrgencias = TODAS_LAS_SUBCATEGORIAS.find(({ sub }) => sub.atiendeUrgencias)!.sub;
@@ -15,15 +16,23 @@ const sinUrgencias = TODAS_LAS_SUBCATEGORIAS.find(({ sub }) => !sub.atiendeUrgen
 const localidad = LOCALIDADES_BOGOTA[0]!.slug;
 const otraLocalidad = LOCALIDADES_BOGOTA[1]!.slug;
 
-const vacio: DatosSitemap = { proveedores: [], localidades: [], oficios: [], combinaciones: [], minimo: 3 };
+const vacio: DatosSitemap = { proveedores: [], localidades: [], oficios: [], combinaciones: [], categorias: [], minimo: 1, minimoCombinada: 2 };
 const urls = (d: Partial<DatosSitemap>) => construirSitemap({ ...vacio, ...d }).map((e) => e.url);
 const ruta = (r: string) => `${SITIO_URL}${r}`;
 
 describe("sitemap: escenarios de datos", () => {
-  it("sin proveedores aprobados: solo las páginas fijas", () => {
-    const fijas = paginasFijas().map((e) => e.url);
+  it("sin proveedores aprobados: solo las páginas fijas, sin categorías vacías", () => {
+    const fijas = paginasFijas(vacio).map((e) => e.url);
     expect(urls({})).toEqual(fijas);
-    expect(fijas.some((u) => u.includes("/servicios/") || u.includes("/localidades/"))).toBe(false);
+    expect(fijas.some((u) => u.includes("/servicios/") || u.includes("/localidades/") || u.includes("/categorias/"))).toBe(false);
+  });
+
+  it("categorías: entran solo las que tienen al menos una ficha indexable", () => {
+    const conOferta = CATEGORIAS[0]!;
+    const sinOferta = CATEGORIAS[1]!;
+    const lista = urls({ categorias: [{ categoria: conOferta.slug, total: 1 }, { categoria: sinOferta.slug, total: 0 }] });
+    expect(lista).toContain(ruta(`/categorias/${conOferta.slug}`));
+    expect(lista).not.toContain(ruta(`/categorias/${sinOferta.slug}`));
   });
 
   it("incluye la ficha de un proveedor indexable en su ruta /nombre/oficio y la fecha real de modificación", () => {
@@ -48,23 +57,24 @@ describe("sitemap: escenarios de datos", () => {
     expect(lista.some((u) => u.includes("no-existe"))).toBe(false);
   });
 
-  it("servicios: la página del oficio entra solo con el mínimo de proveedores (3)", () => {
+  it("servicios: la página base del oficio entra desde 1 proveedor indexable", () => {
     const oficio = (total: number) => ({ oficio: sinUrgencias.slug, total, urgentes: 0, conPrecio: 0, modificado: null });
-    expect(urls({ oficios: [oficio(2)] })).not.toContain(ruta(`/servicios/${sinUrgencias.slug}`));
-    expect(urls({ oficios: [oficio(3)] })).toContain(ruta(`/servicios/${sinUrgencias.slug}`));
+    expect(urls({ oficios: [oficio(0)] })).not.toContain(ruta(`/servicios/${sinUrgencias.slug}`));
+    expect(urls({ oficios: [oficio(1)] })).toContain(ruta(`/servicios/${sinUrgencias.slug}`));
   });
 
-  it("servicios: «urgente» solo si el oficio atiende urgencias y hay proveedores; «económico» solo con precios", () => {
+  it("servicios: sub-rutas (urgente y económico) exigen 2 proveedores, no 1", () => {
     const base = (o: string, urgentes: number, conPrecio: number) => ({ oficio: o, total: 5, urgentes, conPrecio, modificado: null });
-    expect(urls({ oficios: [base(conUrgencias.slug, 3, 0)] })).toContain(ruta(`/servicios/${conUrgencias.slug}/urgente`));
+    expect(urls({ oficios: [base(conUrgencias.slug, 1, 0)] })).not.toContain(ruta(`/servicios/${conUrgencias.slug}/urgente`));
+    expect(urls({ oficios: [base(conUrgencias.slug, 2, 0)] })).toContain(ruta(`/servicios/${conUrgencias.slug}/urgente`));
     expect(urls({ oficios: [base(sinUrgencias.slug, 5, 0)] })).not.toContain(ruta(`/servicios/${sinUrgencias.slug}/urgente`));
-    expect(urls({ oficios: [base(sinUrgencias.slug, 0, 2)] })).not.toContain(ruta(`/servicios/${sinUrgencias.slug}/economico`));
-    expect(urls({ oficios: [base(sinUrgencias.slug, 0, 3)] })).toContain(ruta(`/servicios/${sinUrgencias.slug}/economico`));
+    expect(urls({ oficios: [base(sinUrgencias.slug, 0, 1)] })).not.toContain(ruta(`/servicios/${sinUrgencias.slug}/economico`));
+    expect(urls({ oficios: [base(sinUrgencias.slug, 0, 2)] })).toContain(ruta(`/servicios/${sinUrgencias.slug}/economico`));
   });
 
-  it("oficio + localidad: con mínimo entra; con menos, oficio inexistente o localidad inexistente, no", () => {
+  it("oficio + localidad: entra desde 2; con 1 no; con oficio o localidad inexistente, no", () => {
     const c = (o: string, l: string, total: number) => ({ oficio: o, localidad: l, total, modificado: null });
-    const lista = urls({ combinaciones: [c(sinUrgencias.slug, localidad, 3), c(sinUrgencias.slug, otraLocalidad, 2), c("oficio-inventado", localidad, 9), c(sinUrgencias.slug, "localidad-inventada", 9)] });
+    const lista = urls({ combinaciones: [c(sinUrgencias.slug, localidad, 2), c(sinUrgencias.slug, otraLocalidad, 1), c("oficio-inventado", localidad, 9), c(sinUrgencias.slug, "localidad-inventada", 9)] });
     expect(lista).toContain(ruta(`/servicios/${sinUrgencias.slug}/${localidad}`));
     expect(lista).not.toContain(ruta(`/servicios/${sinUrgencias.slug}/${otraLocalidad}`));
     expect(lista.some((u) => u.includes("inventad"))).toBe(false);
@@ -124,7 +134,7 @@ describe("robots.txt", () => {
 
   it("el sitemap declara las imágenes de la ficha y de «Cómo funciona»", async () => {
     const { construirSitemap } = await import("@/lib/sitemap-construir");
-    const e = construirSitemap({ proveedores: [{ slug: "ana", actualizado: "2026-11-01T00:00:00.000Z", oficios: ["Aseo"], imagenes: ["https://x/a.jpg"] }], localidades: [], oficios: [], combinaciones: [], minimo: 3 });
+    const e = construirSitemap({ ...vacio, proveedores: [{ slug: "ana", actualizado: "2026-11-01T00:00:00.000Z", oficios: ["Aseo"], imagenes: ["https://x/a.jpg"] }] });
     expect(e.find((x) => x.url.endsWith("/ana/aseo"))?.images).toEqual(["https://x/a.jpg"]);
     expect(e.find((x) => x.url.endsWith("/como-funciona"))?.images?.length).toBe(9);
   });
@@ -158,6 +168,13 @@ describe("metadata: canonical y noindex", () => {
     expect(String((meta(base).title as { absolute: string }).absolute).match(/LasTresB/g)).toHaveLength(1);
     expect(String((meta({ ...base, titulo: "Hola | LasTresB" }).title as { absolute: string }).absolute).match(/LasTresB/g)).toHaveLength(1);
   });
+
+  it("una categoría filtrada por ?localidad= no se indexa y canonicaliza a la ruta limpia", () => {
+    const rutaLimpia = "/categorias/hogar";
+    const m = meta({ titulo: "Hogar en Bogotá: proveedores verificados", descripcion: base.descripcion, ruta: rutaLimpia, noindex: true });
+    expect(m.alternates?.canonical).toBe(rutaLimpia);
+    expect(m.robots).toEqual({ index: false, follow: true });
+  });
 });
 
 describe("schema de la ficha del proveedor", () => {
@@ -187,6 +204,35 @@ describe("schema de la ficha del proveedor", () => {
   it("no inventa precios ni reseñas: sin precio no hay especificación de precio", () => {
     const j = jsonLdProveedor({ ...datos, ofertas: [{ nombre: "Visita", precioDesde: null }] }) as Record<string, any>;
     expect(JSON.stringify(j)).not.toContain("priceSpecification");
+  });
+});
+
+describe("schema de la página de un oficio", () => {
+  const electricista = TODAS_LAS_SUBCATEGORIAS.find(({ sub }) => sub.slug === "electricista")!.sub;
+
+  it("los problemas frecuentes y sus sinónimos entran al OfferCatalog del Service", () => {
+    const problemas = [...new Set([...electricista.seo.problemas, ...electricista.seo.relacionadas])]
+      .slice(0, 12)
+      .map((nombre) => ({ nombre, descripcion: descripcionProblema(electricista, nombre) }));
+    const j = jsonLdServicio({ nombre: "Electricista en Bogotá", descripcion: electricista.seo.intro, ruta: "/servicios/electricista", categoria: "Hogar", problemas }) as Record<string, any>;
+    expect(j["@type"]).toBe("Service");
+    expect(j.hasOfferCatalog["@type"]).toBe("OfferCatalog");
+    const nombres = j.hasOfferCatalog.itemListElement.map((o: any) => o.itemOffered.name);
+    for (const esperado of ["Salta el taco", "Corto circuito", "Cambio de breakers"]) expect(nombres).toContain(esperado);
+    expect(j.hasOfferCatalog.itemListElement[0].itemOffered["@type"]).toBe("Service");
+    expect(j.hasOfferCatalog.itemListElement[0].itemOffered.areaServed.name).toBe("Bogotá");
+  });
+
+  it("sin problemas no inventa un catálogo vacío", () => {
+    const j = jsonLdServicio({ nombre: "Aseo", descripcion: "x", ruta: "/servicios/aseo", categoria: "Hogar" }) as Record<string, any>;
+    expect(j.hasOfferCatalog).toBeUndefined();
+  });
+
+  it("la descripción de cada problema usa el oficio y no inventa diagnósticos ni precios", () => {
+    const texto = descripcionProblema(electricista, "Salta el taco");
+    expect(texto).toContain("Salta el taco");
+    expect(texto).toContain("electricidad en Bogotá");
+    expect(texto.toLowerCase()).not.toContain("$");
   });
 });
 

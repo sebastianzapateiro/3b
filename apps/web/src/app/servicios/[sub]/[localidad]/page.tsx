@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await params;
   const d = await cargarPaginaServicio({ oficio: p.sub, variante: VARIANTE, localidad: p.localidad });
   if (!d || d.publicar === "no" || !d.localidad) return {};
-  return meta({ titulo: titulo(d.sub, VARIANTE, d.localidad.nombre), descripcion: descripcion(d.sub, VARIANTE, d.localidad.nombre), ruta: `/servicios/${d.sub.slug}/${d.localidad.slug}` });
+  return meta({ titulo: titulo(d.sub, VARIANTE, d.localidad.nombre), descripcion: descripcion(d.sub, VARIANTE, d.localidad.nombre), ruta: `/servicios/${d.sub.slug}/${d.localidad.slug}`, noindex: d.publicar !== "si" });
 }
 
 export default async function ServicioLocal({ params }: Props) {

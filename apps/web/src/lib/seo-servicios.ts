@@ -75,6 +75,11 @@ export function introduccion(sub: Subcategoria, v: Variante, localidad?: string,
   return sub.seo.intro;
 }
 
+/** Descripción breve de un problema típico: usa solo el oficio y el problema, sin inventar diagnósticos ni precios. */
+export function descripcionProblema(sub: Subcategoria, problema: string): string {
+  return `«${problema}» es uno de los motivos por los que se busca ${sub.nombre.toLowerCase()} en Bogotá. Compara perfiles y acuerda el precio directo por WhatsApp.`;
+}
+
 const cop = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
 
 /** 3 a 5 preguntas por oficio. La de precio solo usa cifras reales si hay al menos 5 precios publicados. */

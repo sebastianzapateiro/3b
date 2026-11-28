@@ -7,7 +7,7 @@ import { TarjetaResultado } from "@/components/TarjetaResultado";
 import type { PaginaResultados } from "@/lib/busqueda";
 import { GUIAS } from "@/lib/guias";
 import { jsonLdLista, jsonLdMigas, jsonLdServicio } from "@/lib/seo";
-import { AVISO_GAS, h1, introduccion, preguntas, type Variante } from "@/lib/seo-servicios";
+import { AVISO_GAS, descripcionProblema, h1, introduccion, preguntas, type Variante } from "@/lib/seo-servicios";
 
 /**
  * Página SEO de un oficio en Bogotá: general, por localidad, urgente o económica.
@@ -43,6 +43,9 @@ export function PaginaServicio({
   const buscar = `/proveedores?categoria=${sub.slug}${localidad ? `&localidad=${localidad.slug}` : ""}`;
   const enlace = "inline-flex min-h-11 items-center text-[15px] text-verde hover:text-verde-oscuro";
   const nombres = (slugs: string[]) => slugs.map((s) => LOCALIDADES_BOGOTA.find((l) => l.slug === s)).filter((l): l is NonNullable<typeof l> => Boolean(l));
+  const problemas = sub.seo.problemas.map((nombre) => ({ nombre, descripcion: descripcionProblema(sub, nombre) }));
+  // Los sinónimos y búsquedas relacionadas también van al catálogo del schema: ayudan a la cola larga sin repetir texto en la vista.
+  const colaLarga = [...new Set([...sub.seo.problemas, ...sub.seo.relacionadas])].slice(0, 12).map((nombre) => ({ nombre, descripcion: descripcionProblema(sub, nombre) }));
 
   const migas = [
     { nombre: "Inicio", ruta: "/" },
@@ -62,7 +65,7 @@ export function PaginaServicio({
   return (
     <>
       <JsonLd datos={jsonLdMigas(migas)} />
-      <JsonLd datos={jsonLdServicio({ nombre: titulo, descripcion: sub.seo.intro, ruta, categoria: padre.nombre, localidad: localidad?.nombre })} />
+      <JsonLd datos={jsonLdServicio({ nombre: titulo, descripcion: sub.seo.intro, ruta, categoria: padre.nombre, localidad: localidad?.nombre, problemas: colaLarga })} />
       {resultado.items.length > 0 && <JsonLd datos={jsonLdLista(titulo, resultado.items.map((r) => ({ nombre: r.nombre, ruta: `/${r.slug}` })))} />}
 
       <main className="mx-auto flex max-w-[1000px] flex-col gap-7 px-5 pb-10 pt-2 sm:px-6 sm:pt-8">
@@ -114,10 +117,17 @@ export function PaginaServicio({
           </section>
         )}
 
-        {sub.seo.problemas.length > 0 && (
-          <section aria-labelledby="problemas" className="flex flex-col gap-2">
-            <h2 id="problemas" className="font-display text-xl font-bold">Lo que suelen resolver</h2>
-            <ul className="flex flex-wrap gap-2">{sub.seo.problemas.map((p) => <li key={p} className="flex h-9 items-center rounded-full bg-piedra px-3.5 text-sm">{p}</li>)}</ul>
+        {problemas.length > 0 && (
+          <section aria-labelledby="problemas-frecuentes" className="flex flex-col gap-4 border-t border-borde-suave pt-6">
+            <h2 id="problemas-frecuentes" className="font-display text-2xl font-bold">Problemas frecuentes que resuelven nuestros especialistas en {sub.nombre}</h2>
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {problemas.map((p) => (
+                <li key={p.nombre} className="flex flex-col gap-1 rounded-[18px] border border-borde-suave bg-white p-4">
+                  <h3 className="font-display text-[15px] font-bold text-tinta">{p.nombre}</h3>
+                  <p className="text-[14px] leading-normal text-tinta-2">{p.descripcion}</p>
+                </li>
+              ))}
+            </ul>
           </section>
         )}
 
