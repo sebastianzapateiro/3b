@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CATEGORIAS, TODAS_LAS_SUBCATEGORIAS, contieneServicioProhibido, subcategoriaPorSlug } from "@las3b/shared";
-import { descripcion, h1, titulo } from "@/lib/seo-servicios";
+import { descripcion, h1, titularLanding, titulo } from "@/lib/seo-servicios";
 import { GUIAS } from "@/lib/guias";
 
 /** Guardia del SEO por oficio: cualquier oficio nuevo o renombrado debe cumplir lo mismo que los demás. */
@@ -40,6 +40,13 @@ describe("SEO de las páginas por oficio", () => {
 
   it("el H1 de cada oficio lleva su palabra principal", () => {
     for (const sub of oficios) expect(h1(sub, "base").toLowerCase()).toContain(sub.seo.principal.toLowerCase().replace(/ en bogotá$/i, ""));
+  });
+
+  it("el H1 de la landing promete servicio a domicilio con wording natural", () => {
+    const electricista = subcategoriaPorSlug("electricista")!.sub;
+    const maestro = subcategoriaPorSlug("maestro-de-obra")!.sub;
+    expect(titularLanding(electricista, "base")).toBe("Electricista a domicilio en Bogotá");
+    expect(titularLanding(maestro, "base")).toBe("Maestro de obra y construcción en Bogotá");
   });
 
   it("slugs de oficios y de categorías únicos", () => {

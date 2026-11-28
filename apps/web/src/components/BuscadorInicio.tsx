@@ -267,9 +267,9 @@ export function BuscadorInicio() {
         setTexto(seleccion.nombre);
         setAbierto(null);
         setActiva(-1);
-        // Ejecutar búsqueda con retraso para permitir que el state se actualice
+        // El oficio elegido abre su landing; el texto libre sigue yendo a /proveedores.
         setTimeout(() => {
-          router.push(`/proveedores?q=${encodeURIComponent(seleccion.nombre)}`);
+          router.push(`/servicios/${seleccion.clave}`);
         }, 100);
       }
     } else if (e.key === "Escape") {
@@ -278,19 +278,16 @@ export function BuscadorInicio() {
   }
 
   function elegir(v: string) {
-    // Si la selección es una sugerencia, usarla; si es una categoría, manejar en consecuencia
-    const seleccion = sugerencias.find((s) => sinTildes(s.nombre) === sinTildes(v)) ||
-                      categoriasDropdown?.find((c) => sinTildes(c.nombre) === sinTildes(v));
-
-    if (seleccion?.nombre) {
-      setTexto(seleccion.nombre);
+    const sugerencia = sugerencias.find((s) => sinTildes(s.nombre) === sinTildes(v));
+    if (sugerencia) {
+      setTexto(sugerencia.nombre);
       setAbierto(null);
       setActiva(-1);
-      // Ejecutar búsqueda con retraso para permitir que el state se actualice
-      setTimeout(() => {
-        router.push(`/proveedores?q=${encodeURIComponent(seleccion.nombre)}`);
-      }, 150);
-    } else if (categoriasDropdown?.some((c) => sinTildes(c.nombre) === sinTildes(v))) {
+      setTimeout(() => router.push(`/servicios/${sugerencia.clave}`), 150);
+      return;
+    }
+    const categoria = categoriasDropdown?.find((c) => sinTildes(c.nombre) === sinTildes(v));
+    if (categoria) {
       setAbierto("categorias");
     }
   }

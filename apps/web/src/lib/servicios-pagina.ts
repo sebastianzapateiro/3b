@@ -5,6 +5,7 @@
 import { LOCALIDADES_BOGOTA, subcategoriaPorSlug } from "@las3b/shared";
 import { buscarProveedores, type PaginaResultados } from "@/lib/busqueda";
 import { conteosPorOficio, conteosPorOficioYLocalidad, localidadesConProveedores, minProveedoresSeo, preciosDesde } from "@/lib/publicacion";
+import { telefonosPorSlugs } from "@/lib/telefonos";
 import type { Variante } from "@/lib/seo-servicios";
 
 const VACIO: PaginaResultados = { items: [], total: 0, pagina: 1, porPagina: 10, categoriaNombre: null };
@@ -42,6 +43,9 @@ export async function cargarPaginaServicio(o: { oficio: string; variante: Varian
     suficiente,
     publicar,
     minimo,
+    disponibles,
+    // Solo para los botones «Llamar» de la landing; nunca entra en la API pública ni en JSON-LD.
+    telefonos: await telefonosPorSlugs(resultado.items.map((r) => r.slug)).catch(() => ({})),
     precios: await preciosDesde(o.oficio, localidad?.slug).catch(() => []),
     localidadesFuertes: await localidadesConProveedores(o.oficio, minimoCombinada).catch(() => []),
     variantesPublicadas: {

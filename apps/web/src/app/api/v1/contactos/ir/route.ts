@@ -1,6 +1,6 @@
 /**
  * P4 / CU-05 · Registra el clic a WhatsApp y redirige a wa.me.
- * GET /api/v1/contactos/ir?p=<slug>&origen=perfil|busqueda|qr|redes[&s=<id de la solicitud>]
+ * GET /api/v1/contactos/ir?p=<slug>&origen=perfil|busqueda|servicio|qr|redes[&s=<id de la solicitud>]
  * Cada clic queda en `contactos`: es la base para que el comprador pueda calificar (regla 4).
  * compradorId nulo = visitante anónimo (cookie anonimo_id).
  */
@@ -17,7 +17,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const dynamic = "force-dynamic";
 
-const ORIGENES = ["perfil", "busqueda", "qr", "redes", "banner"];
+const ORIGENES = ["perfil", "busqueda", "servicio", "qr", "redes", "banner"];
 const ES_ROBOT = /bot|crawl|spider|preview|facebookexternalhit|whatsapp/i;
 
 export async function GET(req: Request) {

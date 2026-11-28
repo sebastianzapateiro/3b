@@ -41,6 +41,17 @@ export function titulo(sub: Subcategoria, v: Variante, localidad?: string): stri
   return ajustar([completo, corto, `${sub.nombre} en ${localidad ?? "Bogotá"}`]);
 }
 
+/**
+ * H1 visible de la landing de especialidad: promete servicio a domicilio en Bogotá sin inventarlo.
+ * «Maestro de obra y construcción» ya trae esa wording en el catálogo y suena mejor sin «a domicilio».
+ */
+export function titularLanding(sub: Subcategoria, v: Variante, localidad?: string): string {
+  if (v !== "base") return h1(sub, v, localidad);
+  if (sub.slug === "maestro-de-obra") return "Maestro de obra y construcción en Bogotá";
+  const base = sinBogota(sub.seo.principal);
+  return base.toLowerCase().includes("a domicilio") ? mayuscula(base) : `${mayuscula(base)} a domicilio en Bogotá`;
+}
+
 /** Descripción de 140 a 155 caracteres: palabra principal y primera búsqueda relacionada; se recorta lo demás si no cabe. */
 export function descripcion(sub: Subcategoria, v: Variante, localidad?: string): string {
   const [r1, r2] = sub.seo.relacionadas;

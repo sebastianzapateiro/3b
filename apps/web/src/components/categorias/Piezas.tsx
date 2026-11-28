@@ -60,15 +60,16 @@ export function OficiosAgrupados({ c, claseUrgencias = false }: { c: CategoriaPa
 }
 
 /**
- * Oficios de una categoría como filtro: cada uno lleva a los resultados de /proveedores con ese oficio ya aplicado,
- * que es donde la gente interactúa. «Todos» muestra toda la categoría. Con subgrupos (Hogar) van en filas con su título.
+ * Oficios de una categoría: cada uno lleva a su página de especialidad (/servicios/[slug]), donde está el
+ * contenido SEO y la lista de especialistas. «Todos» muestra toda la categoría en /proveedores. Con subgrupos
+ * (Hogar) van en filas con su título.
  */
 export function OficiosComoFiltro({ c }: { c: CategoriaPadre }) {
   const chip = "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-borde bg-white px-4 text-sm font-semibold text-tinta transition-colors hover:border-verde hover:bg-verde-claro hover:text-verde-oscuro";
   const grupos = [...new Set(c.subcategorias.map((s) => s.subgrupo).filter((g): g is string => Boolean(g)))];
   const oficio = (s: Subcategoria) => (
     <li key={s.slug}>
-      <Link href={`/proveedores?categoria=${s.slug}`} className={chip}>
+      <Link href={`/servicios/${s.slug}`} className={chip}>
         {s.nombre}
         {s.atiendeUrgencias && <span className="rounded-md bg-verde-claro px-1.5 py-0.5 text-[11px] font-bold leading-none text-verde-oscuro">24 h</span>}
       </Link>
@@ -81,7 +82,7 @@ export function OficiosComoFiltro({ c }: { c: CategoriaPadre }) {
   );
   return (
     <nav aria-label={`Elige un oficio de ${c.nombre}`} className="flex flex-col gap-3">
-      <p className="text-sm font-semibold text-gris">Elige un oficio y ve los resultados</p>
+      <p className="text-sm font-semibold text-gris">Elige un oficio y conoce sus especialistas</p>
       {grupos.length === 0 ? (
         <ul className="flex flex-wrap gap-2">{todos}{ordenar(c.subcategorias).map(oficio)}</ul>
       ) : (

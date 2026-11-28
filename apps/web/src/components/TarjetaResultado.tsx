@@ -13,6 +13,22 @@ const TONO_INSIGNIA: Record<string, string> = {
   certificado: "bg-verde-claro text-verde-oscuro",
 };
 
+function IconoWhatsApp() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M21 11.5a8.4 8.4 0 0 1-12.6 7.3L3 21l2.3-5.2A8.5 8.5 0 1 1 21 11.5z" />
+    </svg>
+  );
+}
+
+function IconoTelefono() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.7 2z" />
+    </svg>
+  );
+}
+
 /** Devuelve la información del avatar en cascada:
  *  1) Foto de perfil principal del proveedor
  *  2) Si no tiene foto de perfil, usa automáticamente la primera foto válida de sus fotos de referencia/portafolio de trabajos
@@ -61,7 +77,7 @@ function avatarCls(tipo: "perfil" | "trabajo" | "iniciales"): string {
   return "rounded-full w-12 h-12 bg-[#FBF7F0] text-[#0F6B5C] flex items-center justify-center text-sm font-semibold";
 }
 
-export function TarjetaResultado({ r }: { r: ResultadoBusqueda }) {
+export function TarjetaResultado({ r, telefono, origen = "busqueda" }: { r: ResultadoBusqueda; telefono?: string; origen?: string }) {
   const perfil = `/${r.slug}`;
   const textoVisita = r.precioVisita != null ? `Visita desde ${pesos.format(r.precioVisita)}` : r.visitaAConvenir ? "Visita a convenir" : null;
   const distintivos = [
@@ -100,6 +116,32 @@ export function TarjetaResultado({ r }: { r: ResultadoBusqueda }) {
         <NivelPerfilMarca nivel={r.nivel} />
         {r.localidades.length > 0 && <span className="line-clamp-1 text-sm text-gris">{r.localidades.join(", ")}</span>}
       </Link>
+
+      {(textoVisita || r.precioDesde != null) && (
+        <p className="mt-3 self-start rounded-xl border border-borde-suave bg-gris-claro px-3 py-1.5 text-[13px] text-tinta-2">
+          {textoVisita ?? (r.precioDesde != null ? `Desde ${pesos.format(r.precioDesde)}` : null)}
+        </p>
+      )}
+
+      <div className="mt-auto flex gap-2 pt-3">
+        {/* Registra el clic (habilita la reseña) antes de abrir WhatsApp. */}
+        <a
+          href={`/api/v1/contactos/ir?p=${r.slug}&origen=${origen}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-[14px] bg-verde text-[14px] font-semibold text-white hover:bg-verde-oscuro"
+        >
+          <IconoWhatsApp />WhatsApp
+        </a>
+        {telefono && (
+          <a
+            href={telefono}
+            className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-[14px] border-[1.5px] border-tinta bg-white text-[14px] font-semibold text-tinta hover:bg-piedra"
+          >
+            <IconoTelefono />Llamar
+          </a>
+        )}
+      </div>
     </article>
   );
 }

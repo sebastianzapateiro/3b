@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { CATEGORIAS, LOCALIDADES_BOGOTA, MARCA } from "@las3b/shared";
+import { CarruselOficios } from "@/components/oficios/CarruselOficios";
 import type { Metadata } from "next";
 import { CarruselCategorias } from "@/components/categorias/CarruselCategorias";
 import { JsonLd } from "@/components/JsonLd";
 import { TarjetaProveedor } from "@/components/TarjetaProveedor";
 import { RECOMENDADOS_DEMO } from "@/lib/demo";
 import { proveedoresDestacados } from "@/lib/destacados";
+import { oficiosPorPopularidad } from "@/lib/oficios-populares";
+import { conteosPorOficio } from "@/lib/publicacion";
 import { jsonLdLista, jsonLdSitio, meta } from "@/lib/seo";
 import { ComoFuncionaHome } from "@/components/ComoFuncionaHome";
 import { BuscadorInicio } from "@/components/BuscadorInicio";
@@ -19,12 +22,8 @@ export const metadata: Metadata = meta({
   ruta: "/",
 });
 
-const LOCALIDAD_INICIAL = "suba";
-
-/** Los perfiles del Home salen de la base: se refrescan cada 5 minutos. */
+/** Los perfiles y la popularidad del Home salen de la base: se refrescan cada 5 minutos. */
 export const revalidate = 300;
-
-const POPULARES =["Plomería", "Inglés", "Mudanzas", "Cerrajería"];
 
 
 const CONFIANZA = [
@@ -63,8 +62,6 @@ const CONFIANZA = [
 
 const h2 = "font-display text-[22px] font-bold sm:text-[26px] sm:tracking-[-0.6px]";
 
-const buscar = (params: Record<string, string>) => `/proveedores?${new URLSearchParams(params)}`;
-
 function TresPuntos({ oscuro = false }: { oscuro?: boolean }) {
   return (
     <span className="flex gap-[3px]" aria-hidden="true">
@@ -76,11 +73,19 @@ function TresPuntos({ oscuro = false }: { oscuro?: boolean }) {
 }
 
 export default async function Home() {
-  // Sin base (p. ej. en local sin el túnel) la sección simplemente no aparece.
-  const destacados = await proveedoresDestacados().catch((e) => {
-    console.warn("[home] no se pudieron cargar los perfiles:", e instanceof Error ? e.message.slice(0, 100) : e);
-    return [];
-  });
+  // Sin base (p. ej. en local sin el túnel) la tira sigue mostrando todos los oficios y los perfiles no aparecen.
+  const [destacados, conteos] = await Promise.all([
+    proveedoresDestacados().catch((e) => {
+      console.warn("[home] no se pudieron cargar los perfiles:", e instanceof Error ? e.message.slice(0, 100) : e);
+      return [];
+    }),
+    conteosPorOficio().catch((e) => {
+      console.warn("[home] no se pudieron cargar los conteos:", e instanceof Error ? e.message.slice(0, 100) : e);
+      return [];
+    }),
+  ]);
+  const popularidad = new Map(conteos.map((c) => [c.oficio, c.total]));
+  const oficios = oficiosPorPopularidad(popularidad);
   const simulado = destacados.length === 0 && process.env.NODE_ENV !== "production";
 
   return (
@@ -112,18 +117,15 @@ export default async function Home() {
           <div className="w-full">
             <BuscadorInicio />
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <span className="text-[13px] text-gris sm:text-sm">Populares:</span>
-            {POPULARES.map((p, i) => (
-              <Link
-                key={p}
-                href={buscar({ q: p, localidad: LOCALIDAD_INICIAL })}
-                className={`h-9 items-center rounded-[18px] border border-borde bg-white px-3.5 text-sm font-medium text-tinta sm:font-normal ${i < 3 ? "flex" : "hidden sm:flex"}`}
-              >
-                {p}
-              </Link>
-            ))}
+        </section>
+        <section aria-labelledby="oficios-populares" className="mx-auto flex max-w-[1200px] flex-col gap-2 px-5 pb-7 pt-1 sm:px-6 sm:pb-9">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="oficios-populares" className={h2}>Oficios más buscados en Bogotá</h2>
+            <Link href="/proveedores" className="text-sm font-semibold text-verde hover:text-verde-oscuro sm:text-[15px]">
+              Ver todos los proveedores →
+            </Link>
           </div>
+          <CarruselOficios oficios={oficios} conteos={popularidad} />
         </section>
         <section id="categorias" className="mx-auto flex max-w-[1200px] scroll-mt-4 flex-col gap-3.5 px-5 pb-7 pt-2 sm:gap-5 sm:px-6 sm:pb-10 sm:pt-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
