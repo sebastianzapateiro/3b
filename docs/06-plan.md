@@ -154,6 +154,14 @@ Todo lo anterior (SEO del 10 nov, Cómo funciona, alta de una página y tarjetas
 - **Contenido del oficio (28 nov 2026):** `problemasDetallados` en `packages/shared/src/categorias.ts` (opcional, conserva `problemas`) con textos propios para plomería, electricidad, cerrajería, lavadoras/neveras, clases/refuerzo/idiomas y acarreos. `PaginaServicio` muestra «Problemas frecuentes de [Oficio] que resolvemos en Bogotá» justo debajo del listado y antes de las preguntas: tarjetas compactas en 1/2/3 columnas con «Consultar especialistas →» (scroll al listado) y píldoras de `problemas`/`relacionadas` en los oficios sin textos propios. Los títulos y descripciones redactados entran al `OfferCatalog`/`Service` del JSON-LD (`lib/seo.ts`), sin inventar diagnósticos ni precios.
 - **Validación:** `pnpm typecheck` (4 paquetes), `pnpm test` (142 pruebas) y build de producción pasan; el HTML generado de `/servicios/plomero` contiene la sección, las tarjetas y el enlace al listado. Pendiente comprobar en producción el `/sitemap.xml` con categorías reales y el HTML de una combinada con 1 proveedor (`noindex` pero 200).
 
+## Jerga de búsqueda y SEO, 28 nov 2026
+
+- `SINONIMOS_POR_OFICIO` en `packages/shared/src/categorias.ts` es la fuente única de la jerga real de Bogotá: se suma a `relacionadas` (SEO, `OfferCatalog` y `terminos_busqueda`), a `claves` y al diccionario de `BuscadorInicio.tsx`. Cubre maestro, escombros y chatarra, interruptores y tacos, cañerías, cerrajería, electrodomésticos, oficios de obra, mascotas, clases y mecánica.
+- «Cambio de breakers» y «breakers» salen de chips, textos y guías; ahora son «Cambio de interruptores» e «interruptores y tacos». `breaker` sigue aceptándose solo como sinónimo oculto del buscador, sin aparecer en el SEO.
+- «El maestro», «maestro de obra», «maestro constructor», «maestro de construcción», «maestro albañil» y «maestro en Bogotá» son palabras clave de construcción, pintura, techos, pisos y todero. La ficha de construcción declara «maestros de obra y construcción en Bogotá» en el subtítulo, la descripción SEO, la introducción y el `OfferCatalog`.
+- `descripcion()` conserva la primera búsqueda relacionada antes que el llamado a la acción cuando el texto no cabe en 155 caracteres, para no perder la palabra clave principal.
+- **Validación:** `pnpm typecheck`, `pnpm test` (146 pruebas) y build de producción pasan; el HTML estático de `/servicios/electricista` no contiene «breaker» y el de `/servicios/maestro-de-obra` trae la frase de maestros en la descripción. Sin cambios de rutas ni de esquema.
+
 ## [x] 8. Páginas legales `/terminos`, `/privacidad`, `/reclamos`
 
 > **Hecha (oct 2026):** además `/cookies`, `/terminos-proveedores`, `/resenas`, `/retiro-de-contenido`, `/reportar`. Pendiente: textos definitivos de Drive.

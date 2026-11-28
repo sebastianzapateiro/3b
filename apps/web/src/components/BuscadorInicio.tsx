@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useState, useEffect, useRef } from "react";
-import { CATEGORIAS, TODAS_LAS_SUBCATEGORIAS, LOCALIDADES_BOGOTA } from "@las3b/shared";
+import { CATEGORIAS, TODAS_LAS_SUBCATEGORIAS, LOCALIDADES_BOGOTA, SINONIMOS_POR_OFICIO } from "@las3b/shared";
 
 const campo = "h-12 w-full rounded-campo border-[1.5px] border-borde-campo bg-white px-3.5 text-base text-tinta";
 const etiqueta = "text-[13px] font-semibold text-gris";
@@ -11,6 +11,10 @@ const sinTildes = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, 
 
 /** Sinónimos cotidianos del español de Colombia → slug real del oficio (packages/shared/src/categorias.ts). */
 const sinónimosOficio: Record<string, string> = {
+  // La jerga de la taxonomía se usa aquí y en `claves`: predictivo y SEO dicen lo mismo.
+  ...Object.fromEntries(
+    Object.entries(SINONIMOS_POR_OFICIO).flatMap(([slug, terminos]) => terminos.map((termino) => [termino, slug])),
+  ),
   // Cerrajería / seguridad
   "llaves": "cerrajero", "chapa": "cerrajero", "llave": "cerrajero", "me quedé por fuera": "cerrajero",
   "me bloqueo": "cerrajero", "abrir puerta": "cerrajero", "cambio de guarda": "cerrajero",
@@ -29,21 +33,30 @@ const sinónimosOficio: Record<string, string> = {
   "limpieza de hogar": "aseo", "lavado de muebles": "aseo", "alfombras": "aseo", "colchones": "aseo",
   "con que sale la grasa de la ropa": "aseo", "quitar grasa de la ropa": "aseo",
   "manchas en la ropa": "aseo", "lavado de ropa": "aseo",
-  // Electricidad
+  // Electricidad: «breaker» se acepta en silencio, nunca se publica en el SEO.
   "luz": "electricista", "arreglo de luces": "electricista", "se fue la luz": "electricista",
   "corto circuito": "electricista", "salta el taco": "electricista", "tomas e interruptores": "electricista",
-  "breakers": "electricista", "cableado": "electricista",
+  "breaker": "electricista", "cableado": "electricista", "cambio de interruptores": "electricista",
+  "arreglar interruptor": "electricista", "cambiar toma": "electricista", "tablero eléctrico": "electricista",
+  "tacos de la luz": "electricista", "ducha eléctrica": "electricista",
+  // El maestro: la intención suelta es construcción; las demás obra se sugieren también por `claves`.
+  "el maestro": "maestro-de-obra", "maestro": "maestro-de-obra", "maestro de obra": "maestro-de-obra",
+  "maestro constructor": "maestro-de-obra", "maestro de construcción": "maestro-de-obra",
+  "maestro albañil": "maestro-de-obra", "maestro en Bogotá": "maestro-de-obra",
   // Pintura
   "pintar": "pintor", "pintura": "pintor", "estuco": "pintor", "resanes": "pintor",
   "fachadas": "pintor", "drywall": "pintor",
   // Mudanzas / transporte
   "trasteos": "trasteos", "mudanzas": "trasteos", "acarreos": "trasteos",
-  "camión para trasteo": "trasteos", "furgón": "trasteos", "llevar un mueble": "trasteos",
-  "electrodomésticos": "trasteos",
+  "camión para trasteo": "trasteos", "camioneta para trasteo": "trasteos", "furgón": "trasteos",
+  "llevar un mueble": "trasteos", "electrodomésticos": "trasteos",
+  // Escombros y chatarra
+  "botar escombros": "retiro-de-escombros", "retiro de muebles viejos": "retiro-de-escombros",
+  "botar basura gruesa": "retiro-de-escombros", "chatarra": "retiro-de-escombros",
   // Mascotas
   "peluquería canina": "peluqueria-canina", "baño de perros": "peluqueria-canina",
-  "corte de pelo para perros": "peluqueria-canina", "grooming": "peluqueria-canina",
-  "paseo de perros": "paseador-de-perros", "paseador": "paseador-de-perros",
+  "baño de mascotas": "peluqueria-canina", "corte de pelo para perros": "peluqueria-canina",
+  "grooming": "peluqueria-canina", "paseo de perros": "paseador-de-perros", "paseador": "paseador-de-perros",
   // Tecnología
   "arreglo de computadores": "tecnico-de-computadores", "formatear": "tecnico-de-computadores",
   "wifi": "tecnico-de-computadores", "celulares": "tecnico-de-computadores",

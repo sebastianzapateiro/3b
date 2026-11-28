@@ -4,11 +4,11 @@
  * por validar contra la base, ni cómo recibe Google las páginas.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CATEGORIAS, LOCALIDADES_BOGOTA, TODAS_LAS_SUBCATEGORIAS, categoriaPorSlug, rutaProveedor, subcategoriaPorSlug } from "@las3b/shared";
+import { CATEGORIAS, LOCALIDADES_BOGOTA, SINONIMOS_POR_OFICIO, TODAS_LAS_SUBCATEGORIAS, categoriaPorSlug, rutaProveedor, subcategoriaPorSlug } from "@las3b/shared";
 import { altFotoTrabajo } from "@/lib/alt-imagenes";
 import { construirMosaico } from "@/lib/mosaico";
 import { jsonLdProveedor, jsonLdServicio, meta, SITIO_URL } from "@/lib/seo";
-import { descripcionProblema } from "@/lib/seo-servicios";
+import { descripcion, descripcionProblema } from "@/lib/seo-servicios";
 import { construirSitemap, paginasFijas, type DatosSitemap } from "@/lib/sitemap-construir";
 
 const conUrgencias = TODAS_LAS_SUBCATEGORIAS.find(({ sub }) => sub.atiendeUrgencias)!.sub;
@@ -216,7 +216,7 @@ describe("schema de la página de un oficio", () => {
     expect(j["@type"]).toBe("Service");
     expect(j.hasOfferCatalog["@type"]).toBe("OfferCatalog");
     const nombres = j.hasOfferCatalog.itemListElement.map((o: any) => o.itemOffered.name);
-    for (const esperado of ["Salta el taco de la luz", "Corto circuito y revisión de tomas", "Cambio de breakers y tableros"]) expect(nombres).toContain(esperado);
+    for (const esperado of ["Salta el taco de la luz", "Corto circuito y revisión de tomas", "Cambio de interruptores y tacos"]) expect(nombres).toContain(esperado);
     expect(JSON.stringify(j.hasOfferCatalog)).toContain(detalles[0]!.descripcion);
     expect(j.hasOfferCatalog.itemListElement[0].itemOffered["@type"]).toBe("Service");
     expect(j.hasOfferCatalog.itemListElement[0].itemOffered.areaServed.name).toBe("Bogotá");
@@ -244,7 +244,7 @@ describe("schema de la página de un oficio", () => {
   it("los títulos pedidos por oficio están presentes sin perder los problemas existentes", () => {
     const casos: Record<string, string[]> = {
       plomero: ["Destape de cañerías y bajantes", "Reparación de fugas y tuberías", "Cambio de griferías y sanitarios", "Lavado de tanques de agua", "Humedades y filtraciones"],
-      electricista: ["Salta el taco de la luz", "Corto circuito y revisión de tomas", "Cambio de breakers y tableros", "Instalación de lámparas e interruptores", "Cableado y puntos eléctricos"],
+      electricista: ["Salta el taco de la luz", "Corto circuito y revisión de tomas", "Cambio de interruptores y tacos", "Instalación de lámparas e interruptores", "Cableado y puntos eléctricos"],
       cerrajero: ["Apertura de puertas sin daños", "Cambio de guardas y cerraduras", "Duplicado y ajuste de chapas", "Emergencias de cerrajería 24h"],
       "tecnico-de-lavadoras": ["Lavadora no centrifuga o no desagua", "Ruidos fuertes o fallas de tarjeta"],
       "tecnico-de-neveras": ["Nevera no enfría o bota agua", "Cambio de empaques y recarga"],
@@ -267,6 +267,88 @@ describe("schema de la página de un oficio", () => {
     expect(texto).toContain("Salta el taco");
     expect(texto).toContain("electricidad en Bogotá");
     expect(texto.toLowerCase()).not.toContain("$");
+  });
+});
+
+describe("jerga real de Bogotá en búsqueda y SEO", () => {
+  it("«breaker» no se publica: solo se acepta como sinónimo oculto del buscador", () => {
+    const sub = subcategoriaPorSlug("electricista")!.sub;
+    const visible = [
+      sub.detalle ?? "",
+      sub.seo.principal,
+      sub.seo.intro,
+      ...sub.seo.relacionadas,
+      ...sub.seo.problemas,
+      ...(sub.problemasDetallados ?? []).flatMap((p) => [p.titulo, p.descripcion]),
+    ].join(" · ");
+    expect(visible).not.toMatch(/breakers?/i);
+    expect(sub.seo.problemas).toContain("Cambio de interruptores");
+    expect(sub.seo.relacionadas).toContain("interruptores y tacos");
+  });
+
+  it("los oficios de obra nombran al maestro en subtítulo, descripción, claves y textos del oficio", () => {
+    for (const slug of ["maestro-de-obra", "pintor", "impermeabilizacion", "instalador-de-pisos", "todero"]) {
+      const sub = subcategoriaPorSlug(slug)!.sub;
+      const texto = [
+        sub.detalle ?? "",
+        sub.seo.principal,
+        sub.seo.intro,
+        ...sub.seo.relacionadas,
+        ...sub.seo.problemas,
+        ...(sub.problemasDetallados ?? []).flatMap((p) => [p.titulo, p.descripcion]),
+        sub.claves,
+      ].join(" · ").toLowerCase();
+      expect(texto, `${slug} sin la jerga de «maestro»`).toContain("maestro");
+    }
+  });
+
+  it("Construcción declara «maestros de obra y construcción en Bogotá» en la descripción y el OfferCatalog", () => {
+    const sub = subcategoriaPorSlug("maestro-de-obra")!.sub;
+    const frase = "maestros de obra y construcción en Bogotá";
+    expect(descripcion(sub, "base")).toContain(frase);
+    const j = jsonLdServicio({ nombre: sub.nombre, descripcion: sub.seo.intro, ruta: "/servicios/maestro-de-obra", categoria: "Hogar", problemas: sub.problemasDetallados!.map((p) => ({ nombre: p.titulo, descripcion: p.descripcion })) }) as Record<string, any>;
+    expect(JSON.stringify(j.hasOfferCatalog).toLowerCase()).toContain(frase.toLowerCase());
+  });
+
+  it("el diccionario compartido cubre la jerga que escribe la gente en Bogotá", () => {
+    const terminos: Record<string, string[]> = {
+      "maestro-de-obra": ["el maestro", "maestro", "maestro de obra", "maestro constructor", "maestro de construcción", "maestro albañil", "maestro en Bogotá", "albañil", "mampostería", "pañete", "estuco", "drywall", "enchape", "enchapador", "remodelación de baño", "remodelación de cocina", "tumbar muro", "obra blanca", "obra negra", "arreglos locativos"],
+      trasteos: ["acarreo", "trasteo", "mudanza", "camioneta para trasteo"],
+      fletes: ["flete", "cargue y descargue"],
+      "retiro-de-escombros": ["recolección de escombros", "botar escombros", "escombros", "chatarra", "recolección de chatarra", "retiro de muebles viejos", "botar basura gruesa"],
+      electricista: ["electricista", "técnico electricista", "se saltó el taco", "salta el taco", "cambio de interruptores", "interruptores y tacos", "arreglar interruptor", "cambiar toma", "tomacorriente", "corto circuito", "sin luz en una parte de la casa", "tablero eléctrico", "tacos de la luz", "instalar lámpara", "bala led", "ducha eléctrica"],
+      plomero: ["plomero", "destapar cañería", "cañería tapada", "destapar bajante", "desagüe tapado", "ácido para destapar cañería", "fuga de agua", "gotera en tubo", "arreglar llave", "grifería", "sanitario tapado", "cisterna", "lavamanos", "lavado de tanques", "humedad en pared"],
+      cerrajero: ["cerrajero", "me quedé por fuera", "abrir puerta", "llaves dejadas adentro", "cambio de guarda", "cambiar chapa", "cerradura", "duplicado de llaves", "cerrajero 24 horas"],
+      todero: ["arreglos en casa", "colgar televisor", "instalar soporte tv", "armar muebles", "colgar cuadros", "instalar cortinas", "mantenimiento hogar"],
+      pintor: ["pintor", "pintar apartamento", "estucar y pintar", "resanar paredes", "humedades", "pintura exterior", "fachada"],
+      impermeabilizacion: ["goteras", "impermeabilizar terraza", "impermeabilización de techo", "manto asfáltico", "arreglar tejado", "tejas", "canales y bajantes"],
+      "instalador-de-pisos": ["piso laminado", "instalar cerámica", "porcelanato", "pulida de pisos", "decapado y brillado", "guardaescobas"],
+      carpintero: ["carpintero", "arreglar clóset", "puertas de madera", "cocina integral", "muebles a medida", "bisagras", "lacado"],
+      "tecnico-de-gas": ["gasodomésticos", "técnico de gas", "revisión quinquenal", "fuga de gas", "instalar estufa", "calentador a gas"],
+      "tecnico-de-neveras": ["técnico de neveras", "nevera no enfría", "nevera bota agua", "recarga de gas nevera"],
+      "tecnico-de-lavadoras": ["técnico de lavadoras", "lavadora no centrifuga", "lavadora no bota el agua", "lavadora hace ruido"],
+      "mantenimiento-de-calentadores": ["arreglo de calentador", "calentador no prende"],
+      vidriero: ["vidriería", "vidrio roto", "ventanas en aluminio", "espejos a medida", "divisiones de baño"],
+      ornamentador: ["ornamentación", "soldador", "rejas", "portones"],
+      aseo: ["aseo por días", "limpieza profunda", "lavado de muebles", "lavado de colchones", "lavado de tapetes", "quitar grasa de la ropa"],
+      fumigador: ["fumigación", "control de plagas", "cucarachas", "roedores"],
+      jardinero: ["jardinero", "poda de árboles", "prado"],
+      "profesor-particular": ["profesor particular", "refuerzo escolar", "tareas dirigidas"],
+      "clases-de-matematicas": ["clases de matemáticas", "clases de química", "clases de física"],
+      "profesor-de-ingles": ["clases de inglés"],
+      preicfes: ["preicfes", "saber 11"],
+      veterinario: ["veterinario a domicilio"],
+      "paseador-de-perros": ["paseador de perros"],
+      "peluqueria-canina": ["baño de mascotas", "peluquería canina"],
+      "mecanico-automotriz": ["mecánico a domicilio", "mecánica de carros", "cambio de aceite", "frenos", "sincronización"],
+      "mecanico-de-motos": ["mecánica de motos"],
+      "auxilio-vial": ["varado"],
+      "electricista-automotriz": ["batería"],
+    };
+    for (const [slug, esperados] of Object.entries(terminos)) {
+      const mapa = SINONIMOS_POR_OFICIO[slug] ?? [];
+      for (const termino of esperados) expect(mapa, `${slug} no cubre «${termino}»`).toContain(termino);
+    }
   });
 });
 

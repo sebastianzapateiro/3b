@@ -41,7 +41,7 @@ export function titulo(sub: Subcategoria, v: Variante, localidad?: string): stri
   return ajustar([completo, corto, `${sub.nombre} en ${localidad ?? "Bogotá"}`]);
 }
 
-/** Descripción de 140 a 155 caracteres con la palabra principal, una búsqueda relacionada y un llamado a la acción. */
+/** Descripción de 140 a 155 caracteres: palabra principal y primera búsqueda relacionada; se recorta lo demás si no cabe. */
 export function descripcion(sub: Subcategoria, v: Variante, localidad?: string): string {
   const [r1, r2] = sub.seo.relacionadas;
   const cuerpo: Record<Variante, string> = {
@@ -50,10 +50,16 @@ export function descripcion(sub: Subcategoria, v: Variante, localidad?: string):
     urgente: `${h1(sub, v)}: proveedores que declaran atender urgencias, con reseñas reales.`,
     economico: `${h1(sub, v)}: compara el precio desde de proveedores verificados y sus reseñas.`,
   };
-  const piezas = [cuerpo[v], r1 ? `También ${r1}${r2 ? ` y ${r2}` : ""}.` : "", "Contacta por WhatsApp, sin comisiones."].filter(Boolean);
+  let relacionada = r1 ? `También ${r1}${r2 ? ` y ${r2}` : ""}.` : "";
+  const piezas = [cuerpo[v], relacionada, "Contacta por WhatsApp, sin comisiones."].filter(Boolean);
   let texto = piezas.join(" ");
-  while (texto.length > 155 && piezas.length > 2) {
-    piezas.splice(piezas.length - 2, 1);
+  while (texto.length > 155) {
+    if (r2 && relacionada.includes(` y ${r2}`)) {
+      relacionada = `También ${r1}.`;
+      piezas[1] = relacionada;
+    } else if (piezas.length > 2) {
+      piezas.pop();
+    } else break;
     texto = piezas.join(" ");
   }
   if (texto.length < 140) texto = `${texto} Gratis para ti.`;

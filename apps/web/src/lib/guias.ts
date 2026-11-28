@@ -101,7 +101,7 @@ export const GUIAS: Guia[] = [
         lista: [
           "Revisa llaves, sifones y desagües: goteos pequeños suelen ser el aviso de algo mayor.",
           "Mira esquinas de techos y paredes en busca de manchas de humedad.",
-          "Prueba el funcionamiento de los breaker del tablero.",
+          "Prueba el funcionamiento de los interruptores del tablero.",
         ],
       },
       {
