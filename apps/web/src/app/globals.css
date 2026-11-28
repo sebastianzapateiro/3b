@@ -37,6 +37,13 @@
 html {
   background: #fff;
   color: var(--color-tinta);
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 :focus-visible {

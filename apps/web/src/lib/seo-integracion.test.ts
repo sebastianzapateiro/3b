@@ -210,15 +210,14 @@ describe("schema de la ficha del proveedor", () => {
 describe("schema de la página de un oficio", () => {
   const electricista = TODAS_LAS_SUBCATEGORIAS.find(({ sub }) => sub.slug === "electricista")!.sub;
 
-  it("los problemas frecuentes y sus sinónimos entran al OfferCatalog del Service", () => {
-    const problemas = [...new Set([...electricista.seo.problemas, ...electricista.seo.relacionadas])]
-      .slice(0, 12)
-      .map((nombre) => ({ nombre, descripcion: descripcionProblema(electricista, nombre) }));
-    const j = jsonLdServicio({ nombre: "Electricista en Bogotá", descripcion: electricista.seo.intro, ruta: "/servicios/electricista", categoria: "Hogar", problemas }) as Record<string, any>;
+  it("los problemas detallados y sus descripciones entran al OfferCatalog del Service", () => {
+    const detalles = electricista.problemasDetallados!;
+    const j = jsonLdServicio({ nombre: "Electricista en Bogotá", descripcion: electricista.seo.intro, ruta: "/servicios/electricista", categoria: "Hogar", problemas: detalles.map((p) => ({ nombre: p.titulo, descripcion: p.descripcion })) }) as Record<string, any>;
     expect(j["@type"]).toBe("Service");
     expect(j.hasOfferCatalog["@type"]).toBe("OfferCatalog");
     const nombres = j.hasOfferCatalog.itemListElement.map((o: any) => o.itemOffered.name);
-    for (const esperado of ["Salta el taco", "Corto circuito", "Cambio de breakers"]) expect(nombres).toContain(esperado);
+    for (const esperado of ["Salta el taco de la luz", "Corto circuito y revisión de tomas", "Cambio de breakers y tableros"]) expect(nombres).toContain(esperado);
+    expect(JSON.stringify(j.hasOfferCatalog)).toContain(detalles[0]!.descripcion);
     expect(j.hasOfferCatalog.itemListElement[0].itemOffered["@type"]).toBe("Service");
     expect(j.hasOfferCatalog.itemListElement[0].itemOffered.areaServed.name).toBe("Bogotá");
   });
@@ -228,7 +227,42 @@ describe("schema de la página de un oficio", () => {
     expect(j.hasOfferCatalog).toBeUndefined();
   });
 
-  it("la descripción de cada problema usa el oficio y no inventa diagnósticos ni precios", () => {
+  it("los oficios principales traen problemas detallados con títulos y descripciones reales", () => {
+    const slugs = ["plomero", "electricista", "cerrajero", "tecnico-de-lavadoras", "tecnico-de-neveras", "profesor-particular", "preicfes", "profesor-de-ingles", "clases-de-matematicas", "trasteos", "fletes"];
+    for (const slug of slugs) {
+      const detalles = subcategoriaPorSlug(slug)?.sub.problemasDetallados ?? [];
+      expect(detalles.length, `${slug} sin problemas detallados`).toBeGreaterThan(0);
+      for (const d of detalles) {
+        expect(d.titulo.length).toBeGreaterThan(10);
+        expect(d.descripcion.length).toBeGreaterThan(60);
+        expect(d.descripcion.length).toBeLessThan(220);
+        expect(d.descripcion).not.toContain("es uno de los motivos");
+      }
+    }
+  });
+
+  it("los títulos pedidos por oficio están presentes sin perder los problemas existentes", () => {
+    const casos: Record<string, string[]> = {
+      plomero: ["Destape de cañerías y bajantes", "Reparación de fugas y tuberías", "Cambio de griferías y sanitarios", "Lavado de tanques de agua", "Humedades y filtraciones"],
+      electricista: ["Salta el taco de la luz", "Corto circuito y revisión de tomas", "Cambio de breakers y tableros", "Instalación de lámparas e interruptores", "Cableado y puntos eléctricos"],
+      cerrajero: ["Apertura de puertas sin daños", "Cambio de guardas y cerraduras", "Duplicado y ajuste de chapas", "Emergencias de cerrajería 24h"],
+      "tecnico-de-lavadoras": ["Lavadora no centrifuga o no desagua", "Ruidos fuertes o fallas de tarjeta"],
+      "tecnico-de-neveras": ["Nevera no enfría o bota agua", "Cambio de empaques y recarga"],
+      "profesor-particular": ["Refuerzo escolar personalizado"],
+      preicfes: ["Preparación Preicfes"],
+      "profesor-de-ingles": ["Clases de inglés conversacional y negocios"],
+      "clases-de-matematicas": ["Matemáticas y ciencias"],
+      trasteos: ["Trasteos y mudanzas en Bogotá", "Transporte con ayudantes de carga"],
+      fletes: ["Acareos pequeños y electrodomésticos"],
+    };
+    for (const [slug, titulos] of Object.entries(casos)) {
+      const sub = subcategoriaPorSlug(slug)!.sub;
+      expect(sub.seo.problemas.length, `${slug} perdió problemas`).toBeGreaterThan(0);
+      expect(sub.problemasDetallados!.map((d) => d.titulo)).toEqual(expect.arrayContaining(titulos));
+    }
+  });
+
+  it("la descripción de respaldo sigue sirviendo para oficios sin textos propios", () => {
     const texto = descripcionProblema(electricista, "Salta el taco");
     expect(texto).toContain("Salta el taco");
     expect(texto).toContain("electricidad en Bogotá");
