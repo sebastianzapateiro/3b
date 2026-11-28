@@ -89,7 +89,7 @@ export function OficiosComoFiltro({ c }: { c: CategoriaPadre }) {
         <>
           <ul className="flex flex-wrap gap-2">{todos}</ul>
           {grupos.map((g) => (
-            <div key={g} className="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-4">
+            <div key={g} id={sugerirSlug(g)} className="flex scroll-mt-24 flex-col gap-2 sm:flex-row sm:items-start sm:gap-4">
               <h3 className="pt-3 text-xs font-bold uppercase tracking-[1px] text-gris sm:w-40 sm:flex-none">{g}</h3>
               <ul className="flex flex-wrap gap-2">{ordenar(c.subcategorias.filter((s) => s.subgrupo === g)).map(oficio)}</ul>
             </div>

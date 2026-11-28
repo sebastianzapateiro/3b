@@ -1,7 +1,7 @@
 /**
- * Teléfonos públicos de contacto de los proveedores (P7). Solo se usan en las tarjetas de las
- * páginas de oficio para el botón «Llamar»; el documento, la dirección y el RUT siguen siendo privados
- * (regla 1). Número guardado como `+57XXXXXXXXXX` (normalizarWhatsapp).
+ * Teléfonos públicos de contacto de los proveedores (P7). Alimentan el botón «Llamar» en listados,
+ * landings y ficha; el documento, la dirección y el RUT siguen siendo privados (regla 1).
+ * Número guardado como `+57XXXXXXXXXX` (normalizarWhatsapp); nunca se expone en la API pública ni en JSON-LD.
  */
 import { inArray } from "drizzle-orm";
 import { db, schema } from "@las3b/db";

@@ -1,9 +1,10 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CATEGORIAS, categoriaPorSlug } from "@las3b/shared";
 import { BuscadorCategorias } from "@/components/categorias/Buscador";
-import { FONDO_NEUTRO, Icono, OficiosComoFiltro, TARJETA, TarjetaProveedores } from "@/components/categorias/Piezas";
+import { FONDO_NEUTRO, FOTO_CATEGORIA, Icono, OficiosComoFiltro, TARJETA, TarjetaProveedores } from "@/components/categorias/Piezas";
 import { Faq } from "@/components/Faq";
 import { TarjetaResultado } from "@/components/TarjetaResultado";
 import { TarjetaServicio } from "@/components/TarjetaServicio";
@@ -12,6 +13,7 @@ import { conteosPorCategoria } from "@/lib/publicacion";
 import { JsonLd } from "@/components/JsonLd";
 import { faqCategoria } from "@/lib/faqs";
 import { absoluta, jsonLdMigas, meta } from "@/lib/seo";
+import { telefonosPorSlugs } from "@/lib/telefonos";
 
 /** Lista completa de oficios de una categoría (P2, CU-03). Mismo estilo que /categorias. Datos: CATEGORIAS de @las3b/shared. */
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -61,6 +63,11 @@ export default async function Categoria({ params, searchParams }: Props) {
     return [vacio, vacio] as const;
   });
 
+  // Teléfonos del listado solo para el botón «Llamar»; no se exponen en la API ni en datos estructurados.
+  const telefonos = await telefonosPorSlugs([
+    ...servicios.items.map((s) => s.proveedor.slug),
+    ...proveedoresCat.items.map((r) => r.slug),
+  ]).catch((): Record<string, string> => ({}));
   const ruta = `/categorias/${categoria.slug}`;
   const hayMenores = categoria.subcategorias.some((s) => s.exigeInsigniaMenores);
   const hayRut = categoria.subcategorias.some((s) => s.exigeRutDesdeAlta);
@@ -87,10 +94,19 @@ export default async function Categoria({ params, searchParams }: Props) {
           </ol>
         </nav>
 
-        <header className="flex flex-col items-start gap-3 md:items-center md:text-center">
+        {/* Cabecera visual: la foto del mosaico (si existe) y un resumen corto; el título y los oficios siguen siendo el acceso principal. */}
+        <header className="relative isolate mx-auto flex w-full flex-col items-start gap-3 overflow-hidden rounded-[26px] border border-borde-suave bg-white p-5 sm:p-7 md:flex-row md:items-center md:gap-6">
+          {FOTO_CATEGORIA[categoria.slug] && (
+            <>
+              <Image src={FOTO_CATEGORIA[categoria.slug]!} alt="" fill priority sizes="(min-width: 768px) 40vw, 100vw" className="-z-20 object-cover" />
+              <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,#FFFFFF_0%,#FFFFFF_45%,rgba(255,255,255,.82)_100%)]" />
+            </>
+          )}
           <Icono icono={categoria.icono} className="size-14" />
-          <h1 className="font-display text-[28px] font-extrabold leading-tight tracking-[-0.8px] md:text-5xl md:tracking-[-1.5px]">{categoria.nombre}</h1>
-          <p className="text-base text-tinta-2 md:text-lg">{categoria.descripcion}</p>
+          <div className="flex max-w-[760px] flex-col gap-1.5">
+            <h1 className="font-display text-[28px] font-extrabold leading-tight tracking-[-0.8px] md:text-[38px] md:tracking-[-1.2px]">{categoria.nombre}</h1>
+            <p className="text-[15px] leading-normal text-tinta-2 md:text-base">{categoria.descripcion}. Aquí ves los oficios de esta categoría, quién los ofrece y cómo contactarlo directo.</p>
+          </div>
         </header>
 
         <BuscadorCategorias />
@@ -108,7 +124,7 @@ export default async function Categoria({ params, searchParams }: Props) {
           </div>
           {servicios.items.length > 0 ? (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-              {servicios.items.map((s) => <TarjetaServicio key={s.id} s={s} />)}
+              {servicios.items.map((s) => <TarjetaServicio key={s.id} s={s} telefono={telefonos[s.proveedor.slug]} origen="categoria" />)}
             </div>
           ) : (
             <p className={`${TARJETA} p-5 text-[15px] leading-normal text-tinta-2`}>
@@ -126,7 +142,7 @@ export default async function Categoria({ params, searchParams }: Props) {
               {proveedoresCat.total > proveedoresCat.items.length && <Link href={`/proveedores?categoria=${categoria.slug}&vista=proveedores`} className="text-sm font-semibold text-verde underline">Ver los {proveedoresCat.total} proveedores</Link>}
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-              {proveedoresCat.items.map((r) => <TarjetaResultado key={r.slug} r={r} />)}
+              {proveedoresCat.items.map((r) => <TarjetaResultado key={r.slug} r={r} telefono={telefonos[r.slug]} origen="categoria" />)}
             </div>
           </section>
         )}

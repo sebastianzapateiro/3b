@@ -1,82 +1,58 @@
 /**
- * Avatar helper: resolves the best available image for a provider's avatar
- * using a cascading fallback priority:
- *  1) Foto de perfil principal del proveedor (fotoPerfil)
- *  2) Primera foto válida de sus fotos de referencia/portafolio de trabajos
- *  3) Avatar circular con iniciales sobre fondo cálido (paleta LasTresB)
- *
- * Este helper es usado tanto en TarjetaResultado como en TarjetaServicio.
+ * P2 / P7 · Avatar circular del proveedor (CU-01, RF-37). Cascada única para listados y ficha pública:
+ * foto de perfil → primera foto de trabajo → iniciales sobre fondo cálido. Solo datos públicos (regla 1).
  */
-
 export interface AvatarInfo {
-  type: "perfil" | "trabajo" | "iniciales";
-  url?: string; // para tipo "perfil" o "trabajo"
-  iniciales: string; // para tipo "iniciales"
-  color: string; // color de fondo/texto (usualmente verde LasTresB)
+  type: "perfil" | "trabajo" | "generica" | "iniciales";
+  url?: string;
+  iniciales: string;
+  color: string;
 }
 
-/**
- * Obtiene la información del avatar basándose en los datos provistos.
- * El llamador debe pasar un objeto con las propiedades que correspondan
- * según el tipo de resultado (búsqueda o servicio).
- */
+/** Resuelve el avatar con una sola regla, compartida por tarjetas y perfil. */
 export function getAvatarInfo(
   datos: {
-    /** Foto de perfil principal del proveedor (desde ResultadoBusqueda.fotoPerfil o ResultadoServicio.proveedor.fotoPerfil) */
     fotoPerfil?: string | null;
-    /** Primera foto de trabajos/portafolio (arreglo opcional) */
     fotos_trabajos?: { url?: string; ruta?: string }[];
-    /** Nombre del proveedor (para iniciales cuando no hay foto) */
+    /** Silueta por oficio: se muestra, pero no cuenta como foto real para indexar. */
+    fotoGenerica?: string | null;
     nombre?: string;
-  }
+  },
 ): AvatarInfo {
-  // Priority 1: Foto de perfil principal
   if (datos.fotoPerfil) {
-    return {
-      type: "perfil",
-      url: datos.fotoPerfil,
-      iniciales: "",
-      color: "#0F6B5C",
-    };
+    return { type: "perfil", url: datos.fotoPerfil, iniciales: "", color: "#0F6B5C" };
   }
 
-  // Priority 2: Primera foto de trabajos/portafolio
-  if (datos.fotos_trabajos && datos.fotos_trabajos.length > 0) {
-    const primera = datos.fotos_trabajos[0];
-    if (primera?.url || primera?.ruta) {
-      return {
-        type: "trabajo",
-        url: primera.url || primera.ruta,
-        iniciales: "",
-        color: "#0F6B5C",
-      };
-    }
+  const primera = datos.fotos_trabajos?.find((f) => f?.url || f?.ruta);
+  if (primera) {
+    return { type: "trabajo", url: primera.url || primera.ruta, iniciales: "", color: "#0F6B5C" };
   }
 
-  // Priority 3: Avatar con iniciales
-  const nombre = datos.nombre || "";
-  const iniciales = nombre
+  if (datos.fotoGenerica) {
+    return { type: "generica", url: datos.fotoGenerica, iniciales: "", color: "#0F6B5C" };
+  }
+
+  const iniciales = (datos.nombre ?? "")
     .split(" ")
-    .map((n) => n[0] || "")
+    .map((palabra) => palabra[0] ?? "")
+    .filter(Boolean)
     .slice(0, 2)
-    .join("");
+    .join("")
+    .toUpperCase();
 
-  return {
-    type: "iniciales",
-    url: undefined,
-    iniciales,
-    color: "#0F6B5C",
-  };
+  return { type: "iniciales", url: undefined, iniciales, color: "#0F6B5C" };
 }
 
-/** Devuelve la clase CSS Tailwind según el tipo de avatar. */
-export function avatarClass(tipo: string): string {
-  if (tipo === "perfil") {
-    return "rounded-full w-12 h-12 object-cover border-2 border-[#FBF7F0] ring-4 ring-[#0F6B5C]";
+/** Clases del avatar circular: `sm` para resultados, `md` para servicios y `lg` para la ficha. */
+export function avatarClass(tipo: AvatarInfo["type"], tamano: "sm" | "md" | "lg" = "sm"): string {
+  const base = {
+    sm: "size-12 border-2 border-crema text-sm",
+    md: "size-14 border-2 border-crema text-sm",
+    lg: "size-24 border-4 border-crema text-[34px] lg:size-28 lg:text-[40px]",
+  }[tamano];
+  if (tipo === "iniciales") {
+    return `flex flex-none items-center justify-center rounded-full bg-[#D7E8E2] font-display font-extrabold text-verde-oscuro ${base}`;
   }
-  if (tipo === "trabajo") {
-    return "rounded-full w-12 h-12 object-cover border-2 border-[#FBF7F0] ring-2 ring-[#0F6B5C]/20";
-  }
-  // Iniciales: fondo cálido con iniciales en texto oscuro
-  return "rounded-full w-12 h-12 bg-[#FBF7F0] text-[#0F6B5C] flex items-center justify-center text-sm font-semibold";
+  const anillo = tipo === "perfil" ? "ring-4 ring-[#0F6B5C]" : "ring-2 ring-[#0F6B5C]/20";
+  return `flex-none rounded-full object-cover ${base} ${anillo}`;
 }

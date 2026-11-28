@@ -130,8 +130,8 @@ function ordenarSugerencias<T extends SugerenciaOficio>(items: T[], conteos: Map
   });
 }
 
-/** Construye las sugerencias de oficios con conteos disponibles. */
-async function construirSugerencias(texto: string, conteos: Map<string, number>) {
+/** Construye las sugerencias de oficios con oferta real. Sin oferta solo se conserva lo que la persona escribió exactamente (o en demo). */
+async function construirSugerencias(texto: string, conteos: Map<string, number>, demo = false) {
   const t = sinTildes(texto).trim();
   if (t.length < 2) return [];
 
@@ -165,20 +165,28 @@ async function construirSugerencias(texto: string, conteos: Map<string, number>)
     desdeSinonimos.unshift({ nombre: oficioSinonimo.sub.nombre, clave: oficioSinonimo.sub.slug, grupo: oficioSinonimo.padre.nombre });
   }
 
-  // Combinar y quitar duplicados por nombre
+  // Combinar y quitar duplicados por slug (dos oficios pueden llamarse parecido).
   const todos = [...empieza, ...contiene, ...desdeSinonimos];
   const visto = new Set<string>();
   const unico = todos.filter((o) => {
-    if (visto.has(o.nombre)) return false;
-    visto.add(o.nombre);
+    if (visto.has(o.clave)) return false;
+    visto.add(o.clave);
     return true;
   });
 
-  // Ordenar: primero por disponibilidad, luego alfabético
-  const ordenados = ordenarSugerencias(unico, conteos);
+  // Sin base o sin oferta no se sugieren oficios inexistentes: se omite el conteo cero salvo en demo
+  // (tarjetas de ejemplo del Home) o cuando la persona escribió el oficio de forma explícita.
+  const explicitos = new Set<string>([
+    ...empieza.filter((o) => sinTildes(o.nombre) === t).map((o) => o.clave),
+    ...(slugSinonimo ? [slugSinonimo] : []),
+  ]);
+  const conOferta = unico.filter((o) => demo || explicitos.has(o.clave) || (conteos.get(o.clave) ?? 0) > 0);
 
-  // Limitar a máximo 8 items y formatear con conteos
-  return ordenados.slice(0, 8).map((o) => {
+  // Ordenar: primero por disponibilidad, luego alfabético
+  const ordenados = ordenarSugerencias(conOferta, conteos);
+
+  // Limitar a máximo 12 items y formatear con conteos; `grupo` permite agrupar por categoría al pintar.
+  return ordenados.slice(0, 12).map((o) => {
     const conteo = conteos.get(o.clave) ?? 0;
     return {
       nombre: o.nombre,
@@ -205,7 +213,7 @@ function obtenerCategoriasParaDropdown() {
   }));
 }
 
-export function BuscadorInicio() {
+export function BuscadorInicio({ demo = false }: { demo?: boolean }) {
   const router = useRouter();
   const id = useId();
   const [modo, setModo] = useState<"localidad" | "exacta">("localidad");
@@ -241,28 +249,40 @@ export function BuscadorInicio() {
       setSugerencias([]);
       return;
     }
-    construirSugerencias(texto, conteos).then(setSugerencias);
-  }, [texto, conteos]);
+    construirSugerencias(texto, conteos, demo).then(setSugerencias);
+  }, [texto, conteos, demo]);
+
+  // Agrupa por categoría para pintar; el orden visual es el que sigue el teclado.
+  const gruposSugerencias = sugerencias.reduce<Array<{ nombre: string; items: (typeof sugerencias)[number][] }>>((grupos, sugerencia) => {
+    let grupo = grupos.find((g) => g.nombre === sugerencia.grupo);
+    if (!grupo) {
+      grupo = { nombre: sugerencia.grupo, items: [] };
+      grupos.push(grupo);
+    }
+    grupo.items.push(sugerencia);
+    return grupos;
+  }, []);
+  const visibles = gruposSugerencias.flatMap((g) => g.items);
 
   // Determinar si mostrar el dropdown de sugerencias
-  const mostrarSugerencias = abierto === "sugerencias" && sugerencias.length > 0;
+  const mostrarSugerencias = abierto === "sugerencias" && visibles.length > 0;
 
   // Determinar si mostrar el dropdown de categorías
   const mostrarCategorias = abierto === "categorias";
 
   function teclado(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (abierto !== "sugerencias" || !sugerencias.length) return;
+    if (abierto !== "sugerencias" || !visibles.length) return;
 
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      setActiva((a) => (a + 1) % sugerencias.length);
+      setActiva((a) => (a + 1) % visibles.length);
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      setActiva((a) => (a <= 0 ? sugerencias.length - 1 : a - 1));
+      setActiva((a) => (a <= 0 ? visibles.length - 1 : a - 1));
     } else if (e.key === "Enter") {
       e.preventDefault();
-      if (activa >= 0 && activa < sugerencias.length) {
-        const seleccion = sugerencias[activa];
+      if (activa >= 0 && activa < visibles.length) {
+        const seleccion = visibles[activa];
         if (!seleccion) return;
         setTexto(seleccion.nombre);
         setAbierto(null);
@@ -382,21 +402,31 @@ export function BuscadorInicio() {
             </button>
             {/* Dropdown de sugerencias */}
             {mostrarSugerencias && (
-              <ul id={`${id}-lista`} role="listbox" className="absolute left-0 right-0 top-full z-20 mt-1 overflow-hidden rounded-campo border border-borde-campo bg-white py-1 shadow-[0_12px_32px_rgba(27,38,35,0.16)] max-h-[340px] overflow-y-auto">
-                {sugerencias.map((s, i) => (
-                  <li key={s.clave} role="option" aria-selected={i === activa}>
-                    <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => elegir(s.nombre)} 
-                      className={["flex", "min-h-11", "w-full", "items-center", "px-3.5", "text-left", "text-[15px]", i === activa ? "rounded-xl bg-[#FBF7F0]" : "", i !== activa && "hover:bg-[#FBF7F0] rounded-xl transition-colors"].filter(Boolean).join(" ")}>
-                        <span aria-hidden="true" className={`inline-block w-8 text-center text-[12px] ${s.conteo > 0 ? "text-[#0F6B5C]" : "text-gris"}`}>•</span>
-                        <span className="flex-1 truncate text-[14px] font-medium text-[#1B2623]" title={s.nombre}>{s.textoVisual}</span>
-                      </button>
+              <ul id={`${id}-lista`} role="listbox" aria-label="Oficios sugeridos" className="absolute left-0 right-0 top-full z-20 mt-1 max-h-80 overflow-y-auto rounded-campo border border-borde-campo bg-white py-1 shadow-[0_12px_32px_rgba(27,38,35,0.16)]">
+                {gruposSugerencias.map((grupo) => (
+                  <li key={grupo.nombre} role="group" aria-label={grupo.nombre} className="py-0.5">
+                    <p className="px-3.5 pb-0.5 pt-1.5 text-[11px] font-bold uppercase tracking-[.08em] text-gris">{grupo.nombre}</p>
+                    <ul role="presentation">
+                      {grupo.items.map((s) => {
+                        const indice = visibles.indexOf(s);
+                        return (
+                          <li key={s.clave} role="option" aria-selected={indice === activa}>
+                            <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => elegir(s.nombre)}
+                              className={["flex", "min-h-11", "w-full", "items-center", "px-3.5", "text-left", "text-[15px]", indice === activa ? "rounded-xl bg-[#FBF7F0]" : "", indice !== activa && "hover:bg-[#FBF7F0] rounded-xl transition-colors"].filter(Boolean).join(" ")}>
+                              <span aria-hidden="true" className={`inline-block w-8 text-center text-[12px] ${s.conteo > 0 ? "text-[#0F6B5C]" : "text-gris"}`}>•</span>
+                              <span className="flex-1 truncate text-[14px] font-medium text-[#1B2623]" title={s.nombre}>{s.textoVisual}</span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
                   </li>
                 ))}
               </ul>
             )}
             {/* Dropdown de categorías */}
             {mostrarCategorias && (
-              <div id={`${id}-categorias`} role="dialog" aria-modal="true" aria-labelledby={`${id}-cabecera`} className="absolute left-0 right-0 top-full z-20 mt-1 max-h-[340px] overflow-y-auto rounded-2xl bg-[#FBF7F0] border border-[#1B2623]/15 shadow-xl p-2">
+              <div id={`${id}-categorias`} role="dialog" aria-modal="true" aria-labelledby={`${id}-cabecera`} className="absolute left-0 right-0 top-full z-20 mt-1 max-h-80 overflow-y-auto rounded-2xl bg-[#FBF7F0] border border-[#1B2623]/15 shadow-xl p-2">
                 <div className="pb-2 mb-3">
                   <h3 id={`${id}-cabecera`} className="font-display text-[13px] font-semibold uppercase tracking-wider text-[#1B2623]/50 bg-[#FBF7F0]/80 px-3 py-1.5">Categorías y oficios</h3>
                   <p className="text-[11px] text-gris opacity-60">Selecciona una categoría o oficio para filtrar</p>

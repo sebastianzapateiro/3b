@@ -10,6 +10,9 @@ export type Variante = "base" | "localidad" | "urgente" | "economico";
 
 const MARCA = "| LasTresB";
 const mayuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Títulos de las tarjetas de trabajos/problemas: empiezan con mayúscula, sin alterar las claves de búsqueda. */
+export const capitalizar = mayuscula;
 const sinBogota = (principal: string) => principal.replace(/ en Bogotá$/i, "");
 
 /** Texto que cierra la línea de título: evita pasar de 60 caracteres. */
@@ -92,9 +95,9 @@ export function introduccion(sub: Subcategoria, v: Variante, localidad?: string,
   return sub.seo.intro;
 }
 
-/** Descripción breve de un problema típico: usa solo el oficio y el problema, sin inventar diagnósticos ni precios. */
+/** Microcopia de respaldo de un trabajo: invita a pedir cotización, sin inventar diagnósticos ni precios. */
 export function descripcionProblema(sub: Subcategoria, problema: string): string {
-  return `«${problema}» es uno de los motivos por los que se busca ${sub.nombre.toLowerCase()} en Bogotá. Compara perfiles y acuerda el precio directo por WhatsApp.`;
+  return `¿Necesitas ${capitalizar(problema)}? Pide cotización a especialistas en ${sub.nombre.toLowerCase()} en Bogotá y acuerda precio y fecha directo por WhatsApp o llamada.`;
 }
 
 const cop = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });

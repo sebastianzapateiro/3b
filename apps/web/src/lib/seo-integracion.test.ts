@@ -4,7 +4,7 @@
  * por validar contra la base, ni cómo recibe Google las páginas.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CATEGORIAS, LOCALIDADES_BOGOTA, SINONIMOS_POR_OFICIO, TODAS_LAS_SUBCATEGORIAS, categoriaPorSlug, rutaProveedor, subcategoriaPorSlug } from "@las3b/shared";
+import { CATEGORIAS, LOCALIDADES_BOGOTA, SINONIMOS_POR_OFICIO, TODAS_LAS_SUBCATEGORIAS, categoriaPorSlug, rutaProveedor, subcategoriaPorSlug, sugerirSlug } from "@las3b/shared";
 import { altFotoTrabajo } from "@/lib/alt-imagenes";
 import { construirMosaico } from "@/lib/mosaico";
 import { jsonLdProveedor, jsonLdServicio, meta, SITIO_URL } from "@/lib/seo";
@@ -266,6 +266,8 @@ describe("schema de la página de un oficio", () => {
     const texto = descripcionProblema(electricista, "Salta el taco");
     expect(texto).toContain("Salta el taco");
     expect(texto).toContain("electricidad en Bogotá");
+    expect(texto).toContain("Pide cotización");
+    expect(texto.toLowerCase()).not.toContain("es uno de los motivos");
     expect(texto.toLowerCase()).not.toContain("$");
   });
 });
@@ -353,12 +355,13 @@ describe("jerga real de Bogotá en búsqueda y SEO", () => {
 });
 
 describe("enlaces internos y URLs inexistentes", () => {
-  it("cada tarjeta del Home lleva a /proveedores con oficios o categorías que existen", () => {
+  it("cada tarjeta del Home lleva a una categoría real y sus oficios a landings reales", () => {
     for (const t of construirMosaico(CATEGORIAS)) {
-      expect(t.href.startsWith("/proveedores?categoria=")).toBe(true);
-      const slugs = decodeURIComponent(t.href.split("categoria=")[1]!).split(",");
-      expect(slugs.length).toBeGreaterThan(0);
-      for (const s of slugs) expect(Boolean(subcategoriaPorSlug(s) || categoriaPorSlug(s)), `${s} no existe`).toBe(true);
+      const [ruta, ancla] = t.href.split("#");
+      const categoria = categoriaPorSlug(ruta!.replace("/categorias/", ""));
+      expect(categoria, `${t.href} no existe`).toBeDefined();
+      if (ancla) expect(categoria!.subcategorias.some((s) => sugerirSlug(s.subgrupo ?? "") === ancla)).toBe(true);
+      for (const oficio of t.oficios) expect(subcategoriaPorSlug(oficio.slug), `${oficio.slug} no existe`).toBeDefined();
     }
   });
 

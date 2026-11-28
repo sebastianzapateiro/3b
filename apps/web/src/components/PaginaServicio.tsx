@@ -6,7 +6,7 @@ import { TarjetaResultado } from "@/components/TarjetaResultado";
 import type { PaginaResultados } from "@/lib/busqueda";
 import { GUIAS } from "@/lib/guias";
 import { jsonLdLista, jsonLdMigas, jsonLdServicio } from "@/lib/seo";
-import { AVISO_GAS, descripcionProblema, introduccion, preguntas, titularLanding, type Variante } from "@/lib/seo-servicios";
+import { AVISO_GAS, capitalizar, descripcionProblema, introduccion, preguntas, titularLanding, type Variante } from "@/lib/seo-servicios";
 
 const numero = new Intl.NumberFormat("es-CO");
 
@@ -62,11 +62,11 @@ export function PaginaServicio({
   const detalles = sub.problemasDetallados ?? [];
   // Los oficios principales traen textos propios; los demás caen a problemas/relacionadas en píldoras.
   const problemas = detalles.length
-    ? detalles.map((p) => ({ nombre: p.titulo, descripcion: p.descripcion }))
-    : [...new Set([...sub.seo.problemas, ...sub.seo.relacionadas])].map((nombre) => ({ nombre, descripcion: descripcionProblema(sub, nombre) }));
-  const descripcionesDetalladas = new Map(detalles.map((p) => [p.titulo, p.descripcion]));
+    ? detalles.map((p) => ({ nombre: capitalizar(p.titulo), descripcion: p.descripcion }))
+    : [...new Set([...sub.seo.problemas, ...sub.seo.relacionadas])].map((nombre) => ({ nombre: capitalizar(nombre), descripcion: descripcionProblema(sub, nombre) }));
+  const descripcionesDetalladas = new Map(detalles.map((p) => [capitalizar(p.titulo), p.descripcion]));
   // El catálogo del schema conserva los textos redactados y suma la cola larga de sinónimos con el texto de respaldo.
-  const catalogo = [...new Set([...detalles.map((p) => p.titulo), ...sub.seo.problemas, ...sub.seo.relacionadas])]
+  const catalogo = [...new Set([...detalles.map((p) => capitalizar(p.titulo)), ...sub.seo.problemas.map(capitalizar), ...sub.seo.relacionadas.map(capitalizar)])]
     .slice(0, 12)
     .map((nombre) => ({ nombre, descripcion: descripcionesDetalladas.get(nombre) ?? descripcionProblema(sub, nombre) }));
   const trabajo = problemas.slice(0, 6);

@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { CATEGORIAS, LOCALIDADES_BOGOTA, MARCA } from "@las3b/shared";
-import { CarruselOficios } from "@/components/oficios/CarruselOficios";
 import type { Metadata } from "next";
 import { CarruselCategorias } from "@/components/categorias/CarruselCategorias";
+import { CarruselOficios } from "@/components/oficios/CarruselOficios";
 import { JsonLd } from "@/components/JsonLd";
 import { TarjetaProveedor } from "@/components/TarjetaProveedor";
 import { RECOMENDADOS_DEMO } from "@/lib/demo";
@@ -115,18 +115,11 @@ export default async function Home() {
 
         <section className="relative z-10 mx-auto -mt-[88px] flex max-w-[940px] flex-col items-center gap-5 px-5 sm:-mt-[84px] sm:px-6">
           <div className="w-full">
-            <BuscadorInicio />
+            <BuscadorInicio demo={simulado} />
           </div>
         </section>
-        <section aria-labelledby="oficios-populares" className="mx-auto flex max-w-[1200px] flex-col gap-2 px-5 pb-7 pt-1 sm:px-6 sm:pb-9">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="oficios-populares" className={h2}>Oficios más buscados en Bogotá</h2>
-            <Link href="/proveedores" className="text-sm font-semibold text-verde hover:text-verde-oscuro sm:text-[15px]">
-              Ver todos los proveedores →
-            </Link>
-          </div>
-          <CarruselOficios oficios={oficios} conteos={popularidad} />
-        </section>
+        {/* Exploración principal: un solo carrusel con foto, ordenado por oferta real. Cada tarjeta abre su
+            categoría y sus oficios enlazan directo a la landing; no se repite el enlace general de proveedores. */}
         <section id="categorias" className="mx-auto flex max-w-[1200px] scroll-mt-4 flex-col gap-3.5 px-5 pb-7 pt-2 sm:gap-5 sm:px-6 sm:pb-10 sm:pt-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className={h2}>Explora por categoría</h2>
@@ -134,16 +127,19 @@ export default async function Home() {
               Ver todos los proveedores →
             </Link>
           </div>
-          <CarruselCategorias />
+          <CarruselCategorias conteos={popularidad} />
+        </section>
+
+        {/* Tira secundaria: todos los oficios, con el conteo solo cuando hay oferta real (sin «· 0»). */}
+        <section aria-labelledby="oficios-populares" className="mx-auto flex max-w-[1200px] flex-col gap-2 px-5 pb-7 pt-1 sm:px-6 sm:pb-9">
+          <h2 id="oficios-populares" className={h2}>Oficios en Bogotá</h2>
+          <CarruselOficios oficios={oficios} conteos={popularidad} />
         </section>
 
         {(destacados.length > 0 || simulado) && (
           <section aria-labelledby="servicios-disponibles" className="mx-auto flex max-w-[1200px] flex-col gap-3.5 px-5 pb-7 pt-2 sm:gap-5 sm:px-6 sm:pb-10 sm:pt-0">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 id="servicios-disponibles" className={h2}>Servicios disponibles</h2>
-              <Link href="/proveedores" className="text-sm font-semibold text-verde hover:text-verde-oscuro sm:text-[15px]">
-                Ver todos los proveedores
-              </Link>
             </div>
             {/* Perfiles reales; sin ninguno, los de ejemplo solo fuera de producción (reservan el espacio). Móvil muestra 2 tarjetas; escritorio, 3. */}
             <div className="flex flex-col gap-3.5 sm:flex-row sm:flex-wrap sm:gap-4 [&>*:nth-child(n+3)]:hidden sm:[&>*:nth-child(n+3)]:flex">
