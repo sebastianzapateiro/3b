@@ -6,7 +6,7 @@ import { TarjetaResultado } from "@/components/TarjetaResultado";
 import type { PaginaResultados } from "@/lib/busqueda";
 import { GUIAS } from "@/lib/guias";
 import { jsonLdLista, jsonLdMigas, jsonLdServicio } from "@/lib/seo";
-import { AVISO_GAS, capitalizar, descripcionProblema, introduccion, preguntas, titularLanding, type Variante } from "@/lib/seo-servicios";
+import { AVISO_GAS, AVISO_MENSAJERIA, capitalizar, descripcionProblema, introduccion, preguntas, titularLanding, type Variante } from "@/lib/seo-servicios";
 
 const numero = new Intl.NumberFormat("es-CO");
 
@@ -134,6 +134,12 @@ export function PaginaServicio({
               <p className="max-w-[640px] text-[16px] leading-relaxed text-tinta-2 sm:text-[18px]">
                 {introduccion(sub, variante, localidad?.nombre, barrios)}
               </p>
+              {sub.slug === "mensajeria" && (
+                <p className="flex max-w-[640px] items-start gap-2 rounded-[14px] border border-verde/30 bg-white/70 px-3.5 py-2.5 text-[13px] font-semibold leading-snug text-verde-oscuro sm:text-[14px]">
+                  <span aria-hidden="true" className="mt-0.5 flex-none text-verde"><IconoCheck /></span>
+                  {AVISO_MENSAJERIA}
+                </p>
+              )}
               <div className="flex flex-wrap gap-2.5">
                 <a href="#proveedores-disponibles" className="inline-flex h-12 items-center justify-center rounded-campo bg-ladrillo px-6 text-[15px] font-semibold text-white hover:bg-ladrillo-oscuro sm:text-base">
                   Ver especialistas disponibles

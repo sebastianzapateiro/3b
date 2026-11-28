@@ -44,6 +44,11 @@ describe("mosaico de categorías", () => {
     for (const oficio of rep.oficios) expect(Boolean(TODAS_LAS_SUBCATEGORIAS.find((s) => s.sub.slug === oficio.slug))).toBe(true);
   });
 
+  it("Mensajería aparece entre los oficios visibles de Acarreos y transporte", () => {
+    const acarreos = tiles.find((t) => t.clave === "acarreos-y-transporte")!;
+    expect(acarreos.oficios.map((o) => o.slug)).toContain("mensajeria");
+  });
+
   it("los tiles llevan a la categoría y los subgrupos al ancla de su padre", () => {
     expect(tiles.find((t) => t.nombre === "Obra y acabados")!.href).toBe("/categorias/hogar#obra-y-acabados");
     expect(tiles.find((t) => t.nombre === "Acarreos y transporte")!.href).toBe("/categorias/acarreos-y-transporte");

@@ -4,8 +4,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState, useEffect, useRef } from "react";
 import { CATEGORIAS, TODAS_LAS_SUBCATEGORIAS, LOCALIDADES_BOGOTA, SINONIMOS_POR_OFICIO } from "@las3b/shared";
 
-const campo = "h-12 w-full rounded-campo border-[1.5px] border-borde-campo bg-white px-3.5 text-base text-tinta";
-const etiqueta = "text-[13px] font-semibold text-gris";
+const campo = "h-14 w-full rounded-campo border-[1.5px] border-borde-campo bg-white px-4 text-base text-tinta";
 
 const sinTildes = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
@@ -203,22 +202,23 @@ function formatoNumero(n: number): string {
   return n.toString().replace(/\B(?=(\d{3})+(?!\d))/, ".");
 }
 
-/** Obtiene las categorías principales para el dropdown de categorías. */
+/**
+ * Menú «Categorías y oficios»: todos los oficios, con los populares primero y tope de 12 por categoría.
+ * Antes solo se listaban los populares y por eso Mensajería (y otros oficios con oferta) no aparecían.
+ */
 function obtenerCategoriasParaDropdown() {
   return CATEGORIAS.map((c) => ({
     slug: c.slug,
     nombre: c.nombre,
     icono: c.icono,
-    subcategorias: c.subcategorias.filter((s) => s.popular || s.exigeInsigniaMenores).slice(0, 12),
+    total: c.subcategorias.length,
+    subcategorias: [...c.subcategorias].sort((a, b) => Number(b.popular) - Number(a.popular)).slice(0, 12),
   }));
 }
 
 export function BuscadorInicio({ demo = false }: { demo?: boolean }) {
   const router = useRouter();
   const id = useId();
-  const [modo, setModo] = useState<"localidad" | "exacta">("localidad");
-  const [punto, setPunto] = useState<{ lat: number; lng: number } | null>(null);
-  const [ubicando, setUbicando] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
 
@@ -297,201 +297,138 @@ export function BuscadorInicio({ demo = false }: { demo?: boolean }) {
     }
   }
 
+  /** Elige una sugerencia del dropdown predictivo: abre directo la landing de ese oficio. */
   function elegir(v: string) {
     const sugerencia = sugerencias.find((s) => sinTildes(s.nombre) === sinTildes(v));
-    if (sugerencia) {
-      setTexto(sugerencia.nombre);
-      setAbierto(null);
-      setActiva(-1);
-      setTimeout(() => router.push(`/servicios/${sugerencia.clave}`), 150);
-      return;
-    }
-    const categoria = categoriasDropdown?.find((c) => sinTildes(c.nombre) === sinTildes(v));
-    if (categoria) {
-      setAbierto("categorias");
-    }
-  }
-
-  function cerrarDropdown() {
+    if (!sugerencia) return;
+    setTexto(sugerencia.nombre);
     setAbierto(null);
     setActiva(-1);
-    setTimeout(() => inputRef.current?.focus(), 100);
+    setTimeout(() => router.push(`/servicios/${sugerencia.clave}`), 150);
   }
 
-  function usarMiUbicacion() {
-    if (!navigator.geolocation) return setUbicando("Tu navegador no permite usar la ubicación.");
-    setUbicando("Buscando tu ubicación...");
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        setPunto({ lat: coords.latitude, lng: coords.longitude });
-        setUbicando("Listo: enviaremos tu ubicación actual.");
-      },
-      () => setUbicando("No pudimos usar tu ubicación. Escribe la dirección."),
-      { timeout: 8000 },
-    );
-  }
-
-  async function enviar(e: React.FormEvent<HTMLFormElement>) {
+  /** Una sola línea: texto + localidad + Buscar. Sin modos de ubicación ni filas extra. */
+  function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const texto = String(f.get("q") ?? "").trim();
+    const q = String(f.get("q") ?? "").trim();
     const localidad = String(f.get("localidad") ?? "");
 
-    if (texto.length < 2) return setError("Escribe qué estás buscando o elige una categoría.");
+    if (q.length < 2) return setError("Escribe qué necesitas o elige un oficio de la lista.");
 
-    setEnviando(true);
     setError("");
-
-    try {
-      const params = new URLSearchParams({ q: texto, solicitud: "1" });
-
-      if (modo === "localidad" && localidad) {
-        params.set("localidad", localidad);
-      } else if (modo === "exacta") {
-        params.set("ubic", "exacta");
-        const direccion = String(f.get("direccion") ?? "").trim();
-        if (direccion) params.set("direccion", direccion);
-        if (punto) {
-          params.set("lat", String(punto.lat));
-          params.set("lng", String(punto.lng));
-        }
-      }
-
-      router.push(`/proveedores?${params}`);
-    } catch {
-      setError("No pudimos enviar tu solicitud. Revisa tu conexión e intenta de nuevo.");
-    } finally {
-      setEnviando(false);
-    }
+    setEnviando(true);
+    const params = new URLSearchParams({ q, solicitud: "1" });
+    if (localidad) params.set("localidad", localidad);
+    router.push(`/proveedores?${params}`);
+    setEnviando(false);
   }
 
-  const opcion = (v: "localidad" | "exacta", textoO: string) => (
-    <label className={`flex min-h-11 flex-1 cursor-pointer items-center gap-2 rounded-campo border-[1.5px] px-3 text-[15px] font-semibold ${modo === v ? "border-tinta bg-piedra" : "border-borde-campo bg-white text-tinta-2"}`}>
-      <input type="radio" name="ubicacion" value={v} checked={modo === v} onChange={() => setModo(v)} className="size-[18px] accent-verde" />
-      {textoO}
-    </label>
-  );
-
   return (
-    <form onSubmit={enviar} className="flex flex-col gap-3.5 rounded-[22px] bg-white p-4 text-left shadow-[0_16px_48px_rgba(27,38,35,0.16)] sm:rounded-[24px] sm:p-5" noValidate>
-      <div className={`grid gap-3.5 ${modo === "localidad" ? "sm:grid-cols-[minmax(0,1fr)_260px]" : ""}`}>
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <label htmlFor={`${id}-q`} className={etiqueta}>¿Qué estás buscando?</label>
-          <div className="relative">
-            <input
-              id={`${id}-q`} name="q" type="search" required maxLength={500} autoComplete="off" role="combobox" aria-expanded={mostrarSugerencias || mostrarCategorias ? "true" : "false"} aria-controls={mostrarCategorias ? `${id}-categorias` : `${id}-lista`} aria-autocomplete="list"
-              aria-label="Búsqueda de proveedores"
-              value={texto} 
-              onChange={(e) => { 
-                setTexto(e.target.value);
-                setAbierto("sugerencias");
-                setActiva(-1);
-              }}
-              onFocus={() => setAbierto("sugerencias")}
-              onKeyDown={teclado}
-              onBlur={() => setTimeout(() => setAbierto((a) => (a === "sugerencias" ? null : a)), 120)}
-              placeholder="Ej: plomero, clases de química para mi hijo" className={`${campo} pr-12`}
-              ref={inputRef}
-            />
-            {/* Botón flecha desplegable ChevronDown */}
-            <button type="button" onClick={() => setAbierto("sugerencias")} aria-label="Ver sugerencias de oficios" title="Ver sugerencias de oficios" className="absolute right-2 top-1/2 -translate-y-1/2 pr-2 size-8 rounded-full bg-[#FBF7F0] text-[12px] font-display text-verde flex items-center justify-center hover:bg-piedra">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-            </button>
-            <button type="button" onClick={() => setAbierto((a) => (a === "categorias" ? null : "categorias"))} aria-expanded={abierto === "categorias"} aria-label="Ver categorías" title="Ver categorías" className="absolute right-0 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-full text-tinta-2 hover:bg-piedra">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={abierto === "categorias" ? "rotate-180" : ""}><path d="m6 9 6 6 6-6" /></svg>
-            </button>
-            {/* Dropdown de sugerencias */}
-            {mostrarSugerencias && (
-              <ul id={`${id}-lista`} role="listbox" aria-label="Oficios sugeridos" className="absolute left-0 right-0 top-full z-20 mt-1 max-h-80 overflow-y-auto rounded-campo border border-borde-campo bg-white py-1 shadow-[0_12px_32px_rgba(27,38,35,0.16)]">
-                {gruposSugerencias.map((grupo) => (
-                  <li key={grupo.nombre} role="group" aria-label={grupo.nombre} className="py-0.5">
-                    <p className="px-3.5 pb-0.5 pt-1.5 text-[11px] font-bold uppercase tracking-[.08em] text-gris">{grupo.nombre}</p>
-                    <ul role="presentation">
-                      {grupo.items.map((s) => {
-                        const indice = visibles.indexOf(s);
-                        return (
-                          <li key={s.clave} role="option" aria-selected={indice === activa}>
-                            <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => elegir(s.nombre)}
-                              className={["flex", "min-h-11", "w-full", "items-center", "px-3.5", "text-left", "text-[15px]", indice === activa ? "rounded-xl bg-[#FBF7F0]" : "", indice !== activa && "hover:bg-[#FBF7F0] rounded-xl transition-colors"].filter(Boolean).join(" ")}>
-                              <span aria-hidden="true" className={`inline-block w-8 text-center text-[12px] ${s.conteo > 0 ? "text-[#0F6B5C]" : "text-gris"}`}>•</span>
-                              <span className="flex-1 truncate text-[14px] font-medium text-[#1B2623]" title={s.nombre}>{s.textoVisual}</span>
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {/* Dropdown de categorías */}
-            {mostrarCategorias && (
-              <div id={`${id}-categorias`} role="dialog" aria-modal="true" aria-labelledby={`${id}-cabecera`} className="absolute left-0 right-0 top-full z-20 mt-1 max-h-80 overflow-y-auto rounded-2xl bg-[#FBF7F0] border border-[#1B2623]/15 shadow-xl p-2">
-                <div className="pb-2 mb-3">
-                  <h3 id={`${id}-cabecera`} className="font-display text-[13px] font-semibold uppercase tracking-wider text-[#1B2623]/50 bg-[#FBF7F0]/80 px-3 py-1.5">Categorías y oficios</h3>
-                  <p className="text-[11px] text-gris opacity-60">Selecciona una categoría o oficio para filtrar</p>
+    <form
+      onSubmit={enviar}
+      role="search"
+      aria-label="Buscar servicios y oficios en Bogotá"
+      className="relative flex flex-col gap-2.5 rounded-[24px] bg-white p-2.5 text-left shadow-[0_24px_64px_rgba(11,20,18,0.28)] ring-1 ring-tinta/5 sm:flex-row sm:items-stretch sm:gap-2 sm:p-3"
+      noValidate
+    >
+      <div className="relative min-w-0 flex-1">
+        <label htmlFor={`${id}-q`} className="sr-only">¿Qué necesitas?</label>
+        <input
+          id={`${id}-q`} name="q" type="search" required maxLength={500} autoComplete="off" role="combobox" aria-expanded={mostrarSugerencias || mostrarCategorias ? "true" : "false"} aria-controls={mostrarCategorias ? `${id}-categorias` : `${id}-lista`} aria-autocomplete="list"
+          aria-label="¿Qué necesitas?"
+          value={texto}
+          onChange={(e) => {
+            setTexto(e.target.value);
+            setAbierto("sugerencias");
+            setActiva(-1);
+          }}
+          onFocus={() => setAbierto("sugerencias")}
+          onKeyDown={teclado}
+          onBlur={() => setTimeout(() => setAbierto((a) => (a === "sugerencias" ? null : a)), 120)}
+          placeholder="¿Qué necesitas? Ej: plomero, clases de inglés" className={`${campo} pr-14`}
+          ref={inputRef}
+        />
+        {/* Un solo botón: abre el catálogo completo de categorías y oficios. */}
+        <button type="button" onClick={() => setAbierto((a) => (a === "categorias" ? null : "categorias"))} aria-expanded={abierto === "categorias"} aria-label="Ver todas las categorías y oficios" title="Ver todas las categorías y oficios" className="absolute right-1.5 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-tinta-2 hover:bg-piedra">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={abierto === "categorias" ? "rotate-180" : ""}><path d="m6 9 6 6 6-6" /></svg>
+        </button>
+        {/* Dropdown de sugerencias */}
+        {mostrarSugerencias && (
+          <ul id={`${id}-lista`} role="listbox" aria-label="Oficios sugeridos" className="absolute left-0 right-0 top-full z-20 mt-1 max-h-80 overflow-y-auto rounded-campo border border-borde-campo bg-white py-1 shadow-[0_12px_32px_rgba(27,38,35,0.16)]">
+            {gruposSugerencias.map((grupo) => (
+              <li key={grupo.nombre} role="group" aria-label={grupo.nombre} className="py-0.5">
+                <p className="px-3.5 pb-0.5 pt-1.5 text-[11px] font-bold uppercase tracking-[.08em] text-gris">{grupo.nombre}</p>
+                <ul role="presentation">
+                  {grupo.items.map((s) => {
+                    const indice = visibles.indexOf(s);
+                    return (
+                      <li key={s.clave} role="option" aria-selected={indice === activa}>
+                        <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => elegir(s.nombre)}
+                          className={["flex", "min-h-11", "w-full", "items-center", "px-3.5", "text-left", "text-[15px]", indice === activa ? "rounded-xl bg-[#FBF7F0]" : "", indice !== activa && "hover:bg-[#FBF7F0] rounded-xl transition-colors"].filter(Boolean).join(" ")}>
+                          <span aria-hidden="true" className={`inline-block w-8 text-center text-[12px] ${s.conteo > 0 ? "text-[#0F6B5C]" : "text-gris"}`}>•</span>
+                          <span className="flex-1 truncate text-[14px] font-medium text-[#1B2623]" title={s.nombre}>{s.textoVisual}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        )}
+        {/* Dropdown de categorías */}
+        {mostrarCategorias && (
+          <div id={`${id}-categorias`} role="group" aria-labelledby={`${id}-cabecera`} className="absolute left-0 right-0 top-full z-20 mt-1 max-h-80 overflow-y-auto rounded-2xl border border-[#1B2623]/15 bg-[#FBF7F0] p-2 shadow-xl">
+            <div className="mb-3 pb-2">
+              <h3 id={`${id}-cabecera`} className="bg-[#FBF7F0]/80 px-3 py-1.5 font-display text-[13px] font-semibold uppercase tracking-wider text-[#1B2623]/50">Categorías y oficios</h3>
+              <p className="text-[11px] text-gris opacity-60">Elige un oficio y abre su página con especialistas.</p>
+            </div>
+            {categoriasDropdown?.map((c) => (
+              <div key={c.slug} className="border-b border-[#1B2623]/10 py-2 last:border-b-0 last:pb-0">
+                <div className="mb-1 flex items-center gap-2">
+                  {c.icono === "casa" ? (
+                    <>
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0 text-[#0F6B5C]">
+                        <path d="M3 9l9-3 9 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 20V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v7"/><circle cx="3" cy="9" r="4"/>
+                      </svg>
+                      <span className="text-[10px] text-gris opacity-60">categoría general</span>
+                    </>
+                  ) : (
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0 text-[#0F6B5C]">
+                      <path d="M9 18v6h4v-6l2-3-2-3h-2l-2 3 2 3h-2v-6Z"/>
+                    </svg>
+                  )}
+                  <span className="font-semibold text-tinta">{c.nombre}</span>
+                  <span className="text-[10px] text-gris opacity-60">({c.total} oficios)</span>
                 </div>
-                {categoriasDropdown?.map((c) => (
-                  <div key={c.slug} className="py-2 border-b border-[#1B2623]/10 last:pb-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      {c.icono === "casa" ? (
-                        <>
-                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0 text-[#0F6B5C]">
-                            <path d="M3 9l9-3 9 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 20V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v7"/><circle cx="3" cy="9" r="4"/>
-                          </svg>
-                          <span className="text-[10px] text-gris opacity-60">categoría general</span>
-                        </>
-                      ) : (
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0 text-[#0F6B5C]">
-                          <path d="M9 18v6h4v-6l2-3-2-3h-2l-2 3 2 3h-2v-6Z"/>
-                        </svg>
-                      )}
-                      <span className="font-semibold text-tinta">{c.nombre}</span>
-                      <span className="text-[10px] text-gris opacity-60">({c.subcategorias.length} items)</span>
-                    </div>
-                    {c.subcategorias.map((s) => (
-                      <button key={s.slug} type="button" onClick={() => elegir(s.nombre)} 
-                        className="w-full text-left text-[12px] rounded px-3 py-2.5 text-left text-[14px] font-medium text-[#1B2623] hover:bg-[#FBF7F0] transition-colors">
-                        <span className="truncate" title={s.nombre}>{s.nombre}</span>
-                        {s.detalle && <span className="text-[10px] text-gris opacity-60">({s.detalle})</span>}
-                      </button>
-                    ))}
-                  </div>
+                {c.subcategorias.map((s) => (
+                  <button key={s.slug} type="button" onClick={() => router.push(`/servicios/${s.slug}`)}
+                    className="w-full rounded px-3 py-2.5 text-left text-[14px] font-medium text-[#1B2623] transition-colors hover:bg-white">
+                    <span className="truncate" title={s.nombre}>{s.nombre}</span>
+                    {s.detalle && <span className="text-[10px] text-gris opacity-60"> ({s.detalle})</span>}
+                  </button>
                 ))}
               </div>
-            )}
-          </div>
-        </div>
-        {modo === "localidad" && (
-          <div className="flex min-w-0 flex-col gap-1.5">
-            <label htmlFor={`${id}-loc`} className={etiqueta}>Localidad</label>
-            <select id={`${id}-loc`} name="localidad" defaultValue="" className={campo}>
-              <option value="" disabled>Elige tu localidad</option>
-              {LOCALIDADES_BOGOTA.map((l) => <option key={l.slug} value={l.slug}>{l.nombre}</option>)}
-            </select>
+            ))}
           </div>
         )}
       </div>
-      <div className="flex flex-col gap-3.5 sm:flex-row sm:items-end sm:gap-4">
-        <fieldset className="flex min-w-0 flex-1 flex-col gap-2">
-          <legend className={`${etiqueta} mb-1.5`}>Ubicación para el servicio</legend>
-          <div className="flex flex-col gap-2 sm:flex-row">{opcion("localidad", "Por localidad")}{opcion("exacta", "Por dirección exacta")}</div>
-        </fieldset>
-        <button type="submit" disabled={enviando} data-evento="home_buscar" className="flex h-12 w-full items-center justify-center gap-2 rounded-campo bg-ladrillo px-6 text-base font-semibold text-white hover:bg-ladrillo-oscuro disabled:opacity-60 sm:w-[190px] sm:flex-none">
+      <div className="flex gap-2.5 sm:contents">
+        <div className="min-w-0 flex-1 sm:w-[210px] sm:flex-none">
+          <label htmlFor={`${id}-loc`} className="sr-only">Localidad</label>
+          <select id={`${id}-loc`} name="localidad" defaultValue="" className={campo}>
+            <option value="">Toda Bogotá</option>
+            {LOCALIDADES_BOGOTA.map((l) => <option key={l.slug} value={l.slug}>{l.nombre}</option>)}
+          </select>
+        </div>
+        <button type="submit" disabled={enviando} data-evento="home_buscar" className="flex h-14 flex-none items-center justify-center gap-2 rounded-campo bg-tinta px-7 text-base font-bold text-white transition-colors hover:bg-tinta-2 disabled:opacity-60 sm:min-w-[150px]">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           {enviando ? "Buscando…" : "Buscar"}
         </button>
       </div>
-      {modo === "exacta" && (
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={`${id}-dir`} className="text-sm text-tinta-2">Escribe la dirección o el lugar donde necesitas el servicio. La compartimos con el proveedor para que te cotice.</label>
-          <input id={`${id}-dir`} name="direccion" maxLength={200} autoComplete="street-address" placeholder="Ej: Calle 80 # 20-30, Barrios Unidos" className={campo} />
-          <button type="button" onClick={usarMiUbicacion} className="self-start text-sm font-semibold text-verde underline">Usar mi ubicación actual</button>
-          {ubicando && <span role="status" className="text-sm text-gris">{ubicando}</span>}
-        </div>
-      )}
       <div aria-hidden="true" className="absolute -left-[9999px]"><label htmlFor={`${id}-web`}>No llenar</label><input id={`${id}-web`} name="web" tabIndex={-1} autoComplete="off" /></div>
-      {error && <p role="alert" className="rounded-xl bg-[#FDF3F0] px-3.5 py-3 text-sm text-ladrillo-oscuro">{error}</p>}
+      {error && <p role="alert" className="rounded-xl bg-[#FDF3F0] px-3.5 py-3 text-sm text-ladrillo-oscuro sm:absolute sm:left-3 sm:right-3 sm:top-full sm:z-30 sm:mt-2">{error}</p>}
     </form>
   );
 }

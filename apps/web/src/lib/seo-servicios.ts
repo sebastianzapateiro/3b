@@ -127,3 +127,10 @@ export function preguntas(sub: Subcategoria, o: { localidad?: string; precios: n
 
 /** Aviso fijo de la página urgente de gas. Es solo una indicación de seguridad: LasTresB no publica números de servicios públicos. */
 export const AVISO_GAS = "Si hueles gas, sal del lugar, no enciendas luces y llama a la línea de emergencias de tu empresa de gas.";
+
+/**
+ * Regla de negocio (CU-30, CU-71): la mensajería solo transporta carga.
+ * Se muestra en la landing de Mensajería; no se mezcla con los campos SEO para no debilitar la guardia
+ * que prohíbe ofrecer transporte de personas en la taxonomía.
+ */
+export const AVISO_MENSAJERIA = "Solo documentos, encomiendas y paquetes. No es transporte de pasajeros ni de personas.";

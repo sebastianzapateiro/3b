@@ -113,7 +113,7 @@ export default async function Home() {
           </div>
         </section>
 
-        <section className="relative z-10 mx-auto -mt-[88px] flex max-w-[940px] flex-col items-center gap-5 px-5 sm:-mt-[84px] sm:px-6">
+        <section className="relative z-10 mx-auto -mt-16 mb-6 flex max-w-[1000px] flex-col items-center gap-5 px-4 sm:-mt-14 sm:mb-8 sm:px-6">
           <div className="w-full">
             <BuscadorInicio demo={simulado} />
           </div>
