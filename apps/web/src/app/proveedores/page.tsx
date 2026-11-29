@@ -8,6 +8,7 @@ import { PanelFiltros } from "@/components/PanelFiltros";
 import { SelectorOrden } from "@/components/SelectorOrden";
 import { TarjetaResultado } from "@/components/TarjetaResultado";
 import { TarjetaServicio } from "@/components/TarjetaServicio";
+import { PromoProveedores } from "@/components/PromoProveedores";
 import { cookies } from "next/headers";
 import { contieneServicioProhibido } from "@las3b/shared";
 import { LOTE_LISTADO, buscarProveedores, buscarServicios, categoriaDeTexto, conteosDeFiltros, filtrosDesdeParams, type PaginaResultados, type PaginaServicios } from "@/lib/busqueda";
@@ -18,6 +19,7 @@ import { FAQ_BUSCAR } from "@/lib/faqs";
 import { JsonLd } from "@/components/JsonLd";
 import { jsonLdLista, jsonLdMigas, meta } from "@/lib/seo";
 import { telefonosPorSlugs } from "@/lib/telefonos";
+import { intercalarPromocion } from "@/lib/promocion-listado";
 
 
 /**
@@ -173,6 +175,12 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
   // Sin búsqueda ni filtros: se muestran los beneficios y el título del buscador.
   const listaCompleta = !["q", "localidad", "categoria", "ubic", "solicitud", "orden", "cal", "visita", "hoy", "h24", "insignia", "tambien"].some((k) => sp[k] !== undefined);
 
+  // Una tarjeta promocional cada 9 fichas (CU-30). Solo aparece cuando hay al menos 9 resultados.
+  const fichas = porServicios
+    ? (resultado as PaginaServicios).items.map((s) => <TarjetaServicio key={s.id} s={s} telefono={telefonos[s.proveedor.slug]} origen="listado" />)
+    : (resultado as PaginaResultados).items.map((r) => <TarjetaResultado key={r.slug} r={r} telefono={telefonos[r.slug]} origen="listado" />);
+  const conPromocion = intercalarPromocion(fichas, (i) => <PromoProveedores key={`promo-${i}`} />);
+
   return (
     <>
       {/* Datos estructurados solo en la lista completa (las búsquedas con parámetros no se indexan). */}
@@ -270,9 +278,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
 
           {resultado.items.length > 0 ? (
             <section aria-label="Resultados" className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 2xl:grid-cols-3">
-              {porServicios
-                ? (resultado as PaginaServicios).items.map((s) => <TarjetaServicio key={s.id} s={s} telefono={telefonos[s.proveedor.slug]} origen="listado" />)
-                : (resultado as PaginaResultados).items.map((r) => <TarjetaResultado key={r.slug} r={r} telefono={telefonos[r.slug]} origen="listado" />)}
+              {conPromocion}
             </section>
           ) : null}
 

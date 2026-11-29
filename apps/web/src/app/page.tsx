@@ -2,12 +2,10 @@ import Link from "next/link";
 import { CATEGORIAS, LOCALIDADES_BOGOTA, MARCA } from "@las3b/shared";
 import type { Metadata } from "next";
 import { CarruselCategorias } from "@/components/categorias/CarruselCategorias";
-import { CarruselOficios } from "@/components/oficios/CarruselOficios";
 import { JsonLd } from "@/components/JsonLd";
 import { TarjetaProveedor } from "@/components/TarjetaProveedor";
 import { RECOMENDADOS_DEMO } from "@/lib/demo";
 import { proveedoresDestacados } from "@/lib/destacados";
-import { oficiosPorPopularidad } from "@/lib/oficios-populares";
 import { conteosPorOficio } from "@/lib/publicacion";
 import { jsonLdLista, jsonLdSitio, meta } from "@/lib/seo";
 import { ComoFuncionaHome } from "@/components/ComoFuncionaHome";
@@ -85,7 +83,6 @@ export default async function Home() {
     }),
   ]);
   const popularidad = new Map(conteos.map((c) => [c.oficio, c.total]));
-  const oficios = oficiosPorPopularidad(popularidad);
   const simulado = destacados.length === 0 && process.env.NODE_ENV !== "production";
 
   return (
@@ -128,12 +125,24 @@ export default async function Home() {
             </Link>
           </div>
           <CarruselCategorias conteos={popularidad} />
-        </section>
 
-        {/* Tira secundaria: todos los oficios, con el conteo solo cuando hay oferta real (sin «· 0»). */}
-        <section aria-labelledby="oficios-populares" className="mx-auto flex max-w-[1200px] flex-col gap-2 px-5 pb-7 pt-1 sm:px-6 sm:pb-9">
-          <h2 id="oficios-populares" className={h2}>Oficios en Bogotá</h2>
-          <CarruselOficios oficios={oficios} conteos={popularidad} />
+          {/* Banner de proveedores: una sola franja baja, sin competir con el buscador ni con las categorías. */}
+          <div className="mt-1 flex flex-col gap-4 rounded-2xl border-l-4 border-amarillo bg-verde px-6 py-4 text-white md:flex-row md:items-center md:justify-between">
+            <div className="flex min-w-0 flex-col gap-1">
+              <span className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.12em] text-amarillo">
+                <span className="size-1.5 flex-none rounded-full bg-amarillo" aria-hidden="true" />
+                Para proveedores · Bogotá
+              </span>
+              <p className="font-display text-[17px] font-bold leading-tight sm:text-[19px]">¿Ofreces un oficio o servicio en Bogotá?</p>
+              <p className="text-[13px] leading-snug text-[#DDEBE7] sm:text-sm">Recibe clientes directo en tu WhatsApp sin comisiones.</p>
+            </div>
+            <Link
+              href="/ingreso"
+              className="inline-flex h-11 flex-none items-center justify-center self-start rounded-campo bg-amarillo px-5 text-[15px] font-bold text-tinta transition-colors hover:bg-[#e6ac00] md:self-auto"
+            >
+              Inscribirme gratis →
+            </Link>
+          </div>
         </section>
 
         {(destacados.length > 0 || simulado) && (
