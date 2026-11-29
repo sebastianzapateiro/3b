@@ -3,8 +3,8 @@ import { normalizarRed, redesDesdeBase, redesDesdeFormulario } from "@las3b/shar
 
 describe("redes sociales del proveedor", () => {
   it("un usuario suelto arma el enlace de la red", () => {
-    expect(normalizarRed("instagram", "@lastresb.bogota3")).toBe("https://www.instagram.com/lastresb.bogota3");
-    expect(normalizarRed("instagram", "lastresb.bogota3")).toBe("https://www.instagram.com/lastresb.bogota3");
+    expect(normalizarRed("instagram", "@lastresb.bogota")).toBe("https://www.instagram.com/lastresb.bogota");
+    expect(normalizarRed("instagram", "lastresb.bogota")).toBe("https://www.instagram.com/lastresb.bogota");
     expect(normalizarRed("tiktok", "@mi_negocio")).toBe("https://www.tiktok.com/@mi_negocio");
   });
 
