@@ -7,6 +7,7 @@ import { rutaInicialProveedor } from "@/lib/alta-proveedor";
 import { destinoSeguro } from "@/lib/destino";
 import { leerTipo, tieneConsentimiento, tieneProveedor } from "@/lib/ingreso";
 import { cancelarCuenta, confirmarCuenta } from "../actions";
+import { enviarEvento } from "@/lib/analitica-eventos";
 
 /**
  * A0 · Después de ingresar: confirma la cuenta nueva (Google/Apple), ofrece activar el otro perfil o sigue al destino.

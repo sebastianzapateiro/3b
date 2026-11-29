@@ -2,6 +2,7 @@
 /** Piezas compartidas de los formularios de cuenta (Login_movil). */
 import { useState } from "react";
 import { authClient, mensajeDeError } from "@/lib/auth-client";
+import { enviarEvento } from "@/lib/analitica-eventos";
 
 export const campo =
   "h-13 w-full rounded-campo border-[1.5px] border-borde-campo bg-white px-4 text-base text-tinta placeholder:text-gris/70";
@@ -83,6 +84,10 @@ export function BotonSocial({ proveedor, destino, alElegir }: { proveedor: "goog
         type="button"
         disabled={cargando}
         onClick={async () => {
+          // Track inicio de OAuth de Google
+          if (proveedor === "google") {
+            enviarEvento("inicio_google_oauth", { metodo: "google" });
+          }
           setCargando(true);
           await alElegir?.();
           const { error } = await authClient.signIn.social({ provider: proveedor, callbackURL: listo, newUserCallbackURL: listo, errorCallbackURL: "/ingreso?error=oauth" });
@@ -91,7 +96,7 @@ export function BotonSocial({ proveedor, destino, alElegir }: { proveedor: "goog
             setCargando(false);
           }
         }}
-        className="flex h-13 items-center justify-center gap-2.5 rounded-campo border-[1.5px] border-borde-campo bg-white text-base font-semibold text-tinta disabled:opacity-60"
+        className="flex w-full h-13 items-center justify-center gap-2.5 rounded-campo border-[1.5px] border-borde-campo bg-white text-base font-semibold text-tinta px-4 disabled:opacity-60"
       >
         {proveedor === "google" ? (
           <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">

@@ -66,6 +66,9 @@ export function IngresoClient({ destino, google, apple, aviso, oficios, tipo }: 
   const pestana = (activo: boolean) =>
     `flex h-11 flex-1 items-center justify-center rounded-xl text-[15px] font-semibold ${activo ? "bg-white text-tinta shadow-sm" : "text-tinta-2"}`;
 
+  // Determinar si Apple está habilitado para el copy condicional
+  const appleHabilitado = apple && process.env.APPLE_CLIENT_ID && process.env.APPLE_CLIENT_SECRET;
+
   return (
     // `minmax(0, 1fr)`: en pantallas muy angostas la columna no crece con el contenido (evita que el formulario se salga por los lados).
     <main className="grid min-h-[calc(100dvh-4.5rem)] grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr] lg:grid-cols-2 lg:grid-rows-1 lg:gap-4 lg:p-4">
@@ -93,9 +96,10 @@ export function IngresoClient({ destino, google, apple, aviso, oficios, tipo }: 
               ))}
             </ul>
           </div>
-          <p className="text-sm leading-normal text-tinta-2">
+          {/* Texto de apoyo móvil con fondo contraste en <lg: para legibilidad sobre la foto */}
+          <div className="mt-3 lg:mt-0 lg:hidden rounded-[12px] bg-black/50 backdrop-blur-sm border border-white/10 px-4 py-3 max-w-[440px] text-sm leading-normal text-tinta-2">
             {textoApoyoMobile}
-          </p>
+          </div>
         </div>
       </aside>
 
@@ -103,39 +107,44 @@ export function IngresoClient({ destino, google, apple, aviso, oficios, tipo }: 
         <div className="flex w-full min-w-0 max-w-[420px] flex-col gap-6 self-center">
           {aviso && <Aviso tono={AVISOS[aviso].tono}>{AVISOS[aviso].texto}</Aviso>}
 
-          <div className="flex flex-col gap-2">
+          {/* ===== NUEVO: Botones sociales como CTA principal arriba del formulario ===== */}
+          <div className="flex flex-col gap-3 mb-4">
             <span className={`inline-flex h-8 items-center self-start rounded-full px-3 text-sm font-semibold ${tipo === "cliente" ? "bg-verde-claro text-verde-oscuro" : "bg-amarillo-suave text-amarillo-oscuro"}`}>
               {tipo === "cliente" ? "Soy cliente" : "Soy proveedor"}
             </span>
             <h1 className="font-display text-[30px] font-extrabold leading-[1.1] tracking-[-1px]">
               {modo === "ingresar" ? "Hola de nuevo" : tipo === "cliente" ? "Crea tu cuenta" : "Registra tus servicios gratis"}
             </h1>
-            {/* En celular no hace falta el texto: quien llega aquí ya sabe a qué vino. */}
-            <p className="text-base leading-normal text-tinta-2">
-              {tipo === "cliente"
-                ? "La necesitas para calificar a quienes contactaste por LasTresB."
-                : modo === "ingresar"
-                  ? "100% gratis y sin comisión: tus clientes te escriben directo por WhatsApp."
-                  : textoApoyoMobile}
-            </p>
           </div>
 
+          <div className="flex flex-col gap-2.5 mb-6">
+            {/* Botón Google siempre y cuando esté habilitado */}
+            {google && (
+              <div>
+                <Separador texto={modo === "crear" ? "o crea tu cuenta con Google" : "o ingresa con Google"} />
+                <BotonSocial proveedor="google" destino={destino} />
+              </div>
+            )}
+            {/* Botón Apple solo si está habilitado (env vars configuradas) */}
+            {appleHabilitado && (
+              <div>
+                <Separador texto="o crea tu cuenta con Apple" />
+                <BotonSocial proveedor="apple" destino={destino} />
+              </div>
+            )}
+          </div>
 
           <div role="tablist" aria-label="Continuar con correo" className="flex rounded-2xl bg-piedra p-1">
             <button type="button" role="tab" aria-selected={modo === "crear"} onClick={() => setModo("crear")} className={pestana(modo === "crear")}>Crear cuenta</button>
             <button type="button" role="tab" aria-selected={modo === "ingresar"} onClick={() => setModo("ingresar")} className={pestana(modo === "ingresar")}>Ya tengo cuenta</button>
           </div>
           {modo === "ingresar" ? <FormIngresar destino={destino} /> : <FormRegistro proveedor={tipo === "proveedor"} oficios={oficios} alIngresar={() => setModo("ingresar")} />}
-          {(google || apple) && (
-            <div className="flex flex-col gap-2.5">
-              <div className="-mb-3 -mt-1"><Separador texto={modo === "crear" ? "o crea tu cuenta con Google" : "o ingresa con Google"} /></div>
-              {google && <BotonSocial proveedor="google" destino={destino} />}
-              {apple && <BotonSocial proveedor="apple" destino={destino} />}
-              {/* TODO: Apple Sign-In: falta APPLE_CLIENT_ID y APPLE_CLIENT_SECRET (cuenta de Apple Developer). */}
-            </div>
-          )}          <p className="text-center text-sm leading-snug text-gris">
-            Con Google o Apple solo usamos tu nombre, correo y foto para crear la cuenta, y antes te pedimos confirmación.{" "}
-            <Link href="/privacidad" className="font-semibold text-verde underline">Datos personales</Link>
+          {/* Copy condicional: solo menciona Apple si está realmente habilitado */}
+          <p className="text-center text-sm leading-snug text-gris">
+            {appleHabilitado
+              ? "Con Google o Apple solo usamos tu nombre, correo y foto para crear la cuenta, y antes te pedimos confirmación."
+              : "Con Google solo usamos tu nombre, correo y foto para crear tu cuenta. Consulta nuestra política de Datos personales."}
+            {" "}<Link href="/privacidad" className="font-semibold text-verde underline">Datos personales</Link>
           </p>
           <AyudaInscripcion tipo={tipo} />
         </div>

@@ -646,14 +646,19 @@ export async function eliminarUsuario(formData: FormData) {
     volver("/admin/usuarios", { u: usuarioId, error: "Es del equipo: quítale los roles de admin, verificador y moderador antes de eliminarla." });
   }
 
-  const r = await eliminarCuenta(usuarioId);
+  const fuerza = texto(formData, "fuerza") === "1";
+  const r = await eliminarCuenta(usuarioId, fuerza);
   if (!r) volver("/admin/usuarios", { error: "No encontramos esa cuenta." });
   await auditar({
     actorId: actor.user.id, rol: actor.rol, accion: "usuario_eliminado", objetoTipo: "usuario", objetoId: usuarioId,
-    motivo: texto(formData, "motivo") || undefined, metadatos: { modo: r.modo, correo: r.correo },
+    motivo: texto(formData, "motivo") || undefined, metadatos: { modo: r.modo, correo: r.correo, force: fuerza },
   });
   revalidatePath("/admin", "layout");
   if (r.modo === "borrada") volver("/admin/usuarios", { ok: `Cuenta ${r.correo} eliminada por completo: no tenía historial.` });
+  if (fuerza) {
+    // Modo forzado: el correo queda liberado para reutilización
+    volver("/admin/usuarios", { u: usuarioId, ok: `Cuenta ${r.correo} eliminada forzadamente: correo liberado para reutilización.` });
+  }
   volver("/admin/usuarios", { u: usuarioId, ok: "La cuenta tenía historial: quedó bloqueada, sin acceso, con el perfil oculto y sus reseñas anónimas. Los datos se conservan según CU-27." });
 }
 

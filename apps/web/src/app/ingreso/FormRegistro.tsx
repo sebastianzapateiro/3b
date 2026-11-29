@@ -15,6 +15,8 @@ export function FormRegistro({ proveedor, oficios, alIngresar }: { proveedor: bo
   const [enviadoA, setEnviadoA] = useState("");
 
   async function registrar(e: React.FormEvent<HTMLFormElement>) {
+    // Evento de sign-up: método email para registro tradicional, google para OAuth
+    enviarEvento("sign_up", { method: proveedor ? "email" : "google" });
     e.preventDefault();
     const datos = new FormData(e.currentTarget);
     const correo = String(datos.get("correo"));
@@ -41,11 +43,23 @@ export function FormRegistro({ proveedor, oficios, alIngresar }: { proveedor: bo
         }),
       });
       const respuesta: { error?: string } = await res.json().catch(() => ({}));
-      if (!res.ok) return setError(respuesta.error || "No pudimos crear tu cuenta. Intenta de nuevo.");
+      if (!res.ok) {
+        // Evento de error de registro
+        enviarEvento("error_registro", { 
+          error: respuesta.error || "unknown",
+          metodo: proveedor ? "email" : "sistema"
+        });
+        return setError(respuesta.error || "No pudimos crear tu cuenta. Intenta de nuevo.");
+      }
       // Un proveedor creó su cuenta: evento clave en GA4 (el registro de cliente, solo para calificar, no cuenta).
       if (proveedor) enviarEvento("registro_proveedor", { metodo: "correo" });
       setEnviadoA(correo);
-    } catch {
+    } catch (e) {
+      // Evento de error de registro (fallo de red/esperado)
+      enviarEvento("error_registro", { 
+        error: e instanceof Error ? e.message : "unknown",
+        metodo: proveedor ? "email" : "sistema"
+      });
       setError("No pudimos crear tu cuenta. Revisa tu conexión e intenta de nuevo.");
     } finally {
       setCargando(false);
