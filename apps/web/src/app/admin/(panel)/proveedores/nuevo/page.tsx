@@ -2,8 +2,9 @@ import { asc, desc, eq, isNotNull } from "drizzle-orm";
 import { db, schema } from "@las3b/db";
 import Link from "next/link";
 import { crearProveedorAsistido, reenviarInvitacion } from "@/app/admin/actions";
-import { Aviso, campoAdmin, Chip, Encabezado, tarjeta } from "@/components/admin/Ui";
+import { campoAdmin, Chip, Encabezado, tarjeta } from "@/components/admin/Ui";
 import { serviciosSugeridos } from "@las3b/shared";
+import { FormularioAltaAsistida } from "@/components/admin/FormularioAltaAsistida";
 import { OfreceYDonde } from "@/components/admin/OfreceYDonde";
 import { CampoWhatsapp } from "@/components/CampoWhatsapp";
 import { SlugSugerido } from "@/components/admin/SlugSugerido";
@@ -43,10 +44,8 @@ export default async function NuevoProveedor({ searchParams }: { searchParams: P
         subtitulo="Alta asistida para quien pide ayuda en persona o por teléfono. Tú llenas los datos; el proveedor confirma su WhatsApp y acepta términos y autorizaciones desde su propio celular."
       />
 
-      <form action={crearProveedorAsistido} className="flex flex-wrap items-start gap-6 px-5 pb-6 pt-6 lg:px-8">
+      <FormularioAltaAsistida accion={crearProveedorAsistido} ok={sp.ok} errorInicial={sp.error} className="flex flex-wrap items-start gap-6 px-5 pb-6 pt-6 lg:px-8 aria-busy:[&_button]:pointer-events-none aria-busy:[&_button]:opacity-60">
         <div className="flex min-w-0 flex-[2_1_560px] flex-col gap-5">
-          <Aviso ok={sp.ok} error={sp.error} />
-
           <section className={`${tarjeta} flex flex-col gap-4 p-[22px]`}>
             <h2 className="font-display text-xl font-bold"><span className="text-verde">1.</span> Segmento</h2>
             <div className="flex flex-wrap gap-[18px]">
@@ -126,7 +125,7 @@ export default async function NuevoProveedor({ searchParams }: { searchParams: P
           </section>
 
         </div>
-      </form>
+      </FormularioAltaAsistida>
 
       {/* Fuera del formulario principal: «Reenviar» e «Invitar» son formularios propios y no pueden ir anidados. */}
       <div className="flex justify-end px-5 pb-10 lg:px-8">
