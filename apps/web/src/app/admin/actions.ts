@@ -654,10 +654,8 @@ export async function eliminarUsuario(formData: FormData) {
     motivo: texto(formData, "motivo") || undefined, metadatos: { modo: r.modo, correo: r.correo, force: fuerza },
   });
   revalidatePath("/admin", "layout");
-  if (r.modo === "borrada") volver("/admin/usuarios", { ok: `Cuenta ${r.correo} eliminada por completo: no tenía historial.` });
-  if (fuerza) {
-    // Modo forzado: el correo queda liberado para reutilización
-    volver("/admin/usuarios", { u: usuarioId, ok: `Cuenta ${r.correo} eliminada forzadamente: correo liberado para reutilización.` });
+  if (r.modo === "borrada") {
+    volver("/admin/usuarios", { ok: fuerza ? `Cuenta ${r.correo} borrada del todo: el correo ya se puede volver a registrar.` : `Cuenta ${r.correo} eliminada por completo: no tenía historial.` });
   }
   volver("/admin/usuarios", { u: usuarioId, ok: "La cuenta tenía historial: quedó bloqueada, sin acceso, con el perfil oculto y sus reseñas anónimas. Los datos se conservan según CU-27." });
 }
