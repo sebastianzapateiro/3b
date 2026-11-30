@@ -29,7 +29,7 @@ export function jsonLdSitio() {
         logo: absoluta("/iconos/512"),
         slogan: MARCA.lema,
         email: MARCA.correo,
-        sameAs: [`https://www.instagram.com/${MARCA.instagram}/`],
+        sameAs: [`https://www.instagram.com/${MARCA.instagram}`],
         contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: MARCA.correo, url: absoluta("/reclamos"), areaServed: "CO", availableLanguage: "es" },
         description: DESCRIPCION,
         areaServed: { "@type": "City", name: "Bogotá", containedInPlace: { "@type": "Country", name: "Colombia" } },

@@ -5,7 +5,7 @@ export const MARCA = {
   lema: "Bueno, bonito y barato en Bogotá",
   dominio: "lastresb.com.co",
   /** Redes y contacto oficiales. */
-  instagram: "lastresb.bogota3",
+  instagram: "lastresb.bogota",
   correo: "contactolastresb@lastresb.com.co",
 } as const;
 

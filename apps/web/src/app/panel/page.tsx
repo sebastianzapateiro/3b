@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { Aviso } from "@/components/cuenta";
 import { AnilloAvance } from "@/components/panel/Avance";
 import { pendientesAlta, type AltaProveedor } from "@/lib/alta-proveedor";
 import { exigirProveedor, resumenPanel } from "@/lib/panel";
 import { cambiarPausa } from "./actions";
+import { auth } from "@/lib/auth";
 
 /**
  * P8 · Resumen del panel del proveedor. En borrador es la guía del alta (CU-30): avance, siguiente paso y la
@@ -21,8 +23,28 @@ export default async function Resumen({ searchParams }: { searchParams: Promise<
   const [r, alta] = await Promise.all([resumenPanel(p.id), pendientesAlta(p.id)]);
   const visible = p.estado === "aprobado" || p.estado === "en_revision";
 
+// Verificamos si el usuario tiene el correo verificado para mostrar aviso no bloqueante
+  const sesion = await auth.api.getSession({ headers: await headers() });
+  const emailNoVerificado = sesion?.user?.emailVerified === false;
+
   return (
     <div className="flex flex-col gap-5">
+      {emailNoVerificado && (
+        <Aviso tono="error">
+          <p className="text-[15px] leading-normal text-amarillo-oscuro">
+            <b>Correo no confirmado.</b> Puedes completar tu perfil y servicios ahora mismo. Tu cuenta está activa, pero te avisaremos por WhatsApp/SMTP cuando sea necesario validar el correo.
+            <button
+              className="self-start rounded-[10px] border-[1.5px] border-borde-campo bg-white px-3 text-[12px] font-semibold text-amarillo-oscuro hover:text-verde"
+              onClick={() => {
+                // Recargar página para reenviar correo
+                window.location.reload();
+              }}
+            >
+              Reenviar correo
+            </button>
+          </p>
+        </Aviso>
+      )}
       {sp.ok && <Aviso tono="exito">{sp.ok}</Aviso>}
       {sp.error && <Aviso tono="error">{sp.error}</Aviso>}
 

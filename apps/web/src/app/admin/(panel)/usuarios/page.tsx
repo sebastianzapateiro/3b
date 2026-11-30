@@ -246,10 +246,13 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
 
             <form action={eliminarUsuario} className="flex flex-col gap-3 rounded-[20px] border border-[#F0C9BE] bg-white p-[22px]">
               <input type="hidden" name="usuarioId" value={elegido.id} />
+              <input type="hidden" name="fuerza" value="0" />
               <h2 className="font-display text-xl font-bold">Eliminar cuenta</h2>
               <p className="text-[13px] leading-[1.45] text-gris">
-                Si no tiene historial (contactos, reseñas, reportes, perfil enviado a revisión), se borra del todo con sus archivos.
-                Si lo tiene, se bloquea: no puede ingresar, se oculta su perfil, sus reseñas quedan anónimas y los datos se conservan bloqueados (CU-27). No se puede deshacer.
+                <b>Modo estándar</b>: Si la cuenta tiene historial (contactos, reseñas, reportes), se bloquea con conservación de datos (CU-27). <b>Modo forzado</b> (marcar a continuación): ignora restricciones y borra el usuario 100%, liberando su correo para futuros registros. Solo use esto para cuentas sin actividad relevante o cuando el usuario solicite eliminación definitiva.
+                <br />
+                <input type="checkbox" name="fuerza" value="1" className="mt-1 size-5 accent-verde" />
+                <label className="text-[12px] text-gris">Solicitar eliminación forzada y liberación de correo</label>
               </p>
               <label htmlFor="motivo-eliminar" className="text-sm font-semibold">Motivo (opcional)</label>
               <input id="motivo-eliminar" name="motivo" placeholder="Ej: la persona pidió borrar su cuenta" className={campoAdmin} />
