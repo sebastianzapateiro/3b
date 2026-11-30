@@ -38,7 +38,11 @@ export async function crearBorrador(usuario: { id: string; name?: string | null;
   const validas = slugs.length > 0 ? await db.select({ id: categorias.id }).from(categorias).where(and(inArray(categorias.slug, slugs), isNotNull(categorias.padreId), eq(categorias.activa, true))) : [];
   // Dirección automática con el modelo de la plataforma: el nombre («clemencia-rojas»), con número si ya existe. El oficio va en la URL pública (/nombre/oficio).
   const direccion = await slugLibre(sugerirSlug(nombre));
-  const [p] = await db.select().from(proveedores).where(eq(proveedores.usuarioId, usuario.id)).limit(1);
+  const [p] = await db
+    .insert(proveedores)
+    .values({ usuarioId: usuario.id, estado: "borrador", nombrePublico: nombre, slug: direccion, whatsapp: normalizarWhatsapp(usuario.telefono ?? "") ?? "" })
+    .onConflictDoNothing({ target: proveedores.usuarioId })
+    .returning({ id: proveedores.id });
   if (p) {
     if (validas.length > 0) await db.insert(proveedorCategorias).values(validas.map((c) => ({ proveedorId: p.id, categoriaId: c.id }))).onConflictDoNothing();
     await guardarCompletitud(p.id);
