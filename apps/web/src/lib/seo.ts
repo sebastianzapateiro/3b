@@ -176,15 +176,25 @@ export function jsonLdMigas(items: { nombre: string; ruta: string }[]) {
 }
 
 /** Metadatos completos y consistentes para una página: título, descripción, canonical, Open Graph, X y robots. */
-export function meta(o: { titulo: string; descripcion: string; ruta: string; tipo?: "website" | "article" | "profile"; noindex?: boolean; fecha?: string }): Metadata {
+export function meta(o: {
+  titulo: string;
+  descripcion: string;
+  ruta: string;
+  tipo?: "website" | "article" | "profile";
+  noindex?: boolean;
+  fecha?: string;
+  /** Imagen propia para compartir (p. ej. la ficha del proveedor); sin ella, la general de LasTresB. */
+  imagen?: { url: string; alt: string };
+}): Metadata {
   const titulo = o.titulo.includes(MARCA.nombre) || o.titulo.includes("LasTresB") ? o.titulo : `${o.titulo} | LasTresB`;
+  const imagen = o.imagen ?? { url: "/opengraph-image", alt: `${MARCA.nombre}: servicios y oficios de confianza en Bogotá` };
   return {
     title: { absolute: titulo },
     description: o.descripcion,
     alternates: { canonical: o.ruta, languages: { "es-CO": o.ruta } },
     // Al definir openGraph en una página, Next descarta la imagen automática de la raíz: se declara aquí para todas.
-    openGraph: { type: o.tipo ?? "website", locale: "es_CO", siteName: MARCA.nombre, title: titulo, description: o.descripcion, url: o.ruta, images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: `${MARCA.nombre}: servicios y oficios de confianza en Bogotá` }], ...(o.fecha ? { publishedTime: o.fecha } : {}) },
-    twitter: { card: "summary_large_image", title: titulo, description: o.descripcion, images: ["/opengraph-image"] },
+    openGraph: { type: o.tipo ?? "website", locale: "es_CO", siteName: MARCA.nombre, title: titulo, description: o.descripcion, url: o.ruta, images: [{ url: imagen.url, width: 1200, height: 630, alt: imagen.alt }], ...(o.fecha ? { publishedTime: o.fecha } : {}) },
+    twitter: { card: "summary_large_image", title: titulo, description: o.descripcion, images: [{ url: imagen.url, alt: imagen.alt }] },
     ...(o.noindex ? { robots: { index: false, follow: true } } : {}),
   };
 }
