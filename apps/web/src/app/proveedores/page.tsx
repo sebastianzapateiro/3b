@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { LOCALIDADES_BOGOTA, LOCALIDADES_VECINAS, type LocalidadSlug } from "@las3b/shared";
+import { CIUDADES, LOCALIDADES_BOGOTA, LOCALIDADES_VECINAS, ZONAS_CARTAGENA, type LocalidadSlug } from "@las3b/shared";
 import { Faq } from "@/components/Faq";
 import { BandaConfianza } from "@/components/BandaConfianza";
 import { AvisoWhatsApp } from "@/components/AvisoWhatsApp";
@@ -110,7 +110,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
   // «Calificación» y «Mejor calificados» solo existen cuando hay proveedores con reseñas suficientes.
   const hayCalificados = conteos.conResenas > 0;
 
-  const nombreLocalidad = LOCALIDADES_BOGOTA.find((l) => l.slug === localidad)?.nombre;
+  const nombreLocalidad = localidad === "bogota" || localidad === "cartagena" ? CIUDADES[localidad].todo : [...LOCALIDADES_BOGOTA, ...ZONAS_CARTAGENA].find((l) => l.slug === localidad)?.nombre;
   const lugar = nombreLocalidad ? ` en ${nombreLocalidad}` : exacta ? " cerca de ti" : "";
   const tema = resultado.categoriaNombre ?? (q ? `«${q}»` : null);
   const palabra = porServicios ? "Servicios" : "Proveedores";
@@ -213,8 +213,15 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
             <input name="q" type="search" defaultValue={q} aria-label="Servicio o clase" placeholder="Ej: plomero, clases de inglés" className="min-w-0 flex-1 bg-transparent text-base outline-none" />
           </div>
           <select name="localidad" aria-label="Localidad" defaultValue={localidad ?? ""} className="h-12 min-w-0 flex-none rounded-[14px] border-[1.5px] border-borde-campo bg-white px-3 text-base shadow-[0_2px_8px_rgba(27,38,35,0.05)] sm:flex-[1_1_140px]">
-            <option value="">Toda Bogotá</option>
-            {LOCALIDADES_BOGOTA.map((l) => <option key={l.slug} value={l.slug}>{l.nombre}</option>)}
+            <option value="">Todas las zonas</option>
+            <optgroup label="Bogotá">
+              <option value="bogota">Toda Bogotá</option>
+              {LOCALIDADES_BOGOTA.map((l) => <option key={l.slug} value={l.slug}>{l.nombre}</option>)}
+            </optgroup>
+            <optgroup label="Cartagena">
+              <option value="cartagena">Toda Cartagena</option>
+              {ZONAS_CARTAGENA.map((l) => <option key={l.slug} value={l.slug}>{l.nombre}</option>)}
+            </optgroup>
           </select>
           {inicial.insignias.map((insignia) => <input key={insignia} type="hidden" name="insignia" value={insignia} />)}
           {inicial.cal !== "0" && <input type="hidden" name="cal" value={inicial.cal} />}
@@ -305,7 +312,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
                 </b>
                 {hayFiltros && <Link href={limpiar} className="inline-flex min-h-11 items-center self-start rounded-campo bg-tinta px-5 text-sm font-semibold text-white">Quitar filtros</Link>}
                 {!prohibido && !hayFiltros && (oficio || enviada) && textoAviso && (
-                  <AvisoWhatsApp texto={textoAviso} localidadInicial={localidad ?? "suba"} lugar={exacta ? "direccion" : "localidad"} existente={enviada} />
+                  <AvisoWhatsApp texto={textoAviso} localidadInicial={localidad && localidad !== "bogota" && localidad !== "cartagena" ? localidad : "suba"} lugar={exacta ? "direccion" : "localidad"} existente={enviada} />
                 )}
                 <div className="flex flex-wrap gap-x-4">
                   {oficio && <Link href="/ingreso" className="inline-flex min-h-11 items-center text-sm font-semibold underline">¿Ofreces este servicio? Regístrate gratis</Link>}

@@ -302,7 +302,7 @@ export function PerfilProveedor({ proveedor: p }: { proveedor: PortafolioComplet
 
           {p.localidades.length > 0 && (
             <div className={`${tarjeta} flex flex-col gap-2.5 p-5`}>
-              <b className="text-base">Dónde trabaja</b>
+              <b className="text-base">Dónde trabaja{p.ciudad === "cartagena" && <span className="font-normal text-gris"> · Cartagena</span>}</b>
               <ul className="flex flex-wrap gap-1.5">
                 {p.localidades.map((l) => (
                   <li key={l} className="flex h-[30px] items-center rounded-[15px] bg-piedra px-3 text-sm">{l}</li>

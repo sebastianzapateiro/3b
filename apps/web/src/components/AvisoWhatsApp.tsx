@@ -8,7 +8,7 @@
 import Link from "next/link";
 import { CampoWhatsapp } from "@/components/CampoWhatsapp";
 import { useId, useState } from "react";
-import { LOCALIDADES_BOGOTA } from "@las3b/shared";
+import { LOCALIDADES_BOGOTA, ZONAS_CARTAGENA } from "@las3b/shared";
 
 const campo = "h-12 w-full min-w-0 rounded-campo border-[1.5px] border-borde-campo bg-white px-3 text-base";
 
@@ -64,7 +64,8 @@ export function AvisoWhatsApp({ texto, localidadInicial, lugar, existente = fals
           <div className="flex min-w-0 flex-col gap-1">
             <label htmlFor={`${id}-l`} className="text-sm font-semibold text-tinta">Localidad</label>
             <select id={`${id}-l`} name="localidad" required defaultValue={localidadInicial} className={campo}>
-              {LOCALIDADES_BOGOTA.map((l) => <option key={l.slug} value={l.slug}>{l.nombre}</option>)}
+              <optgroup label="Bogotá">{LOCALIDADES_BOGOTA.map((l) => <option key={l.slug} value={l.slug}>{l.nombre}</option>)}</optgroup>
+              <optgroup label="Cartagena">{ZONAS_CARTAGENA.map((l) => <option key={l.slug} value={l.slug}>{l.nombre}</option>)}</optgroup>
             </select>
           </div>
         )}

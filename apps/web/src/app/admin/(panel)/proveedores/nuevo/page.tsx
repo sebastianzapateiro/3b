@@ -24,7 +24,7 @@ export default async function NuevoProveedor({ searchParams }: { searchParams: P
   const sp = await searchParams;
   const [cats, locs, recientes] = await Promise.all([
     db.select({ id: schema.categorias.id, nombre: schema.categorias.nombre, slug: schema.categorias.slug }).from(schema.categorias).where(isNotNull(schema.categorias.padreId)).orderBy(asc(schema.categorias.nombre)),
-    db.select({ id: schema.localidades.id, nombre: schema.localidades.nombre }).from(schema.localidades).where(eq(schema.localidades.activa, true)).orderBy(asc(schema.localidades.numero)),
+    db.select({ id: schema.localidades.id, nombre: schema.localidades.nombre, ciudad: schema.localidades.ciudad }).from(schema.localidades).where(eq(schema.localidades.activa, true)).orderBy(asc(schema.localidades.numero)),
     db
       .select({ id: schema.proveedores.id, usuarioId: schema.proveedores.usuarioId, nombre: schema.proveedores.nombrePublico, correo: schema.user.email })
       .from(schema.proveedores)

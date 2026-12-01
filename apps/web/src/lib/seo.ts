@@ -62,6 +62,8 @@ type ProveedorSeo = {
   redes?: string[];
   servicios: string[];
   localidades: string[];
+  /** Ciudad donde atiende (nombre visible); por defecto Bogotá. */
+  ciudad?: string;
   /** Empresa: se describe como organización; independiente: como persona. */
   esEmpresa?: boolean;
   /** Última modificación real del perfil. */
@@ -111,7 +113,7 @@ function entidadProveedor(p: ProveedorSeo) {
         }))
       : undefined,
     // Sin dirección: son profesionales que van al cliente, no un establecimiento (no es un LocalBusiness). La zona va como cobertura.
-    ...(p.esEmpresa ? { areaServed: p.localidades.map((nombre) => ({ "@type": "AdministrativeArea", name: `${nombre}, Bogotá` })) } : { workLocation: { "@type": "Place", name: `Bogotá, Colombia${p.localidades.length ? ` (${p.localidades.join(", ")})` : ""}` } }),
+    ...(p.esEmpresa ? { areaServed: p.localidades.map((nombre) => ({ "@type": "AdministrativeArea", name: `${nombre}, ${p.ciudad ?? "Bogotá"}` })) } : { workLocation: { "@type": "Place", name: `${p.ciudad ?? "Bogotá"}, Colombia${p.localidades.length ? ` (${p.localidades.join(", ")})` : ""}` } }),
     aggregateRating:
       p.esEmpresa && p.calificacion && p.calificacion.total > 0
         ? { "@type": "AggregateRating", ratingValue: p.calificacion.promedio.toFixed(1), reviewCount: p.calificacion.total, bestRating: 5, worstRating: 1 }

@@ -82,3 +82,40 @@ export const CENTROS_LOCALIDADES: Record<LocalidadSlug, [number, number]> = {
   suba: [4.74, -74.09], "barrios-unidos": [4.67, -74.08], teusaquillo: [4.64, -74.08], "los-martires": [4.61, -74.09], "antonio-narino": [4.59, -74.1],
   "puente-aranda": [4.62, -74.12], "la-candelaria": [4.597, -74.073], "rafael-uribe-uribe": [4.57, -74.11], "ciudad-bolivar": [4.51, -74.15], sumapaz: [4.0, -74.2],
 };
+
+/** Ciudades donde se inscriben proveedores. Bogotá es la principal (Home, SEO); Cartagena solo inscribe y se busca (1 dic 2026). */
+export const CIUDADES = {
+  bogota: { nombre: "Bogotá", todo: "Todo Bogotá" },
+  cartagena: { nombre: "Cartagena", todo: "Toda Cartagena" },
+} as const;
+
+export type Ciudad = keyof typeof CIUDADES;
+
+/** Zonas de Cartagena por barrios conocidos (no por sus 3 localidades oficiales). Números desde 101 para ordenarlas después de Bogotá. */
+export const ZONAS_CARTAGENA = [
+  { numero: 101, nombre: "Centro Histórico, San Diego y Getsemaní", slug: "cartagena-centro-historico" },
+  { numero: 102, nombre: "Bocagrande, Castillogrande y El Laguito", slug: "cartagena-bocagrande" },
+  { numero: 103, nombre: "Manga", slug: "cartagena-manga" },
+  { numero: 104, nombre: "Pie de la Popa, Torices y Lo Amador", slug: "cartagena-pie-de-la-popa" },
+  { numero: 105, nombre: "Crespo", slug: "cartagena-crespo" },
+  { numero: 106, nombre: "Marbella y Cabrero", slug: "cartagena-marbella" },
+  { numero: 107, nombre: "Zona Norte (La Boquilla, Serena del Mar, Barcelona de Indias)", slug: "cartagena-zona-norte" },
+  { numero: 108, nombre: "El Bosque y Alto Bosque", slug: "cartagena-el-bosque" },
+  { numero: 109, nombre: "Los Alpes, Amberes y España", slug: "cartagena-los-alpes" },
+  { numero: 110, nombre: "Olaya Herrera y La Esperanza", slug: "cartagena-olaya-herrera" },
+  { numero: 111, nombre: "El Recreo, San Fernando y Los Corales", slug: "cartagena-el-recreo" },
+  { numero: 112, nombre: "Blas de Lezo, El Socorro y Ternera", slug: "cartagena-blas-de-lezo" },
+  { numero: 113, nombre: "Mamonal y Pasacaballos", slug: "cartagena-mamonal" },
+  { numero: 114, nombre: "Turbaco", slug: "cartagena-turbaco" },
+] as const;
+
+/** Ciudad de una localidad o zona por su slug (las de Cartagena empiezan por «cartagena-»). */
+export function ciudadDeLocalidad(slug: string): Ciudad {
+  return slug.startsWith("cartagena-") ? "cartagena" : "bogota";
+}
+
+/** Ciudad principal de un proveedor según sus zonas: la que más zonas tiene (Bogotá si no tiene ninguna o empatan). */
+export function ciudadPrincipal(ciudades: readonly Ciudad[]): Ciudad {
+  const cartagena = ciudades.filter((c) => c === "cartagena").length;
+  return cartagena > ciudades.length - cartagena ? "cartagena" : "bogota";
+}

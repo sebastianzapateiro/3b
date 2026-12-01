@@ -2,7 +2,7 @@ import { urlPublica } from "@/lib/almacenamiento";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
-import { MARCA, oficioPrincipal, rutaProveedor, segmentoOficio } from "@las3b/shared";
+import { CIUDADES, MARCA, oficioPrincipal, rutaProveedor, segmentoOficio } from "@las3b/shared";
 import { Faq } from "@/components/Faq";
 import { JsonLd } from "@/components/JsonLd";
 import { FAQ_PORTAFOLIO } from "@/lib/faqs";
@@ -87,6 +87,7 @@ export default async function PortafolioProveedor({ params }: Props) {
           redes: Object.values(p.redes),
           servicios: p.categorias,
           localidades: p.localidades,
+          ciudad: CIUDADES[p.ciudad].nombre,
           calificacion: { promedio: p.promedio, total: p.totalResenas },
           resenas: p.resenas.map((r) => ({ autor: r.nombreCliente, estrellas: r.estrellas, texto: r.comentario, fecha: r.creadoEn })),
           ofertas: p.servicios.map((s) => ({ nombre: s.nombre, precioDesde: s.precioDesde })),
