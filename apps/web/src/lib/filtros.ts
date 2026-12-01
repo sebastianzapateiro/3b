@@ -36,13 +36,16 @@ export type VisitaFiltro = "" | "convenir" | `${number}`;
 export const pesos = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
 export const etiquetaTope = (tope: number) => `Hasta ${pesos.format(tope)}`;
 
-/** El chip «Verificado para trabajar con niños» solo aplica en Clases y refuerzo y en Recreacionistas. */
+/** El chip «Verificado para trabajar con niños» solo aplica en sectores educativos: Clases y refuerzo y Recreacionistas lo tienen siempre; en el nuevo sector de Cursos y capacitaciones aplica solo a los oficios que lo exigen (p. ej. refuerzo escolar). */
 export function aplicaNinos(categoria: string | undefined): boolean {
   if (!categoria) return false;
   if (categoria === "clases-y-refuerzo") return true;
   if (categoria === "recreacionistas") return true;
   const oficio = TODAS_LAS_SUBCATEGORIAS.find(({ sub }) => sub.slug === categoria);
-  return oficio?.padre.slug === "clases-y-refuerzo" && Boolean(categoriaPorSlug("clases-y-refuerzo"));
+  const sector = oficio?.padre.slug;
+  if (sector === "clases-y-refuerzo") return true;
+  if (sector === "cursos-y-capacitaciones") return oficio?.sub.exigeInsigniaMenores ?? false;
+  return false;
 }
 
 /** Reseñas verificadas mínimas para mostrar «Calificación» y «Mejor calificados». */

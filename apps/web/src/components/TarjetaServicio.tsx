@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { EtiquetaOficio } from "@/components/EtiquetaOficio";
-import { NivelPerfilMarca } from "@/components/TarjetaProveedor";
 import type { ResultadoServicio } from "@/lib/busqueda";
 import { avatarClass, getAvatarInfo } from "@/lib/avatar-helper";
 
@@ -48,11 +47,11 @@ export function TarjetaServicio({ s, telefono, origen = "busqueda" }: { s: Resul
         <h3 className="font-display text-lg font-bold leading-tight text-tinta">{s.nombre}</h3>
 
         {s.descripcion && (
-          <p className="line-clamp-2 text-sm leading-snug text-tinta-2">{s.descripcion}</p>
+          <p className="line-clamp-1 text-sm leading-snug text-tinta-2">{s.descripcion}</p>
         )}
       </div>
 
-      {/* Avatar circular "Lo ofrece" a la izquierda, alineado al fondo */}
+      {/* Avatar discreto del proveedor; sin etiquetas internas */}
       <div className="mt-3 flex items-center gap-2">
         {avatar.url ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -60,13 +59,7 @@ export function TarjetaServicio({ s, telefono, origen = "busqueda" }: { s: Resul
         ) : (
           <span className={avatarClass(avatar.type, "md")} aria-hidden="true">{avatar.iniciales}</span>
         )}
-
-        <div className="flex flex-col gap-1">
-          <span className="text-xs text-gris">Lo ofrece</span>
-          <b className="truncate font-display text-base">{p?.nombre || ""}</b>
-          {/* Simulamos NivelPerfilMarca con la info del proveedor */}
-          {p.nivel && <span className="text-[10px]">Nivel: {String(p.nivel)}</span>}
-        </div>
+        <b className="truncate font-display text-base">{p?.nombre || ""}</b>
       </div>
 
       <p className="mt-3 self-start rounded-xl border border-borde-suave bg-gris-claro px-3 py-2 text-[15px] text-tinta">

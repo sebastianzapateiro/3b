@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { EtiquetaOficio } from "@/components/EtiquetaOficio";
-import { NivelPerfilMarca } from "@/components/TarjetaProveedor";
 import type { ResultadoBusqueda } from "@/lib/busqueda";
 import { avatarClass, getAvatarInfo } from "@/lib/avatar-helper";
 
@@ -54,7 +53,6 @@ export function TarjetaResultado({ r, telefono, origen = "busqueda" }: { r: Resu
         </div>
 
         <b className="font-display text-xl font-bold leading-tight">{r.nombre}</b>
-        <NivelPerfilMarca nivel={r.nivel} />
         {r.localidades.length > 0 && <span className="line-clamp-1 text-sm text-gris">{r.localidades.join(", ")}</span>}
       </Link>
 

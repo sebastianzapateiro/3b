@@ -47,6 +47,8 @@ export type Subcategoria = {
   avisoSalud: boolean;
   /** «Pendiente de revisión» en el backoffice (B5), sin bloquear el oficio. */
   pendienteRevision: boolean;
+  /** Opción abierta: el servicio se escribe a mano (p. ej. «Otro curso o capacitación»); sin sugerencias propias. */
+  abierto?: boolean;
 };
 
 export type CategoriaPadre = {
@@ -70,6 +72,8 @@ type Fuente = {
   matricula?: boolean;
   salud?: boolean;
   revision?: boolean;
+  /** Opción abierta: el servicio se escribe a mano (p. ej. «Otro curso o capacitación»); sin sugerencias propias. */
+  abierto?: boolean;
   principal: string;
   relacionadas: string[];
   problemas?: string[];
@@ -143,6 +147,7 @@ function oficio(f: Fuente): Subcategoria {
     claves: [...new Set([f.nombre, base, ...relacionadas])].join(", "),
     avisoSalud: f.salud ?? false,
     pendienteRevision: f.revision ?? false,
+    abierto: f.abierto ?? false,
   };
 }
 
@@ -218,6 +223,24 @@ export const CATEGORIAS: CategoriaPadre[] = [
       { nombre: "Computador y celular para adultos", slug: "clases-de-computador", principal: "clases de computador y celular para adultos en Bogotá", relacionadas: ["aprender a usar el celular", "WhatsApp", "correo", "ofimática"], problemas: ["Usar el celular", "WhatsApp", "Correo electrónico", "Ofimática"], intro: "Clases pacientes para aprender a usar el computador y el celular: WhatsApp, correo, trámites en línea y ofimática." },
       { nombre: "Natación y patinaje", slug: "clases-de-natacion-y-patinaje", menores: true, principal: "clases de natación y patinaje en Bogotá", relacionadas: ["natación", "patinaje", "piscina", "patines", "clases de natación"], problemas: ["Natación para niños", "Natación para adultos", "Patinaje"], intro: "Clases de natación y patinaje para niños y adultos. Quienes trabajan con menores tienen verificación de antecedentes. Pregunta dónde se dan las clases y qué implementos necesitas." },
       { nombre: "Educación inicial", slug: "educacion-inicial", menores: true, revision: true, principal: "educación inicial en Bogotá", relacionadas: ["preescolar", "estimulación", "Montessori", "niños pequeños", "jardín infantil"], problemas: ["Preescolar", "Estimulación", "Montessori"], intro: "Docentes de educación inicial para niños pequeños: preescolar, estimulación y método Montessori. Quienes trabajan con menores tienen verificación de antecedentes." },
+    ],
+  }),
+  padre({
+    nombre: "Cursos y capacitaciones",
+    icono: "libro",
+    corto: "Marketing, oficina, programación, diseño, finanzas",
+    descripcion: "Marketing digital, ofimática, programación, diseño, finanzas, música y manualidades",
+    oficios: [
+      { nombre: "Marketing digital y redes sociales", slug: "marketing-digital", detalle: "Redes, contenido y publicidad", principal: "marketing digital en Bogotá", relacionadas: ["community manager", "gestión de redes", "publicidad en redes", "creación de contenido"], problemas: ["Gestión de contenido", "Publicidad pagada", "Creación de contenido"], intro: "Especialistas en marketing digital y gestión de redes sociales: crean contenido, gestionan anuncios y publican para que un negocio sea visible online y llegue a su cliente ideal." },
+      { nombre: "Excel y herramientas de oficina", slug: "excel-y-herramientas-de-oficina", detalle: "Ofimática y análisis", principal: "excel y ofimática en Bogotá", relacionadas: ["ofimática", "tablas dinámicas", "análisis de datos", "presentaciones"], problemas: ["Tablas dinámicas", "Análisis de datos", "Automatización"], intro: "Cursos de Excel, ofimática y manejo de herramientas de oficina para llevar procesos de datos y reportes al siguiente nivel." },
+      { nombre: "Programación y desarrollo", slug: "programacion-y-desarrollo", detalle: "Web, apps, datos, automatización", principal: "programación y desarrollo en Bogotá", relacionadas: ["programación web", "python", "desarrollo de software", "análisis de datos"], problemas: ["Desarrollo web", "Aplicaciones", "Automatización"], intro: "Clases y acompañamiento de programación: desarrollo web, aplicaciones, análisis de datos y automatización de procesos, desde cero o para equipos." },
+      { nombre: "Diseño gráfico y edición", slug: "diseno-grafico-y-edicion", detalle: "Logotipos, branding, edición", principal: "diseño gráfico y edición en Bogotá", relacionadas: ["logotipo", "branding", "edición de fotos", "edición de video"], problemas: ["Logotipos", "Branding", "Edición de fotos"], intro: "Diseño gráfico y edición creativa: logotipos, identidad de marca, piezas para redes y edición de imágenes o video para un negocio." },
+      { nombre: "Finanzas personales y contabilidad", slug: "finanzas-personales-y-contabilidad", detalle: "Presupuestos, ahorro", principal: "finanzas personales y contabilidad en Bogotá", relacionadas: ["presupuesto", "ahorro", "declaración de renta", "contabilidad personal"], problemas: ["Presupuesto", "Ahorro", "Declaración de renta"], intro: "Cursos de finanzas personales y contabilidad básica para organizar presupuestos, ahorros y decisiones financieras con orden y claridad." },
+      { nombre: "Refuerzo escolar y matemáticas", slug: "refuerzo-escolar-y-matematicas", menores: true, detalle: "Matemáticas, tareas", principal: "refuerzo escolar y matemáticas en Bogotá", relacionadas: ["profesor de matemáticas", "tutorías escolares", "nivelación"], problemas: ["Matemáticas", "Tareas", "Nivelación"], intro: "Refuerzo escolar y matemáticas para estudiantes que necesitan apoyo extra: explicación de conceptos, tareas dirigidas y preparación para avanzar de grado." },
+      { nombre: "Música e instrumentos", slug: "musica-e-instrumentos", detalle: "Guitarra, piano, canto", principal: "música e instrumentos en Bogotá", relacionadas: ["clases de guitarra", "clases de piano", "canto", "violín"], problemas: ["Guitarra", "Piano", "Canto"], intro: "Clases de música e instrumentos: guitarra, piano, canto, batería y otros, individuales o en grupo, desde el primer acorde." },
+      { nombre: "Cocina y repostería", slug: "cocina-y-reposteria", detalle: "Cocina casera, repostería", principal: "cocina y repostería en Bogotá", relacionadas: ["chef a domicilio", "repostería", "almuerzos", "postres"], problemas: ["Almuerzos", "Postres", "Repostería"], intro: "Cocina casera y repostería: clases y preparaciones para aprender a cocinar o preparar platillos especiales." },
+      { nombre: "Manualidades y arte", slug: "manualidades-y-arte", detalle: "Manualidades, pintura, cerámica", principal: "manualidades y arte en Bogotá", relacionadas: ["manualidades", "pintura", "arte para niños", "cerámica"], problemas: ["Manualidades", "Pintura", "Arte"], intro: "Manualidades y arte para aprender a crear: pintura, cerámica, tejidos y manualidades, individuales o en grupo." },
+      { nombre: "Otro curso o capacitación", slug: "otro-curso-o-capacitacion", abierto: true, detalle: "Escribe el curso que buscas u ofreces", principal: "capacitación en Bogotá", relacionadas: ["fotografía", "crochet", "oratoria", "barbería", "cerámica"], problemas: [], intro: "Cuéntanos el curso o capacitación que buscas u ofreces: desde fotografía hasta repostería, lo resolvemos con el profesional que corresponda." },
     ],
   }),
   padre({

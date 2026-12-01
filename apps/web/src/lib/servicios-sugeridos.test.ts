@@ -13,7 +13,7 @@ describe("servicios sugeridos por oficio (menú al crear servicios)", () => {
   });
 
   it("todos los oficios del catálogo traen al menos un servicio sugerido", () => {
-    const sin = TODAS_LAS_SUBCATEGORIAS.filter(({ sub }) => serviciosSugeridos(sub.slug).length === 0).map(({ sub }) => sub.slug);
+    const sin = TODAS_LAS_SUBCATEGORIAS.filter(({ sub }) => !sub.abierto && serviciosSugeridos(sub.slug).length === 0).map(({ sub }) => sub.slug);
     expect(sin, `oficios sin servicios sugeridos: ${sin.join(", ")}`).toEqual([]);
   });
 });
