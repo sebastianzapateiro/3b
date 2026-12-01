@@ -7,7 +7,7 @@ import Link from "next/link";
 export function PromoProveedores() {
   return (
     <aside aria-label="Invita a proveedores a crear su perfil" className="flex h-full flex-col justify-center gap-2.5 rounded-[20px] border-2 border-dashed border-verde bg-[#F5EFE4] p-5">
-      <h2 className="font-display text-lg font-bold leading-tight text-tinta">¿Trabajas en este oficio en Bogotá?</h2>
+      <h2 className="font-display text-lg font-bold leading-tight text-tinta">¿Trabajas en este oficio en Bogotá o Cartagena?</h2>
       <p className="text-sm leading-snug text-tinta-2">Aparece cuando busquen tus servicios y recibe contactos directos por WhatsApp sin comisiones.</p>
       <Link
         href="/ingreso"

@@ -131,9 +131,9 @@ export default async function Home() {
             <div className="flex min-w-0 flex-col gap-1">
               <span className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.12em] text-amarillo">
                 <span className="size-1.5 flex-none rounded-full bg-amarillo" aria-hidden="true" />
-                Para proveedores · Bogotá
+                Para proveedores · Bogotá y Cartagena
               </span>
-              <p className="font-display text-[17px] font-bold leading-tight sm:text-[19px]">¿Ofreces un oficio o servicio en Bogotá?</p>
+              <p className="font-display text-[17px] font-bold leading-tight sm:text-[19px]">¿Ofreces un oficio o servicio en Bogotá o Cartagena?</p>
               <p className="text-[13px] leading-snug text-[#DDEBE7] sm:text-sm">Recibe clientes directo en tu WhatsApp sin comisiones.</p>
             </div>
             <Link
