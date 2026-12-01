@@ -13,7 +13,7 @@ export type Guia = {
   categoria?: string;
   /** Enlaces internos contextuales a landings limpias de servicios (SEO). */
   serviciosRelacionados?: { slug: string; localidad?: string }[];
-  secciones: { titulo: string; parrafos?: string[]; lista?: string[] }[];
+  secciones: { titulo: string; parrafos?: string[]; lista?: string[]; tabla?: { encabezados: string[]; filas: string[][] } }[];
 };
 
 export const GUIAS: Guia[] = [
@@ -722,6 +722,308 @@ secciones: [
         ],
       },
     ],
+  },
+  {
+    slug: "precios-plomeria-domicilio-bogota",
+    titulo: "Precios de plomería a domicilio en Bogotá (2026): tarifas por arreglo y visita técnica",
+    resumen: "Rangos orientativos en COP para arreglos comunes de plomería en Bogotá, cómo funciona la visita técnica y qué acordar por WhatsApp antes de autorizar el trabajo.",
+    fecha: "2026-11-20",
+    minutos: 5,
+    categoria: "hogar",
+    serviciosRelacionados: [{ slug: "plomero" }, { slug: "mantenimiento-de-calentadores" }],
+    secciones: [
+      {
+        titulo: "Cuánto cuesta un plomero a domicilio en Bogotá",
+        parrafos: [
+          "En Bogotá, el precio de un servicio de plomería a domicilio en 2026 depende del tipo de arreglo, los materiales y la complejidad. Los rangos orientativos van desde una visita técnica abonable hasta reparaciones mayores, y se acuerdan directo con el especialista por WhatsApp, sin comisiones ni intermediarios de LasTresB.",
+        ],
+      },
+      {
+        titulo: "Tarifas orientativas por servicio (COP)",
+        parrafos: [
+          "Estos valores son referencia y pueden cambiar según localidad, acceso, urgencia y repuestos. Confirma siempre el alcance y el total antes de iniciar.",
+        ],
+        tabla: {
+          encabezados: ["Servicio", "Rango orientativo (COP)", "Qué suele incluir"],
+          filas: [
+            ["Visita técnica / diagnóstico", "$30.000 – $60.000", "Revisión del daño y estimado; a veces se abona si autorizas el arreglo"],
+            ["Destape de lavaplatos o sifón", "$80.000 – $180.000", "Mano de obra y destape local; sube si hay que intervenir la tubería"],
+            ["Destape de sanitario o bajante", "$120.000 – $280.000", "Depende del punto de obstrucción y el equipo necesario"],
+            ["Reparación de fuga visible", "$90.000 – $220.000", "Revisión y ajuste de unión o tramo accesible; materiales aparte si aplica"],
+            ["Cambio de grifería o llave", "$70.000 – $160.000", "Mano de obra; la grifería suele cotizarse aparte"],
+            ["Cambio de sanitario", "$150.000 – $350.000", "Desmonte e instalación; no incluye el sanitario salvo acuerdo"],
+            ["Instalación de calentador o ducha", "$120.000 – $300.000", "Instalación básica; revisiones eléctricas o de gas se cotizan por separado"],
+          ],
+        },
+      },
+      {
+        titulo: "Cómo evitar sobrecostos",
+        lista: [
+          "Envía fotos o video del daño, tu localidad y el piso donde queda el punto por WhatsApp.",
+          "Pregunta si la visita se abona, si incluye materiales y qué pasa si aparece un daño oculto.",
+          "Pide que te avisen antes de hacer trabajos adicionales y que te confirmen el valor extra por escrito.",
+          "Evita pagar el total por adelantado; para materiales, acuerda un anticipo razonable y el saldo al terminar.",
+        ],
+      },
+      {
+        titulo: "Recuerda",
+        parrafos: [
+          "LasTresB es un directorio de contacto: el servicio, el precio y la garantía se acuerdan directamente con el proveedor. Deja por escrito en WhatsApp el alcance, los materiales y el valor final.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "precios-trasteos-acarreos-bogota",
+    titulo: "Cuánto cuesta un trasteo o acarreo en Bogotá en 2026: precios por tamaño y localidad",
+    resumen: "Rangos orientativos en COP para acarreos pequeños y trasteos completos en Bogotá, con tips para cotizar por WhatsApp y evitar sorpresas el día de la mudanza.",
+    fecha: "2026-11-20",
+    minutos: 5,
+    categoria: "acarreos-y-transporte",
+    serviciosRelacionados: [{ slug: "trasteos" }, { slug: "fletes" }, { slug: "embalaje-y-guardamuebles" }],
+    secciones: [
+      {
+        titulo: "Precios orientativos de trasteos y acarreos en Bogotá",
+        parrafos: [
+          "En Bogotá, el costo de un trasteo o acarreo en 2026 varía por volumen, distancia entre localidades, pisos, ascensor y ayudantes. Un acarreo pequeño en la misma zona suele ser más económico que una mudanza completa, y el valor final se acuerda directo por WhatsApp con el transportador, sin comisiones de LasTresB.",
+        ],
+      },
+      {
+        titulo: "Rangos de referencia por tipo de servicio (COP)",
+        parrafos: [
+          "Los siguientes rangos son orientativos. La cotización real depende del inventario, el tráfico, el acceso y la fecha acordada.",
+        ],
+        tabla: {
+          encabezados: ["Tipo de servicio", "Rango orientativo (COP)", "Cuándo aplica"],
+          filas: [
+            ["Acarreo pequeño en la misma localidad", "$80.000 – $180.000", "Un mueble, electrodoméstico o pocas cajas dentro de Suba, Usaquén u otra localidad"],
+            ["Acarreo entre localidades cercanas", "$120.000 – $250.000", "Carga pequeña o mediana cruzando pocas localidades"],
+            ["Trasteo de apartaestudio / 1 habitación", "$250.000 – $550.000", "Pocas piezas grandes, cajas y un trayecto dentro de Bogotá"],
+            ["Trasteo de apartamento completo", "$500.000 – $1.500.000", "2+ habitaciones, varios muebles y más ayudantes; sube si cruza la ciudad"],
+            ["Ayudante adicional / hora extra", "$25.000 – $60.000", "Cuando hay más carga, escaleras o el servicio se extiende"],
+          ],
+        },
+      },
+      {
+        titulo: "Checklist para cotizar sin sorpresas",
+        lista: [
+          "Comparte origen, destino, piso, ascensor y fotos o inventario de lo que se va a mover.",
+          "Pregunta si el precio incluye vehículo, ayudantes, embalaje, seguros y tiempo de espera.",
+          "Confirma en la administración del conjunto si hay que reservar ascensor, horario o pagar depósito.",
+          "Avisa sobre objetos frágiles, pesados o que deban desarmarse, como neveras, camas o bibliotecas.",
+        ],
+      },
+      {
+        titulo: "Recuerda",
+        parrafos: [
+          "LasTresB conecta clientes y transportadores de carga; no presta el servicio de mudanza ni cobra comisión. Deja por escrito en WhatsApp el inventario, horario, recorrido y valor total.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "mantenimiento-computadores-domicilio-bogota",
+    titulo: "Mantenimiento de computadores a domicilio en Bogotá: precios y qué debe incluir el servicio",
+    resumen: "Qué incluye un mantenimiento de computador a domicilio en Bogotá, rangos orientativos en COP y recomendaciones de seguridad para proteger tu información.",
+    fecha: "2026-11-20",
+    minutos: 5,
+    categoria: "servicios-varios",
+    serviciosRelacionados: [{ slug: "tecnico-de-computadores" }],
+    secciones: [
+      {
+        titulo: "Qué esperar de un mantenimiento a domicilio en Bogotá",
+        parrafos: [
+          "En Bogotá, un mantenimiento de computadores a domicilio en 2026 puede incluir limpieza, revisión de rendimiento, respaldo y configuración básica, según el equipo. Los precios son orientativos y se acuerdan directo con el técnico por WhatsApp, sin comisiones de LasTresB; antes de agendar, confirma alcance, tiempo y cuidados de tus datos.",
+        ],
+      },
+      {
+        titulo: "Tarifas orientativas por servicio (COP)",
+        parrafos: [
+          "Los rangos varían por tipo de equipo, marca, estado y si se requieren repuestos como disco SSD o memoria RAM. Pide siempre un diagnóstico previo.",
+        ],
+        tabla: {
+          encabezados: ["Servicio", "Rango orientativo (COP)", "Qué debe incluir"],
+          filas: [
+            ["Mantenimiento preventivo / limpieza interna", "$80.000 – $160.000", "Limpieza, revisión de temperatura y prueba básica de funcionamiento"],
+            ["Cambio de pasta térmica", "$60.000 – $120.000", "Desarme básico, aplicación de pasta y verificación de temperatura"],
+            ["Formateo con respaldo", "$100.000 – $220.000", "Respaldo acordado, instalación del sistema y drivers básicos"],
+            ["Instalación de disco SSD", "$70.000 – $150.000", "Mano de obra; el SSD se cotiza aparte según capacidad"],
+            ["Configuración de red / Wi-Fi en casa", "$60.000 – $140.000", "Revisión de router, conexión, impresora o dispositivos según alcance"],
+          ],
+        },
+      },
+      {
+        titulo: "Seguridad de tu información personal",
+        lista: [
+          "Haz copia de seguridad de archivos importantes antes de entregar el equipo o autorizar un formateo.",
+          "Cierra sesiones bancarias y sensibles; comparte solo las contraseñas necesarias y cámbialas después si fue preciso.",
+          "Pide que te expliquen qué se va a instalar, qué se va a borrar y dónde quedará el respaldo.",
+          "Deja por WhatsApp el acuerdo: servicio, valor, tiempo estimado y si incluye repuestos o garantía del trabajo.",
+        ],
+      },
+      {
+        titulo: "Recuerda",
+        parrafos: [
+          "LasTresB no presta soporte técnico ni garantiza el resultado del servicio; te conecta con técnicos independientes. Compara perfiles, revisa reseñas y acuerda todo por escrito antes de empezar.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "tarifas-aseo-por-dias-limpieza-bogota",
+    titulo: "Tarifas de aseo por días y limpieza profunda en apartamentos de Bogotá (2026)",
+    resumen: "Rangos orientativos en COP para aseo por jornada, limpieza profunda y post-remodelación en Bogotá, con recomendaciones para contratar con confianza.",
+    fecha: "2026-11-20",
+    minutos: 5,
+    categoria: "hogar",
+    serviciosRelacionados: [{ slug: "aseo" }],
+    secciones: [
+      {
+        titulo: "Cuánto cuesta el aseo por días en Bogotá",
+        parrafos: [
+          "En Bogotá, las tarifas de aseo por días y limpieza profunda en 2026 dependen del tamaño del inmueble, las tareas y la frecuencia. Los valores son orientativos y se acuerdan directo con la persona prestadora por WhatsApp, sin comisiones de LasTresB, definiendo horario, labores y quién aporta los implementos.",
+        ],
+      },
+      {
+        titulo: "Rangos orientativos por tipo de servicio (COP)",
+        parrafos: [
+          "Usa esta tabla como referencia inicial. El valor final cambia por metros, estado del lugar, mascotas, desplazamiento y frecuencia semanal.",
+        ],
+        tabla: {
+          encabezados: ["Tipo de servicio", "Rango orientativo (COP)", "Suele incluir"],
+          filas: [
+            ["Aseo doméstico por jornada (medio día)", "$50.000 – $90.000", "Rutina básica: barrer, trapear, baños y cocina"],
+            ["Aseo doméstico por jornada (día completo)", "$80.000 – $140.000", "Rutina completa y apoyo en organización ligera"],
+            ["Limpieza profunda apartamento", "$150.000 – $350.000", "Grasa, juntas, vidrios, rincones y detalles fuera de la rutina"],
+            ["Aseo post-remodelación / entrega", "$200.000 – $500.000", "Polvo fino, residuos visibles, vidrios y alistamiento del inmueble"],
+          ],
+        },
+      },
+      {
+        titulo: "Qué acordar antes de la jornada",
+        lista: [
+          "Define si el servicio es por horas, por jornada o por trabajo completo y qué zonas cubre.",
+          "Aclara quién pone productos e implementos: escoba, trapero, aspiradora, detergentes o guantes.",
+          "Indica si hay mascotas, niños, objetos delicados o zonas que no se deben tocar.",
+          "Empieza con una jornada de prueba y deja por WhatsApp tareas, horario, valor y forma de pago.",
+        ],
+      },
+      {
+        titulo: "Recuerda",
+        parrafos: [
+          "LasTresB es un directorio de contacto entre clientes y personas que prestan servicios de aseo. La relación laboral, el precio y las condiciones se acuerdan directamente entre las partes.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "saltan-tacos-falla-electrica-apartamento-bogota",
+    titulo: "Se saltan los tacos o se fue la luz en medio apartamento: guía rápida antes de llamar a un electricista en Bogotá",
+    resumen: "Qué revisar con seguridad cuando se saltan los tacos o se va la luz en parte del apartamento en Bogotá, y cuándo contactar a un electricista verificado.",
+    fecha: "2026-11-20",
+    minutos: 5,
+    categoria: "hogar",
+    serviciosRelacionados: [{ slug: "electricista" }],
+    secciones: [
+      {
+        titulo: "Qué hacer primero cuando salta un taco en Bogotá",
+        parrafos: [
+          "Si en tu apartamento en Bogotá se saltan los tacos o se va la luz en una zona, primero identifica si fue por un electrodoméstico, la ducha o una sobrecarga. Haz solo revisiones seguras, sin tocar cableado, y si la falla sigue, contacta un electricista verificado por WhatsApp, sin comisiones de LasTresB.",
+        ],
+      },
+      {
+        titulo: "Diagnóstico seguro paso a paso",
+        lista: [
+          "Desconecta el último electrodoméstico que usaste, especialmente ducha eléctrica, horno, microondas o lavadora.",
+          "Ve al tablero y observa qué breaker bajó; súbelo una sola vez. Si vuelve a bajar, no insistas.",
+          "Revisa si la falla afecta solo un circuito (tomas de una zona) o varios; eso ayuda al técnico a ubicar el problema.",
+          "Si hay olor a quemado, chispas, zumbido o calor en el tablero, corta la energía general si es seguro y busca ayuda profesional.",
+        ],
+      },
+      {
+        titulo: "Posibles causas y cuándo llamar al técnico",
+        parrafos: [
+          "Esta tabla es orientativa para explicar el síntoma al electricista; no reemplaza una revisión profesional.",
+        ],
+        tabla: {
+          encabezados: ["Síntoma", "Posible causa", "Qué hacer"],
+          filas: [
+            ["Salta al prender la ducha", "Sobrecarga del circuito o falla en la ducha/cableado", "No volver a subir el taco repetidamente; pedir revisión eléctrica"],
+            ["Salta al conectar un electrodoméstico", "Consumo alto, corto interno o toma dañada", "Probar otro toma solo si es seguro; si persiste, llamar técnico"],
+            ["Se fue la luz en medio apartamento", "Breaker disparado, conexión floja o falla puntual", "Revisar tablero sin tocar cables; contactar electricista"],
+            ["Olor a quemado o chispas", "Falla seria en tablero, toma o cableado", "Cortar energía si es seguro y solicitar atención prioritaria"],
+          ],
+        },
+      },
+      {
+        titulo: "Qué NO hacer por seguridad",
+        lista: [
+          "No abras el tablero ni toques cables, barras o bornes internos.",
+          "No puentes breakers con alambre, cinta o cualquier objeto.",
+          "No uses equipos mojados ni revises tomas con las manos húmedas.",
+          "No ignores un taco que se dispara varias veces: es una señal de riesgo.",
+        ],
+      },
+      {
+        titulo: "Recuerda",
+        parrafos: [
+          "LasTresB te conecta con electricistas independientes en Bogotá; no presta el servicio ni supervisa la reparación. Describe el síntoma por WhatsApp y acuerda visita, alcance y precio antes de autorizar.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "arreglos-locativos-entrega-apartamento-bogota",
+    titulo: "Arreglos locativos al entregar o recibir apartamento en Bogotá: qué paga el propietario y qué paga el inquilino",
+    resumen: "Guía práctica para entender arreglos locativos en Bogotá al entregar o recibir un apartamento arrendado, con base en la Ley 820 de 2003 y consejos para dejarlo a punto.",
+    fecha: "2026-11-20",
+    minutos: 6,
+    categoria: "hogar",
+    serviciosRelacionados: [{ slug: "pintor" }, { slug: "maestro-de-obra" }, { slug: "plomero" }, { slug: "cerrajero" }, { slug: "aseo" }],
+    secciones: [
+      {
+        titulo: "Quién responde por los arreglos al entregar un apartamento",
+        parrafos: [
+          "En Bogotá, al entregar o recibir un apartamento arrendado, los arreglos locativos suelen depender del desgaste por uso y lo pactado en el contrato, con base en la Ley 820 de 2003. Para cotizar pintura, grifería o aseo de entrega, puedes contactar especialistas por WhatsApp en LasTresB, sin comisiones.",
+        ],
+      },
+      {
+        titulo: "Guía orientativa: propietario vs. inquilino",
+        parrafos: [
+          "Esta tabla es una guía práctica y no reemplaza asesoría legal. El contrato, el acta de entrega y el estado real del inmueble son claves para definir responsabilidades.",
+        ],
+        tabla: {
+          encabezados: ["Caso común", "Quién suele responder", "Qué revisar"],
+          filas: [
+            ["Pintura por desgaste normal", "Depende del contrato y del estado", "Comparar acta de entrega, fotos y tiempo de uso"],
+            ["Resanes o golpes por uso", "Suele ser inquilino si hubo mal uso", "Verificar si es daño puntual o deterioro normal"],
+            ["Humedad por filtración o estructura", "Suele ser propietario", "Determinar origen: tubería común, cubierta o falla estructural"],
+            ["Grifería o cerradura dañada por uso cotidiano", "Puede ser locativo", "Revisar si es mantenimiento menor o daño mayor"],
+            ["Aseo general de entrega", "Suele ser inquilino", "Dejar el inmueble en condiciones similares a la entrega, salvo pacto distinto"],
+          ],
+        },
+      },
+      {
+        titulo: "Pasos prácticos antes de entregar o recibir",
+        lista: [
+          "Compara el estado actual con el acta de entrega y las fotos o videos iniciales.",
+          "Haz un recorrido por pintura, baños, cocina, cerraduras, vidrios y electrodomésticos incluidos.",
+          "Define por escrito qué arreglos se harán, quién los paga y la fecha límite antes de la entrega.",
+          "Para trabajos pendientes, cotiza por WhatsApp con fotos y medidas para evitar discusiones de último momento.",
+        ],
+      },
+      {
+        titulo: "Especialistas que pueden ayudarte a dejarlo a punto",
+        parrafos: [
+          "Según el caso, puedes necesitar pintura y resanes, plomería para griferías, cerrajería para chapas o aseo de entrega. En LasTresB contactas directo al especialista, acuerdas alcance y precio por WhatsApp, y conservas el soporte de lo pactado.",
+        ],
+      },
+      {
+        titulo: "Recuerda",
+        parrafos: [
+          "Esta guía es informativa y no constituye asesoría jurídica. Ante dudas contractuales, revisa tu contrato y la Ley 820 de 2003 o consulta a un profesional del derecho.",
+        ],
+      },
+    ],
   },];
-
 export const guiaPorSlug = (slug: string) => GUIAS.find((g) => g.slug === slug);

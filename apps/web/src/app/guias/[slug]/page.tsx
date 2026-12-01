@@ -70,6 +70,28 @@ export default async function Guia({ params }: Props) {
                   {s.lista.map((i) => <li key={i}>{i}</li>)}
                 </ul>
               )}
+              {s.tabla && (
+                <div className="overflow-x-auto rounded-[18px] border border-borde-suave">
+                  <table className="w-full min-w-[520px] border-collapse text-left text-sm sm:text-[15px]">
+                    <thead className="bg-piedra text-tinta">
+                      <tr>
+                        {s.tabla.encabezados.map((h) => (
+                          <th key={h} scope="col" className="px-4 py-3 font-semibold">{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="text-tinta-2">
+                      {s.tabla.filas.map((fila, i) => (
+                        <tr key={i} className="border-t border-borde-suave">
+                          {fila.map((celda, j) => (
+                            <td key={j} className="px-4 py-3 align-top leading-relaxed">{celda}</td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </section>
           ))}
         </article>
