@@ -12,7 +12,9 @@
       "containerId": "0",
       "name": "www.lastresb.com.co",
       "publicId": "GTM-P3DSRWVH",
-      "usageContext": ["WEB"]
+      "usageContext": [
+        "WEB"
+      ]
     },
     "tag": [
       {
@@ -21,8 +23,16 @@
         "tagId": "1",
         "name": "GA4 - base",
         "type": "googtag",
-        "parameter": [{ "type": "TEMPLATE", "key": "tagId", "value": "G-LJPS2R11K6" }],
-        "firingTriggerId": ["2147479573"],
+        "parameter": [
+          {
+            "type": "TEMPLATE",
+            "key": "tagId",
+            "value": "G-LJPS2R11K6"
+          }
+        ],
+        "firingTriggerId": [
+          "2147479573"
+        ],
         "tagFiringOption": "ONCE_PER_EVENT"
       },
       {
@@ -32,9 +42,21 @@
         "name": "GA4 - clics botones",
         "type": "gaawe",
         "parameter": [
-          { "type": "BOOLEAN", "key": "sendEcommerceData", "value": "false" },
-          { "type": "TEMPLATE", "key": "eventName", "value": "{{boton_texto}}" },
-          { "type": "TEMPLATE", "key": "measurementIdOverride", "value": "G-LJPS2R11K6" },
+          {
+            "type": "BOOLEAN",
+            "key": "sendEcommerceData",
+            "value": "false"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "eventName",
+            "value": "{{boton_texto}}"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "measurementIdOverride",
+            "value": "G-LJPS2R11K6"
+          },
           {
             "type": "LIST",
             "key": "eventSettingsTable",
@@ -42,26 +64,48 @@
               {
                 "type": "MAP",
                 "map": [
-                  { "type": "TEMPLATE", "key": "parameter", "value": "pagina" },
-                  { "type": "TEMPLATE", "key": "parameterValue", "value": "{{pagina}}" }
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "pagina"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{pagina}}"
+                  }
                 ]
               }
             ]
           }
         ],
-        "firingTriggerId": ["3"],
+        "firingTriggerId": [
+          "3"
+        ],
         "tagFiringOption": "ONCE_PER_EVENT"
-      }
-      ,{
+      },
+      {
         "accountId": "0",
         "containerId": "0",
         "tagId": "6",
         "name": "GA4 - contacto_proveedor (EVENTO CLAVE)",
         "type": "gaawe",
         "parameter": [
-          { "type": "BOOLEAN", "key": "sendEcommerceData", "value": "false" },
-          { "type": "TEMPLATE", "key": "eventName", "value": "contacto_proveedor" },
-          { "type": "TEMPLATE", "key": "measurementIdOverride", "value": "G-LJPS2R11K6" },
+          {
+            "type": "BOOLEAN",
+            "key": "sendEcommerceData",
+            "value": "false"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "eventName",
+            "value": "contacto_proveedor"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "measurementIdOverride",
+            "value": "G-LJPS2R11K6"
+          },
           {
             "type": "LIST",
             "key": "eventSettingsTable",
@@ -69,31 +113,63 @@
               {
                 "type": "MAP",
                 "map": [
-                  { "type": "TEMPLATE", "key": "parameter", "value": "pagina" },
-                  { "type": "TEMPLATE", "key": "parameterValue", "value": "{{pagina}}" }
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "pagina"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{pagina}}"
+                  }
                 ]
-              }
-              ,{
+              },
+              {
                 "type": "MAP",
                 "map": [
-                  { "type": "TEMPLATE", "key": "parameter", "value": "origen" },
-                  { "type": "TEMPLATE", "key": "parameterValue", "value": "{{origen}}" }
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "origen"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{origen}}"
+                  }
                 ]
-              }            ]
+              }
+            ]
           }
         ],
-        "firingTriggerId": ["4"],
+        "firingTriggerId": [
+          "4"
+        ],
         "tagFiringOption": "ONCE_PER_EVENT"
-      }      ,{
+      },
+      {
         "accountId": "0",
         "containerId": "0",
         "tagId": "7",
         "name": "GA4 - registro_proveedor (EVENTO CLAVE)",
         "type": "gaawe",
         "parameter": [
-          { "type": "BOOLEAN", "key": "sendEcommerceData", "value": "false" },
-          { "type": "TEMPLATE", "key": "eventName", "value": "registro_proveedor" },
-          { "type": "TEMPLATE", "key": "measurementIdOverride", "value": "G-LJPS2R11K6" },
+          {
+            "type": "BOOLEAN",
+            "key": "sendEcommerceData",
+            "value": "false"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "eventName",
+            "value": "registro_proveedor"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "measurementIdOverride",
+            "value": "G-LJPS2R11K6"
+          },
           {
             "type": "LIST",
             "key": "eventSettingsTable",
@@ -101,31 +177,63 @@
               {
                 "type": "MAP",
                 "map": [
-                  { "type": "TEMPLATE", "key": "parameter", "value": "pagina" },
-                  { "type": "TEMPLATE", "key": "parameterValue", "value": "{{pagina}}" }
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "pagina"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{pagina}}"
+                  }
                 ]
-              }
-              ,{
+              },
+              {
                 "type": "MAP",
                 "map": [
-                  { "type": "TEMPLATE", "key": "parameter", "value": "metodo" },
-                  { "type": "TEMPLATE", "key": "parameterValue", "value": "{{metodo}}" }
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "metodo"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{metodo}}"
+                  }
                 ]
-              }            ]
+              }
+            ]
           }
         ],
-        "firingTriggerId": ["5"],
+        "firingTriggerId": [
+          "5"
+        ],
         "tagFiringOption": "ONCE_PER_EVENT"
-      }      ,{
+      },
+      {
         "accountId": "0",
         "containerId": "0",
         "tagId": "8",
         "name": "GA4 - contacto_intencion (paso previo)",
         "type": "gaawe",
         "parameter": [
-          { "type": "BOOLEAN", "key": "sendEcommerceData", "value": "false" },
-          { "type": "TEMPLATE", "key": "eventName", "value": "contacto_intencion" },
-          { "type": "TEMPLATE", "key": "measurementIdOverride", "value": "G-LJPS2R11K6" },
+          {
+            "type": "BOOLEAN",
+            "key": "sendEcommerceData",
+            "value": "false"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "eventName",
+            "value": "contacto_intencion"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "measurementIdOverride",
+            "value": "G-LJPS2R11K6"
+          },
           {
             "type": "LIST",
             "key": "eventSettingsTable",
@@ -133,20 +241,284 @@
               {
                 "type": "MAP",
                 "map": [
-                  { "type": "TEMPLATE", "key": "parameter", "value": "pagina" },
-                  { "type": "TEMPLATE", "key": "parameterValue", "value": "{{pagina}}" }
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "pagina"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{pagina}}"
+                  }
                 ]
-              }
-              ,{
+              },
+              {
                 "type": "MAP",
                 "map": [
-                  { "type": "TEMPLATE", "key": "parameter", "value": "origen" },
-                  { "type": "TEMPLATE", "key": "parameterValue", "value": "{{origen}}" }
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "origen"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{origen}}"
+                  }
                 ]
-              }            ]
+              }
+            ]
           }
         ],
-        "firingTriggerId": ["6"],
+        "firingTriggerId": [
+          "6"
+        ],
+        "tagFiringOption": "ONCE_PER_EVENT"
+      },
+      {
+        "accountId": "0",
+        "containerId": "0",
+        "tagId": "7",
+        "name": "GA4 - registro_chat_abierto",
+        "type": "gaawe",
+        "parameter": [
+          {
+            "type": "BOOLEAN",
+            "key": "sendEcommerceData",
+            "value": "false"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "eventName",
+            "value": "registro_chat_abierto"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "measurementIdOverride",
+            "value": "G-LJPS2R11K6"
+          },
+          {
+            "type": "LIST",
+            "key": "eventSettingsTable",
+            "list": [
+              {
+                "type": "MAP",
+                "map": [
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "origen"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{origen}}"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "firingTriggerId": [
+          "7"
+        ],
+        "tagFiringOption": "ONCE_PER_EVENT"
+      },
+      {
+        "accountId": "0",
+        "containerId": "0",
+        "tagId": "8",
+        "name": "GA4 - registro_chat_paso",
+        "type": "gaawe",
+        "parameter": [
+          {
+            "type": "BOOLEAN",
+            "key": "sendEcommerceData",
+            "value": "false"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "eventName",
+            "value": "registro_chat_paso"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "measurementIdOverride",
+            "value": "G-LJPS2R11K6"
+          },
+          {
+            "type": "LIST",
+            "key": "eventSettingsTable",
+            "list": [
+              {
+                "type": "MAP",
+                "map": [
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "paso"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{paso}}"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "firingTriggerId": [
+          "8"
+        ],
+        "tagFiringOption": "ONCE_PER_EVENT"
+      },
+      {
+        "accountId": "0",
+        "containerId": "0",
+        "tagId": "9",
+        "name": "GA4 - registro_chat_completado",
+        "type": "gaawe",
+        "parameter": [
+          {
+            "type": "BOOLEAN",
+            "key": "sendEcommerceData",
+            "value": "false"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "eventName",
+            "value": "registro_chat_completado"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "measurementIdOverride",
+            "value": "G-LJPS2R11K6"
+          },
+          {
+            "type": "LIST",
+            "key": "eventSettingsTable",
+            "list": [
+              {
+                "type": "MAP",
+                "map": [
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "metodo"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{metodo}}"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "firingTriggerId": [
+          "9"
+        ],
+        "tagFiringOption": "ONCE_PER_EVENT"
+      },
+      {
+        "accountId": "0",
+        "containerId": "0",
+        "tagId": "10",
+        "name": "GA4 - whatsapp_click_proveedor",
+        "type": "gaawe",
+        "parameter": [
+          {
+            "type": "BOOLEAN",
+            "key": "sendEcommerceData",
+            "value": "false"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "eventName",
+            "value": "whatsapp_click_proveedor"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "measurementIdOverride",
+            "value": "G-LJPS2R11K6"
+          },
+          {
+            "type": "LIST",
+            "key": "eventSettingsTable",
+            "list": [
+              {
+                "type": "MAP",
+                "map": [
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "origen"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{origen}}"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "firingTriggerId": [
+          "10"
+        ],
+        "tagFiringOption": "ONCE_PER_EVENT"
+      },
+      {
+        "accountId": "0",
+        "containerId": "0",
+        "tagId": "11",
+        "name": "GA4 - llamada_click_proveedor",
+        "type": "gaawe",
+        "parameter": [
+          {
+            "type": "BOOLEAN",
+            "key": "sendEcommerceData",
+            "value": "false"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "eventName",
+            "value": "llamada_click_proveedor"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "measurementIdOverride",
+            "value": "G-LJPS2R11K6"
+          },
+          {
+            "type": "LIST",
+            "key": "eventSettingsTable",
+            "list": [
+              {
+                "type": "MAP",
+                "map": [
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "origen"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{origen}}"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "firingTriggerId": [
+          "11"
+        ],
         "tagFiringOption": "ONCE_PER_EVENT"
       }
     ],
@@ -161,8 +533,16 @@
           {
             "type": "EQUALS",
             "parameter": [
-              { "type": "TEMPLATE", "key": "arg0", "value": "{{_event}}" },
-              { "type": "TEMPLATE", "key": "arg1", "value": "clic_boton" }
+              {
+                "type": "TEMPLATE",
+                "key": "arg0",
+                "value": "{{_event}}"
+              },
+              {
+                "type": "TEMPLATE",
+                "key": "arg1",
+                "value": "clic_boton"
+              }
             ]
           }
         ],
@@ -170,13 +550,21 @@
           {
             "type": "MATCH_REGEX",
             "parameter": [
-              { "type": "TEMPLATE", "key": "arg0", "value": "{{boton_texto}}" },
-              { "type": "TEMPLATE", "key": "arg1", "value": "^(menu_proveedores|home_buscar|menu_ingreso_proveedores)$" }
+              {
+                "type": "TEMPLATE",
+                "key": "arg0",
+                "value": "{{boton_texto}}"
+              },
+              {
+                "type": "TEMPLATE",
+                "key": "arg1",
+                "value": "^(menu_proveedores|home_buscar|menu_ingreso_proveedores)$"
+              }
             ]
           }
         ]
-      }
-      ,{
+      },
+      {
         "accountId": "0",
         "containerId": "0",
         "triggerId": "4",
@@ -186,12 +574,21 @@
           {
             "type": "EQUALS",
             "parameter": [
-              { "type": "TEMPLATE", "key": "arg0", "value": "{{_event}}" },
-              { "type": "TEMPLATE", "key": "arg1", "value": "contacto_proveedor" }
+              {
+                "type": "TEMPLATE",
+                "key": "arg0",
+                "value": "{{_event}}"
+              },
+              {
+                "type": "TEMPLATE",
+                "key": "arg1",
+                "value": "contacto_proveedor"
+              }
             ]
           }
         ]
-      }      ,{
+      },
+      {
         "accountId": "0",
         "containerId": "0",
         "triggerId": "5",
@@ -201,12 +598,21 @@
           {
             "type": "EQUALS",
             "parameter": [
-              { "type": "TEMPLATE", "key": "arg0", "value": "{{_event}}" },
-              { "type": "TEMPLATE", "key": "arg1", "value": "registro_proveedor" }
+              {
+                "type": "TEMPLATE",
+                "key": "arg0",
+                "value": "{{_event}}"
+              },
+              {
+                "type": "TEMPLATE",
+                "key": "arg1",
+                "value": "registro_proveedor"
+              }
             ]
           }
         ]
-      }      ,{
+      },
+      {
         "accountId": "0",
         "containerId": "0",
         "triggerId": "6",
@@ -216,8 +622,136 @@
           {
             "type": "EQUALS",
             "parameter": [
-              { "type": "TEMPLATE", "key": "arg0", "value": "{{_event}}" },
-              { "type": "TEMPLATE", "key": "arg1", "value": "contacto_intencion" }
+              {
+                "type": "TEMPLATE",
+                "key": "arg0",
+                "value": "{{_event}}"
+              },
+              {
+                "type": "TEMPLATE",
+                "key": "arg1",
+                "value": "contacto_intencion"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "accountId": "0",
+        "containerId": "0",
+        "triggerId": "7",
+        "name": "Evento - registro_chat_abierto",
+        "type": "CUSTOM_EVENT",
+        "customEventFilter": [
+          {
+            "type": "EQUALS",
+            "parameter": [
+              {
+                "type": "TEMPLATE",
+                "key": "arg0",
+                "value": "{{_event}}"
+              },
+              {
+                "type": "TEMPLATE",
+                "key": "arg1",
+                "value": "registro_chat_abierto"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "accountId": "0",
+        "containerId": "0",
+        "triggerId": "8",
+        "name": "Evento - registro_chat_paso",
+        "type": "CUSTOM_EVENT",
+        "customEventFilter": [
+          {
+            "type": "EQUALS",
+            "parameter": [
+              {
+                "type": "TEMPLATE",
+                "key": "arg0",
+                "value": "{{_event}}"
+              },
+              {
+                "type": "TEMPLATE",
+                "key": "arg1",
+                "value": "registro_chat_paso"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "accountId": "0",
+        "containerId": "0",
+        "triggerId": "9",
+        "name": "Evento - registro_chat_completado",
+        "type": "CUSTOM_EVENT",
+        "customEventFilter": [
+          {
+            "type": "EQUALS",
+            "parameter": [
+              {
+                "type": "TEMPLATE",
+                "key": "arg0",
+                "value": "{{_event}}"
+              },
+              {
+                "type": "TEMPLATE",
+                "key": "arg1",
+                "value": "registro_chat_completado"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "accountId": "0",
+        "containerId": "0",
+        "triggerId": "10",
+        "name": "Evento - whatsapp_click_proveedor",
+        "type": "CUSTOM_EVENT",
+        "customEventFilter": [
+          {
+            "type": "EQUALS",
+            "parameter": [
+              {
+                "type": "TEMPLATE",
+                "key": "arg0",
+                "value": "{{_event}}"
+              },
+              {
+                "type": "TEMPLATE",
+                "key": "arg1",
+                "value": "whatsapp_click_proveedor"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "accountId": "0",
+        "containerId": "0",
+        "triggerId": "11",
+        "name": "Evento - llamada_click_proveedor",
+        "type": "CUSTOM_EVENT",
+        "customEventFilter": [
+          {
+            "type": "EQUALS",
+            "parameter": [
+              {
+                "type": "TEMPLATE",
+                "key": "arg0",
+                "value": "{{_event}}"
+              },
+              {
+                "type": "TEMPLATE",
+                "key": "arg1",
+                "value": "llamada_click_proveedor"
+              }
             ]
           }
         ]
@@ -231,9 +765,21 @@
         "name": "boton_texto",
         "type": "v",
         "parameter": [
-          { "type": "INTEGER", "key": "dataLayerVersion", "value": "2" },
-          { "type": "BOOLEAN", "key": "setDefaultValue", "value": "false" },
-          { "type": "TEMPLATE", "key": "name", "value": "boton_texto" }
+          {
+            "type": "INTEGER",
+            "key": "dataLayerVersion",
+            "value": "2"
+          },
+          {
+            "type": "BOOLEAN",
+            "key": "setDefaultValue",
+            "value": "false"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "name",
+            "value": "boton_texto"
+          }
         ]
       },
       {
@@ -243,37 +789,79 @@
         "name": "pagina",
         "type": "v",
         "parameter": [
-          { "type": "INTEGER", "key": "dataLayerVersion", "value": "2" },
-          { "type": "BOOLEAN", "key": "setDefaultValue", "value": "false" },
-          { "type": "TEMPLATE", "key": "name", "value": "pagina" }
+          {
+            "type": "INTEGER",
+            "key": "dataLayerVersion",
+            "value": "2"
+          },
+          {
+            "type": "BOOLEAN",
+            "key": "setDefaultValue",
+            "value": "false"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "name",
+            "value": "pagina"
+          }
         ]
-      }
-      ,{
+      },
+      {
         "accountId": "0",
         "containerId": "0",
         "variableId": "6",
         "name": "origen",
         "type": "v",
         "parameter": [
-          { "type": "INTEGER", "key": "dataLayerVersion", "value": "2" },
-          { "type": "BOOLEAN", "key": "setDefaultValue", "value": "false" },
-          { "type": "TEMPLATE", "key": "name", "value": "origen" }
+          {
+            "type": "INTEGER",
+            "key": "dataLayerVersion",
+            "value": "2"
+          },
+          {
+            "type": "BOOLEAN",
+            "key": "setDefaultValue",
+            "value": "false"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "name",
+            "value": "origen"
+          }
         ]
-      }      ,{
+      },
+      {
         "accountId": "0",
         "containerId": "0",
         "variableId": "7",
         "name": "metodo",
         "type": "v",
         "parameter": [
-          { "type": "INTEGER", "key": "dataLayerVersion", "value": "2" },
-          { "type": "BOOLEAN", "key": "setDefaultValue", "value": "false" },
-          { "type": "TEMPLATE", "key": "name", "value": "metodo" }
+          {
+            "type": "INTEGER",
+            "key": "dataLayerVersion",
+            "value": "2"
+          },
+          {
+            "type": "BOOLEAN",
+            "key": "setDefaultValue",
+            "value": "false"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "name",
+            "value": "metodo"
+          }
         ]
       }
     ],
     "builtInVariable": [
-      { "accountId": "0", "containerId": "0", "type": "EVENT", "name": "Event" }
+      {
+        "accountId": "0",
+        "containerId": "0",
+        "type": "EVENT",
+        "name": "Event"
+      }
     ]
   }
 }

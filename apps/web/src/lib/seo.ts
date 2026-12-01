@@ -112,8 +112,9 @@ function entidadProveedor(p: ProveedorSeo) {
       : undefined,
     // Sin dirección: son profesionales que van al cliente, no un establecimiento (no es un LocalBusiness). La zona va como cobertura.
     ...(p.esEmpresa ? { areaServed: p.localidades.map((nombre) => ({ "@type": "AdministrativeArea", name: `${nombre}, Bogotá` })) } : { workLocation: { "@type": "Place", name: `Bogotá, Colombia${p.localidades.length ? ` (${p.localidades.join(", ")})` : ""}` } }),
+    // Solo con suficientes reseñas reales para evitar señales débiles o ambiguas.
     aggregateRating:
-      p.esEmpresa && p.calificacion && p.calificacion.total > 0
+      p.esEmpresa && p.calificacion && p.calificacion.total >= 3
         ? { "@type": "AggregateRating", ratingValue: p.calificacion.promedio.toFixed(1), reviewCount: p.calificacion.total, bestRating: 5, worstRating: 1 }
         : undefined,
   };
@@ -221,7 +222,7 @@ export function jsonLdServicio(s: {
     url: absoluta(s.ruta),
     serviceType: s.categoria,
     inLanguage: "es-CO",
-    provider: { "@id": absoluta("/#organizacion") },
+    // LasTresB es el directorio que publica la página, no el proveedor del servicio.
     areaServed: area,
     hasOfferCatalog: s.problemas?.length
       ? {

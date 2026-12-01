@@ -11,7 +11,7 @@ export const TEXTO_ATENCION = `Te atendemos ${HORARIO_AYUDA}. Una persona del eq
 
 export const MENSAJE_WHATSAPP_AYUDA = "Hola, quiero inscribirme como proveedor en LasTresB y necesito ayuda. Mi oficio es: ";
 
-export const ORIGENES_AYUDA = ["boton_flotante", "ingreso", "menu"] as const;
+export const ORIGENES_AYUDA = ["boton_flotante", "ingreso", "ingreso_banner", "ingreso_flotante", "menu"] as const;
 export type OrigenAyuda = (typeof ORIGENES_AYUDA)[number];
 
 /** Evento del navegador que abre el panel de ayuda (lo escuchan el botón flotante, y lo disparan /ingreso y el menú). */
@@ -27,10 +27,10 @@ export function enlaceAyuda(mensaje: string = MENSAJE_WHATSAPP_AYUDA): string | 
 }
 
 /**
- * Evento de analítica: a Tag Manager (dataLayer) y a GA4 directo si no hay Tag Manager, como ClicsAnalitica.
- * Sin consentimiento no se carga ninguno de los dos, así que no sale nada del navegador.
+ * Evento de analítica de ayuda. Reutiliza el helper central para heredar la exclusión de /admin y el patrón GTM/GA4.
  */
 export function eventoAyuda(nombre: "ayuda_abrir_panel" | "ayuda_clic_whatsapp" | "ayuda_enviar_llamada" | "ayuda_inscribirme_solo", origen: OrigenAyuda) {
+  if (typeof window !== "undefined" && window.location.pathname.startsWith("/admin")) return;
   const w = window as unknown as { dataLayer?: unknown[]; gtag?: (...a: unknown[]) => void; conTagManager?: boolean };
   (w.dataLayer ??= []).push({ event: nombre, origen }); // Tag Manager
   if (!w.conTagManager) w.gtag?.("event", nombre, { origen }); // GA4 directo (con Tag Manager llegaría dos veces)

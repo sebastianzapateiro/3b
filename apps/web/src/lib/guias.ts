@@ -11,6 +11,8 @@ export type Guia = {
   minutos: number;
   /** Categoría padre relacionada (slug), para enlazar a /categorias/[slug]. */
   categoria?: string;
+  /** Enlaces internos contextuales a landings limpias de servicios (SEO). */
+  serviciosRelacionados?: { slug: string; localidad?: string }[];
   secciones: { titulo: string; parrafos?: string[]; lista?: string[] }[];
 };
 
@@ -95,7 +97,8 @@ export const GUIAS: Guia[] = [
     fecha: "2026-10-28",
     minutos: 4,
     categoria: "hogar",
-    secciones: [
+        serviciosRelacionados: [{slug:"plomero"},{slug:"electricista"},{slug:"pintor"}],
+secciones: [
       {
         titulo: "Cada mes",
         lista: [
@@ -135,7 +138,8 @@ export const GUIAS: Guia[] = [
     fecha: "2026-10-28",
     minutos: 3,
     categoria: "clases-y-refuerzo",
-    secciones: [
+        serviciosRelacionados: [{slug:"refuerzo-escolar-y-matematicas"},{slug:"clases-de-musica"},{slug:"clases-de-natacion-y-patinaje"}],
+secciones: [
       {
         titulo: "Verificación de antecedentes",
         parrafos: [
@@ -166,7 +170,8 @@ export const GUIAS: Guia[] = [
     fecha: "2026-10-28",
     minutos: 4,
     categoria: "acarreos-y-transporte",
-    secciones: [
+        serviciosRelacionados: [{slug:"trasteos"}],
+secciones: [
       {
         titulo: "Antes de cotizar",
         lista: [
@@ -201,7 +206,8 @@ export const GUIAS: Guia[] = [
     fecha: "2026-11-04",
     minutos: 4,
     categoria: "mecanica-y-talleres",
-    secciones: [
+        serviciosRelacionados: [{slug:"mecanico-automotriz"},{slug:"electricista-automotriz"}],
+secciones: [
       {
         titulo: "Antes de dejar el vehículo",
         lista: [
@@ -270,7 +276,8 @@ export const GUIAS: Guia[] = [
     fecha: "2026-11-04",
     minutos: 4,
     categoria: "hogar",
-    secciones: [
+        serviciosRelacionados: [{slug:"plomero"},{slug:"pintor"},{slug:"maestro-de-obra"}],
+secciones: [
       {
         titulo: "1. Busca la causa, no solo la mancha",
         parrafos: [
@@ -380,7 +387,8 @@ export const GUIAS: Guia[] = [
     fecha: "2026-11-04",
     minutos: 3,
     categoria: "hogar",
-    secciones: [
+        serviciosRelacionados: [{slug:"jardinero"}],
+secciones: [
       {
         titulo: "1. Regar por rutina",
         parrafos: [
@@ -414,7 +422,8 @@ export const GUIAS: Guia[] = [
     fecha: "2026-11-04",
     minutos: 3,
     categoria: "hogar",
-    secciones: [
+        serviciosRelacionados: [{slug:"plomero"}],
+secciones: [
       {
         titulo: "1. Retira residuos y usa el destapador",
         parrafos: [
@@ -454,7 +463,8 @@ export const GUIAS: Guia[] = [
     fecha: "2026-11-04",
     minutos: 3,
     categoria: "hogar",
-    secciones: [
+        serviciosRelacionados: [{slug:"aseo"}],
+secciones: [
       {
         titulo: "1. Vinagre blanco en loza y grifería",
         parrafos: [
@@ -488,7 +498,8 @@ export const GUIAS: Guia[] = [
     fecha: "2026-11-04",
     minutos: 3,
     categoria: "hogar",
-    secciones: [
+        serviciosRelacionados: [{slug:"aseo"}],
+secciones: [
       {
         titulo: "1. Lo que nunca debes mezclar",
         parrafos: [
@@ -522,7 +533,8 @@ export const GUIAS: Guia[] = [
     fecha: "2026-11-04",
     minutos: 4,
     categoria: "hogar",
-    secciones: [
+        serviciosRelacionados: [{slug:"fumigador"}],
+secciones: [
       {
         titulo: "1. Quita lo que las atrae",
         parrafos: [
@@ -556,7 +568,8 @@ export const GUIAS: Guia[] = [
     fecha: "2026-11-04",
     minutos: 4,
     categoria: "hogar",
-    secciones: [
+        serviciosRelacionados: [{slug:"aseo"}],
+secciones: [
       {
         titulo: "1. Microondas con vapor",
         parrafos: [
@@ -624,7 +637,8 @@ export const GUIAS: Guia[] = [
     fecha: "2026-11-06",
     minutos: 4,
     categoria: "hogar",
-    secciones: [
+        serviciosRelacionados: [{slug:"mallas-de-seguridad"}],
+secciones: [
       {
         titulo: "Antes de pedir la cotización",
         lista: [
@@ -666,7 +680,8 @@ export const GUIAS: Guia[] = [
     fecha: "2026-11-06",
     minutos: 4,
     categoria: "hogar",
-    secciones: [
+        serviciosRelacionados: [{slug:"cortinas-y-persianas"}],
+secciones: [
       {
         titulo: "Qué medir",
         lista: [

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { categoriaPorSlug } from "@las3b/shared";
+import { categoriaPorSlug, subcategoriaPorSlug } from "@las3b/shared";
 import { JsonLd } from "@/components/JsonLd";
 import { GUIAS, guiaPorSlug } from "@/lib/guias";
 import { jsonLdArticulo, jsonLdMigas, meta } from "@/lib/seo";
@@ -30,6 +30,14 @@ export default async function Guia({ params }: Props) {
   const ruta = `/guias/${guia.slug}`;
   const categoria = guia.categoria ? categoriaPorSlug(guia.categoria) : undefined;
   const otras = GUIAS.filter((g) => g.slug !== guia.slug).slice(0, 3);
+  const servicios = (guia.serviciosRelacionados ?? [])
+    .map((s) => {
+      const info = subcategoriaPorSlug(s.slug);
+      if (!info) return null;
+      const rutaServicio = s.localidad ? `/servicios/${s.slug}/${s.localidad}` : `/servicios/${s.slug}`;
+      return { nombre: info.sub.nombre, ruta: rutaServicio };
+    })
+    .filter((s): s is { nombre: string; ruta: string } => s !== null);
 
   return (
     <>
@@ -65,6 +73,22 @@ export default async function Guia({ params }: Props) {
             </section>
           ))}
         </article>
+
+        {servicios.length > 0 && (
+          <section aria-labelledby="servicios-relacionados" className="flex flex-col gap-3">
+            <h2 id="servicios-relacionados" className="font-display text-xl font-bold">Servicios relacionados en Bogotá</h2>
+            <p className="text-[15px] leading-relaxed text-tinta-2">
+              Si necesitas ayuda con este tema, puedes ver perfiles verificados y contactar directo por WhatsApp.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {servicios.map((s) => (
+                <Link key={s.ruta} href={s.ruta} className="flex min-h-11 items-center rounded-full border border-linea px-4 text-sm font-semibold text-tinta hover:border-verde hover:text-verde">
+                  {s.nombre} en Bogotá
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
 
         <aside className="flex flex-col gap-3 rounded-[22px] bg-verde-claro p-5 text-verde-oscuro">
           <b className="font-display text-lg">¿Listo para contratar?</b>

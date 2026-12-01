@@ -55,7 +55,7 @@ export function TarjetaServicio({ s, telefono, origen = "busqueda" }: { s: Resul
       <div className="mt-3 flex items-center gap-2">
         {avatar.url ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={avatar.url} alt={`Foto de ${p.nombre}`} className={avatarClass(avatar.type, "md")} />
+          <img src={avatar.url} alt={`${p.nombre}${s.oficio ? `, ${s.oficio.toLowerCase()} en Bogotá` : ""}`} className={avatarClass(avatar.type, "md")} />
         ) : (
           <span className={avatarClass(avatar.type, "md")} aria-hidden="true">{avatar.iniciales}</span>
         )}
