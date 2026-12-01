@@ -4,7 +4,7 @@
  * llevan noindex y robots.txt cerrado.
  */
 import type { Metadata } from "next";
-import { MARCA } from "@las3b/shared";
+import { LOCALIDADES_BOGOTA, MARCA } from "@las3b/shared";
 
 export const SITIO_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? `https://${MARCA.dominio}`).replace(/\/$/, "");
 
@@ -32,7 +32,31 @@ export function jsonLdSitio() {
         sameAs: [`https://www.instagram.com/${MARCA.instagram}`],
         contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: MARCA.correo, url: absoluta("/reclamos"), areaServed: "CO", availableLanguage: "es" },
         description: DESCRIPCION,
-        areaServed: { "@type": "City", name: "Bogotá", containedInPlace: { "@type": "Country", name: "Colombia" } },
+        knowsAbout: [
+          "Plomería a domicilio",
+          "Electricidad residencial",
+          "Trasteos y acarreos",
+          "Mantenimiento de computadores",
+          "Aseo doméstico y limpieza profunda",
+          "Pintura y remodelaciones",
+          "Cerrajería",
+          "Instalación y mantenimiento de gasodomésticos",
+          "Clases particulares y refuerzo escolar",
+          "Reparación de electrodomésticos",
+          "Carpintería",
+          "Servicios para el hogar en Bogotá",
+        ],
+        areaServed: {
+          "@type": "City",
+          name: "Bogotá, D.C.",
+          "@id": `${absoluta("/")}#bogota`,
+          containedInPlace: { "@type": "Country", name: "Colombia" },
+          containsPlace: LOCALIDADES_BOGOTA.map((l) => ({
+            "@type": "AdministrativeArea",
+            name: l.nombre,
+            containedInPlace: { "@type": "City", name: "Bogotá, D.C." },
+          })),
+        },
       },
       {
         "@type": "WebSite",
@@ -114,8 +138,9 @@ function entidadProveedor(p: ProveedorSeo) {
       : undefined,
     // Sin dirección: son profesionales que van al cliente, no un establecimiento (no es un LocalBusiness). La zona va como cobertura.
     ...(p.esEmpresa ? { areaServed: p.localidades.map((nombre) => ({ "@type": "AdministrativeArea", name: `${nombre}, ${p.ciudad ?? "Bogotá"}` })) } : { workLocation: { "@type": "Place", name: `${p.ciudad ?? "Bogotá"}, Colombia${p.localidades.length ? ` (${p.localidades.join(", ")})` : ""}` } }),
+    // Solo con suficientes reseñas reales para evitar señales débiles o ambiguas.
     aggregateRating:
-      p.esEmpresa && p.calificacion && p.calificacion.total > 0
+      p.esEmpresa && p.calificacion && p.calificacion.total >= 3
         ? { "@type": "AggregateRating", ratingValue: p.calificacion.promedio.toFixed(1), reviewCount: p.calificacion.total, bestRating: 5, worstRating: 1 }
         : undefined,
   };
@@ -223,7 +248,7 @@ export function jsonLdServicio(s: {
     url: absoluta(s.ruta),
     serviceType: s.categoria,
     inLanguage: "es-CO",
-    provider: { "@id": absoluta("/#organizacion") },
+    // LasTresB es el directorio que publica la página, no el proveedor del servicio.
     areaServed: area,
     hasOfferCatalog: s.problemas?.length
       ? {

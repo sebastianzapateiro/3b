@@ -153,6 +153,36 @@ export function faqGuia(slug: string): Pregunta[] {
       { pregunta: "¿Cada cuánto debo lavar las sábanas?", respuesta: "Cada una o dos semanas es una pauta común. Aumenta la frecuencia si hay alergias." },
       { pregunta: "¿Cómo blanqueo la ropa blanca sin cloro?", respuesta: "Con lavados frecuentes, separando colores y usando blanqueadores suaves tras probar en una zona escondida." },
     ],
+    "precios-plomeria-domicilio-bogota": [
+      { pregunta: "¿La visita técnica de plomería se paga aparte en Bogotá?", respuesta: "Depende del proveedor. Muchos cobran una visita de diagnóstico y la descuentan si autorizas el arreglo; otros la incluyen. Confírmalo por WhatsApp antes de agendar." },
+      { pregunta: "¿Qué hace que un arreglo de plomería salga más caro?", respuesta: "El acceso al punto dañado, si hay que romper y reponer acabados, la urgencia, el material y si el daño estaba oculto. Pide que te expliquen el alcance antes de empezar." },
+      { pregunta: "¿Puedo pedir cotización de plomería por WhatsApp?", respuesta: "Sí. Envía fotos o video del daño, tu localidad en Bogotá y si ya tienes los repuestos. Así el plomero puede darte un rango orientativo más realista." },
+    ],
+    "precios-trasteos-acarreos-bogota": [
+      { pregunta: "¿Qué información necesita un transportador para cotizar un trasteo en Bogotá?", respuesta: "Direcciones de origen y destino, pisos, ascensor, inventario aproximado, objetos frágiles o pesados y la fecha. Con eso evita sobrecostos el día del servicio." },
+      { pregunta: "¿Un trasteo dentro de la misma localidad vale lo mismo que cruzar Bogotá?", respuesta: "No siempre. La distancia, el tiempo en tráfico, los peajes internos de acceso y la carga influyen. Un acarreo pequeño en la misma localidad suele ser más económico que una mudanza completa entre localidades." },
+      { pregunta: "¿El edificio puede cobrar o restringir el trasteo?", respuesta: "Algunos conjuntos piden reserva de ascensor, franja horaria o depósito. Pregunta en administración antes de agendar para evitar retrasos o costos extra." },
+    ],
+    "mantenimiento-computadores-domicilio-bogota": [
+      { pregunta: "¿Cada cuánto conviene hacer mantenimiento a un computador?", respuesta: "Depende del uso y del ambiente. En equipos que se calientan, acumulan polvo o van lentos, una revisión preventiva ayuda; el técnico puede decirte la frecuencia según el estado del equipo." },
+      { pregunta: "¿El formateo borra mis archivos?", respuesta: "Puede borrarlos si no se hace respaldo antes. Antes de formatear, pide que te expliquen qué se va a respaldar, dónde quedará y qué se reinstalará." },
+      { pregunta: "¿Es seguro dejar el computador a un técnico a domicilio?", respuesta: "Toma precauciones: respalda lo importante, cierra sesiones sensibles, pide que te expliquen el procedimiento y conserva el acuerdo por WhatsApp. Evita compartir contraseñas innecesarias." },
+    ],
+    "tarifas-aseo-por-dias-limpieza-bogota": [
+      { pregunta: "¿Qué diferencia hay entre aseo por días y limpieza profunda?", respuesta: "El aseo por días cubre rutinas como barrer, trapear, baños y cocina. La limpieza profunda incluye detalles más pesados como grasa acumulada, juntas, vidrios o zonas que no se hacen en cada jornada." },
+      { pregunta: "¿Quién pone los productos de aseo?", respuesta: "Depende de lo acordado. Algunos proveedores llevan insumos y otros usan los del hogar. Pídelo por escrito en WhatsApp para evitar malentendidos." },
+      { pregunta: "¿Cómo contratar aseo por días con más confianza?", respuesta: "Define tareas, horario, valor, forma de pago y si hay mascotas o zonas delicadas. Empieza con una jornada de prueba y deja todo acordado por WhatsApp." },
+    ],
+    "saltan-tacos-falla-electrica-apartamento-bogota": [
+      { pregunta: "¿Por qué salta el taco solo cuando prendo la ducha?", respuesta: "Puede haber sobrecarga, una falla en la ducha eléctrica o un problema en el circuito. No insistas en subir el breaker repetidamente; si vuelve a saltar, llama a un electricista verificado." },
+      { pregunta: "¿Puedo cambiar yo mismo un breaker dañado?", respuesta: "No es recomendable si no tienes formación eléctrica. El tablero maneja riesgo eléctrico; lo seguro es pedir revisión a un técnico electricista." },
+      { pregunta: "¿Cuándo es una urgencia eléctrica?", respuesta: "Si hay olor a quemado, chispas, calor en el tablero, humo o corte total que no identificas, corta la energía si es seguro hacerlo y busca un electricista con urgencia." },
+    ],
+    "arreglos-locativos-entrega-apartamento-bogota": [
+      { pregunta: "¿Quién paga la pintura al entregar un apartamento arrendado en Colombia?", respuesta: "Depende del estado del inmueble, lo pactado en el contrato y el desgaste por uso normal. La Ley 820 de 2003 distingue reparaciones locativas del deterioro por uso; revisa el acta de entrega y el contrato." },
+      { pregunta: "¿Qué son arreglos locativos en un arriendo?", respuesta: "Son reparaciones menores por el uso cotidiano, como chapas, griferías, vidrios o detalles pequeños. Daños estructurales o por fuerza mayor suelen tener otro tratamiento." },
+      { pregunta: "¿Conviene hacer un acta de entrega con fotos?", respuesta: "Sí. Fotos, video y un acta firmada ayudan a comparar el estado al recibir y al entregar el apartamento y reducen discusiones sobre arreglos." },
+    ],
   };
   return [...(porGuia[slug] ?? []), GENERALES.contacto];
 }

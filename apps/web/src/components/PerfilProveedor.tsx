@@ -155,7 +155,7 @@ export function PerfilProveedor({ proveedor: p }: { proveedor: PortafolioComplet
           <section className="-mx-5 flex flex-col gap-3.5 bg-[linear-gradient(#0F6B5C_0_48px,transparent_48px)] px-5 lg:mx-0 lg:flex-row lg:flex-wrap lg:items-center lg:gap-[22px] lg:rounded-[26px] lg:border lg:border-borde-suave lg:bg-white lg:bg-none lg:p-7">
             {avatar.url ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={avatar.url} alt={avatar.type === "generica" ? "" : `Foto de ${p.nombre}`} className={avatarClass(avatar.type, "lg")} />
+              <img src={avatar.url} alt={avatar.type === "generica" ? "" : `${p.nombre}${p.categorias[0] ? `, ${p.categorias[0].toLowerCase()} en Bogotá` : ""}`} className={avatarClass(avatar.type, "lg")} />
             ) : (
               <span className={avatarClass(avatar.type, "lg")} aria-hidden="true">{avatar.iniciales}</span>
             )}

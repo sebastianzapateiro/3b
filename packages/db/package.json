@@ -15,6 +15,7 @@
     "db:seed": "tsx src/seed.ts",
     "admin:crear": "tsx src/admin-crear.ts",
     "db:cifrar-documentos": "tsx src/cifrar-documentos.ts",
+    "db:generar-descripciones": "tsx src/generar-descripciones-servicios.ts",
     "usuarios": "tsx src/usuarios.ts"
   },
   "dependencies": {

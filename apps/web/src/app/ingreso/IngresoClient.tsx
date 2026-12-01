@@ -60,7 +60,7 @@ export function IngresoClient({ destino, google, apple, aviso, oficios, tipo }: 
   const appleHabilitado = apple && process.env.APPLE_CLIENT_ID && process.env.APPLE_CLIENT_SECRET;
 
   function abrirAsistente() {
-    window.dispatchEvent(new CustomEvent(EVENTO_ABRIR_AYUDA, { detail: { origen: "ingreso" } }));
+    window.dispatchEvent(new CustomEvent(EVENTO_ABRIR_AYUDA, { detail: { origen: "ingreso_banner" } }));
   }
 
   return (

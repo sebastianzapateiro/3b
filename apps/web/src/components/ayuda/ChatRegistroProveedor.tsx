@@ -89,23 +89,26 @@ export function ChatRegistroProveedor({ alCerrar }: { alCerrar: () => void }) {
   const [buscaOficio, setBuscaOficio] = useState("");
   const [catAbierta, setCatAbierta] = useState<string | null>(null);
   const finRef = useRef<HTMLDivElement>(null);
+  const completadoRef = useRef(false);
   const [listo, setListo] = useState(false);
 
-  useEffect(() => { const c = cargar(); setD(c); if (c.completado) setListo(true); }, []);
+  useEffect(() => { const c = cargar(); setD(c); if (c.completado) { setListo(true); completadoRef.current = true; } }, []);
   useEffect(() => { guardar(d); }, [d]);
   useEffect(() => { finRef.current?.scrollIntoView({ block: "end", behavior: "smooth" }); }, [d.paso, error, listo, enviando]);
 
   function patch(p: Partial<Datos>) { setD((x) => ({ ...x, ...p })); setError(""); }
-  function volver(paso: number) { setError(""); setD((x) => ({ ...x, paso, completado: false })); setListo(false); }
+  function volver(paso: number) { setError(""); setD((x) => ({ ...x, paso, completado: false })); setListo(false); completadoRef.current = false; }
 
   function enviarNombre(fd: FormData) {
     const nombre = String(fd.get("nombre") ?? "").trim();
     if (nombre.length < 2) return setError("Escribe tu nombre (mínimo 2 caracteres).");
+    enviarEvento("registro_chat_paso", { paso: 1 });
     patch({ nombre, paso: Math.max(d.paso, 2) });
   }
   function enviarWhatsapp(fd: FormData) {
     const wa = normalizarWhatsapp(String(fd.get("whatsapp") ?? ""));
     if (!wa || !/^\+573\d{9}$/.test(wa)) return setError("Escribe un celular válido de Colombia: 10 dígitos, empieza por 3.");
+    enviarEvento("registro_chat_paso", { paso: 2 });
     patch({ whatsapp: wa, paso: Math.max(d.paso, 3) });
   }
   async function enviarCorreo(fd: FormData) {
@@ -117,6 +120,7 @@ export function ChatRegistroProveedor({ alCerrar }: { alCerrar: () => void }) {
       const r = await fetch("/api/v1/registro-asistente/correo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ correo }) });
       const j = (await r.json().catch(() => ({}))) as { disponible?: boolean; error?: string };
       if (j.disponible === true) {
+        enviarEvento("registro_chat_paso", { paso: 3 });
         patch({ correo, paso: Math.max(d.paso, 4) });
         return;
       }
@@ -134,19 +138,23 @@ export function ChatRegistroProveedor({ alCerrar }: { alCerrar: () => void }) {
     if (reales.length === 0) return setError("Elige al menos un oficio del catálogo.");
     if (d.oficios.length > 3) return setError("Puedes elegir hasta 3 oficios.");
     if (d.oficios.includes("otro") && !d.otroOficio.trim()) return setError("Cuéntanos cuál es el otro oficio.");
+    enviarEvento("registro_chat_paso", { paso: 4 });
     patch({ paso: Math.max(d.paso, 5) });
   }
   function enviarLocalidades() {
     if (!d.todaBogota && d.localidades.length === 0) return setError("Elige al menos una localidad o zona.");
+    enviarEvento("registro_chat_paso", { paso: 5 });
     patch({ paso: Math.max(d.paso, 6) });
   }
   function enviarFotos() {
     if (fotos.length > MAX_FOTOS) return setError(`Puedes subir máximo ${MAX_FOTOS} fotos.`);
     if (fotos.length > 0 && !d.declaraAutoriaFotos) return setError("Confirma que las fotos son de tu trabajo y puedes publicarlas.");
+    enviarEvento("registro_chat_paso", { paso: 6 });
     patch({ paso: Math.max(d.paso, 7) });
   }
 
   async function enviarRegistro() {
+    if (completadoRef.current) return;
     if (!d.mayorDeEdad) return setError("Debes declarar que eres mayor de edad.");
     if (!d.aceptaTerminos) return setError("Debes aceptar los términos y la política de datos.");
     if (fotos.length > 0 && !d.declaraAutoriaFotos) return setError("Confirma que las fotos son de tu trabajo y puedes publicarlas.");
@@ -169,7 +177,9 @@ export function ChatRegistroProveedor({ alCerrar }: { alCerrar: () => void }) {
       const r = await fetch("/api/v1/registro-asistente", { method: "POST", body: fd });
       const j = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (!r.ok || !j.ok) return setError(j.error ?? "No pudimos crear tu perfil. Intenta de nuevo.");
-      enviarEvento("registro_asistente_completado", { metodo: "asistente_chat" });
+      completadoRef.current = true;
+      enviarEvento("registro_chat_paso", { paso: 7 });
+      enviarEvento("registro_chat_completado", { metodo: "asistente_chat" });
       setListo(true);
       patch({ completado: true, paso: 8 });
       limpiar();

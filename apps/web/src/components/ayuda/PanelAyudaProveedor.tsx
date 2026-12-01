@@ -10,6 +10,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { TODAS_LAS_SUBCATEGORIAS } from "@las3b/shared";
 import { CampoWhatsapp } from "@/components/CampoWhatsapp";
 import { enlaceAyuda, eventoAyuda, TEXTO_ATENCION, type OrigenAyuda } from "@/lib/ayuda-inscripcion";
+import { enviarEvento } from "@/lib/analitica-eventos";
 import { ChatRegistroProveedor } from "@/components/ayuda/ChatRegistroProveedor";
 
 type Vista = "inicio" | "soporte" | "llamar" | "listo" | "chat";
@@ -94,7 +95,16 @@ export default function PanelAyudaProveedor({ abierto, origen, alCerrar }: { abi
               Hola, soy del equipo de LasTresB. ¿Quieres registrarte como proveedor o necesitas ayuda?
             </p>
           </div>
-          <button type="button" onClick={() => setVista("chat")} className={`${accion} bg-tinta text-white hover:bg-verde-oscuro`}>
+          <button type="button" onClick={() => {
+            const ruta = window.location.pathname;
+            const origenChat =
+              origen === "ingreso_banner" ? "ingreso_banner"
+              : origen === "ingreso_flotante" || origen === "ingreso" ? "ingreso_flotante"
+              : ruta.startsWith("/como-funciona") ? "como_funciona"
+              : "home";
+            enviarEvento("registro_chat_abierto", { origen: origenChat });
+            setVista("chat");
+          }} className={`${accion} bg-tinta text-white hover:bg-verde-oscuro`}>
             Registrarme como proveedor paso a paso
           </button>
           <button type="button" onClick={() => setVista("soporte")} className={`${accion} border-[1.5px] border-borde-campo text-tinta hover:border-tinta`}>

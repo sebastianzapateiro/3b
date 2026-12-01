@@ -46,7 +46,7 @@ export function TarjetaResultado({ r, telefono, origen = "busqueda" }: { r: Resu
         <div className="mb-3 flex items-center justify-center">
           {avatar.url ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={avatar.url} alt={`Foto de ${r.nombre}`} className={avatarClass(avatar.type)} />
+            <img src={avatar.url} alt={`${r.nombre}${r.servicios[0] ? `, ${r.servicios[0].toLowerCase()} en Bogotá` : ""}`} className={avatarClass(avatar.type)} />
           ) : (
             <span className={avatarClass(avatar.type)} aria-hidden="true">{avatar.iniciales}</span>
           )}
