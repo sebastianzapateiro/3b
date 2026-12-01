@@ -82,7 +82,7 @@ export function SelectorServicio({
           {opciones.map((s) => <option key={s} value={s}>{s}</option>)}
           <option value={OTRO}>Otro servicio (escribirlo)</option>
         </select>
-        {sel === OTRO && <input value={texto} onChange={(e) => setTexto(e.target.value)} required maxLength={80} placeholder="Escribe el nombre del servicio" aria-label="Nombre del servicio" className={claseCampo} />}
+        {sel === OTRO && <input value={texto} onChange={(e) => setTexto(e.target.value)} required maxLength={80} placeholder="Ej: Fotografía básica, Crochet, Oratoria, Barbería..." aria-label="Nombre del servicio" className={claseCampo} />}
         <input type="hidden" name={nombreCampo} value={nombreFinal} />
       </div>
     </div>

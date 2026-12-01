@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AccionesTelefonoUsuario } from "./AccionesTelefonoUsuario";
 import { cambiarClaveUsuario, cambiarExigencia2fa, crearPerfilesProveedorFaltantes, crearUsuario, eliminarUsuario, guardarRoles, restablecerDosFactor, suspenderUsuario } from "@/app/admin/actions";
 import { Modal } from "@/components/admin/Modal";
 import { Aviso, botonOscuro, campoAdmin, Chip, Encabezado, etiquetaAdmin, tarjeta } from "@/components/admin/Ui";
@@ -107,7 +108,7 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
                         <span className="truncate text-gris">{sinCorreo ? "Sin correo (alta asistida)" : u.correo}</span>
                       </Link>
                     </td>
-                    <td className="whitespace-nowrap px-3.5 py-3">{u.telefono || <span className="text-gris">—</span>}</td>
+                    <td className="whitespace-nowrap px-3.5 py-3"><AccionesTelefonoUsuario telefono={u.telefono} nombre={u.nombre} /></td>
                     <td className="px-3.5 py-3">
                       <span className="flex flex-wrap gap-1">
                         {u.perfilProveedor ? (
