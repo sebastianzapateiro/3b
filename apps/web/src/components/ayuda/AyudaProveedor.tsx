@@ -43,7 +43,7 @@ function IconoLlave() {
 
 export function AyudaProveedor() {
   const ruta = usePathname();
-  const { data, isPending } = authClient.useSession();
+  const { data } = authClient.useSession();
   const usuarioId = data?.user.id;
   const [esProveedor, setEsProveedor] = useState(false);
   const [cerrado, setCerrado] = useState(false);
@@ -99,7 +99,8 @@ export function AyudaProveedor() {
     };
   }, [ruta]);
 
-  if (SIN_AYUDA.some((p) => empieza(ruta, p)) || isPending || esProveedor) return null;
+  // Mientras se consulta la sesión se muestra como para un visitante anónimo (la mayoría): así sale con el HTML y no aparece tarde.
+  if (SIN_AYUDA.some((p) => empieza(ruta, p)) || esProveedor) return null;
 
   const enIngreso = empieza(ruta, "/ingreso");
   const conSesion = Boolean(usuarioId);
