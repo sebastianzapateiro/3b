@@ -320,11 +320,7 @@ export default async function Revision({ params, searchParams }: { params: Promi
                 <label className="flex flex-col gap-1.5 text-sm font-semibold">WhatsApp<input name="whatsapp" required defaultValue={p.whatsapp} inputMode="tel" className={campoAdmin} /></label>
                 <label className="flex flex-col gap-1.5 text-sm font-semibold">Presentación <span className="font-normal text-gris">(hasta 1000 caracteres)</span><textarea name="presentacion" rows={5} maxLength={1000} defaultValue={p.presentacion ?? ""} className="rounded-xl border-[1.5px] border-borde-campo p-3 text-[15px] leading-[1.45]" /></label>
                 <label className="flex flex-col gap-1.5 text-sm font-semibold">Años de experiencia<input name="aniosExperiencia" type="number" min={0} max={80} defaultValue={p.aniosExperiencia ?? ""} className={campoAdmin} /></label>
-                <fieldset className="flex flex-col gap-2"><legend className="mb-1 text-sm font-semibold">Localidades donde trabaja</legend>
-                  <div className="grid gap-x-3 gap-y-1 sm:grid-cols-2">
-                    {todasLocalidades.map((l) => <label key={l.id} className="flex min-h-9 items-center gap-2 text-sm"><input type="checkbox" name="localidad" value={l.id} defaultChecked={p.localidadIds.includes(l.id)} className="size-[18px] accent-verde" />{l.nombre}</label>)}
-                  </div>
-                </fieldset>
+                <SelectorLocalidades locs={todasLocalidades} inicial={p.localidadIds} />
                 <fieldset className="flex flex-col gap-1"><legend className="mb-1 text-sm font-semibold">Lo que declara</legend>
                   {DECLARACIONES.map(([k, t]) => <label key={k} className="flex min-h-9 items-center gap-2 text-sm"><input type="checkbox" name={k} defaultChecked={p.declaraciones[k]} className="size-[18px] accent-verde" />{t}</label>)}
                 </fieldset>

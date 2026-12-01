@@ -96,6 +96,7 @@ export function PaginaServicio({
     { titulo: "Escríbele por WhatsApp o llámalo", texto: "Cuéntale qué necesitas y confirma disponibilidad, precio y fecha directo con él." },
     { titulo: "Acuerda el trabajo sin comisiones", texto: "Lo que pagas va completo al proveedor. LasTresB no cobra por contactarlo." },
   ];
+  const actualizacion = new Intl.DateTimeFormat("es-CO", { month: "long", year: "numeric" }).format(new Date());
 
   return (
     <>
@@ -156,6 +157,12 @@ export function PaginaServicio({
                   </li>
                 ))}
               </ul>
+              {disponibles > 0 && (
+                <p className="text-[13px] leading-normal text-gris">
+                  <span className="font-semibold text-verde-oscuro">{numero.format(disponibles)} {disponibles === 1 ? "especialista activo" : "especialistas activos"}</span>
+                  {" · "}Cobertura en {donde} · Actualizado {actualizacion}
+                </p>
+              )}
             </div>
 
             <aside aria-labelledby="resolvemos" className="rounded-[24px] border border-[#1B2623]/12 bg-[#FFFDF9] p-5 shadow-[0_10px_36px_rgba(27,38,35,0.06)] sm:p-6">

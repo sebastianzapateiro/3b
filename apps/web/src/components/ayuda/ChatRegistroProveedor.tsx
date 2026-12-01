@@ -7,7 +7,7 @@
  */
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { CATEGORIAS, LOCALIDADES_BOGOTA, normalizarWhatsapp } from "@las3b/shared";
+import { CATEGORIAS, ciudadDeLocalidad, LOCALIDADES_BOGOTA, normalizarWhatsapp, ZONAS_CARTAGENA } from "@las3b/shared";
 import { CampoWhatsapp } from "@/components/CampoWhatsapp";
 import { enviarEvento } from "@/lib/analitica-eventos";
 
@@ -48,7 +48,10 @@ function limpiar() { try { sessionStorage.removeItem(CLAVE); } catch {} }
 
 const OFICIOS = CATEGORIAS.flatMap((c) => c.subcategorias.map((s) => ({ slug: s.slug, nombre: s.nombre, categoria: c.nombre, categoriaSlug: c.slug })));
 const NOMBRE_OFICIO = new Map(OFICIOS.map((o) => [o.slug, o.nombre]));
-const NOMBRE_LOCALIDAD = new Map<string, string>(LOCALIDADES_BOGOTA.map((l) => [l.slug, l.nombre]));
+const NOMBRE_LOCALIDAD = new Map<string, string>([...LOCALIDADES_BOGOTA, ...ZONAS_CARTAGENA].map((l) => [l.slug, l.nombre]));
+NOMBRE_LOCALIDAD.set("toda-cartagena", "Toda Cartagena");
+/** «toda-cartagena» y las zonas «cartagena-…» son de Cartagena; lo demás, de Bogotá. */
+const esDeCartagena = (s: string) => s === "toda-cartagena" || ciudadDeLocalidad(s) === "cartagena";
 
 function burbujaBot(texto: string, hijo?: React.ReactNode) {
   return (
@@ -86,23 +89,26 @@ export function ChatRegistroProveedor({ alCerrar }: { alCerrar: () => void }) {
   const [buscaOficio, setBuscaOficio] = useState("");
   const [catAbierta, setCatAbierta] = useState<string | null>(null);
   const finRef = useRef<HTMLDivElement>(null);
+  const completadoRef = useRef(false);
   const [listo, setListo] = useState(false);
 
-  useEffect(() => { const c = cargar(); setD(c); if (c.completado) setListo(true); }, []);
+  useEffect(() => { const c = cargar(); setD(c); if (c.completado) { setListo(true); completadoRef.current = true; } }, []);
   useEffect(() => { guardar(d); }, [d]);
   useEffect(() => { finRef.current?.scrollIntoView({ block: "end", behavior: "smooth" }); }, [d.paso, error, listo, enviando]);
 
   function patch(p: Partial<Datos>) { setD((x) => ({ ...x, ...p })); setError(""); }
-  function volver(paso: number) { setError(""); setD((x) => ({ ...x, paso, completado: false })); setListo(false); }
+  function volver(paso: number) { setError(""); setD((x) => ({ ...x, paso, completado: false })); setListo(false); completadoRef.current = false; }
 
   function enviarNombre(fd: FormData) {
     const nombre = String(fd.get("nombre") ?? "").trim();
     if (nombre.length < 2) return setError("Escribe tu nombre (mínimo 2 caracteres).");
+    enviarEvento("registro_chat_paso", { paso: 1 });
     patch({ nombre, paso: Math.max(d.paso, 2) });
   }
   function enviarWhatsapp(fd: FormData) {
     const wa = normalizarWhatsapp(String(fd.get("whatsapp") ?? ""));
     if (!wa || !/^\+573\d{9}$/.test(wa)) return setError("Escribe un celular válido de Colombia: 10 dígitos, empieza por 3.");
+    enviarEvento("registro_chat_paso", { paso: 2 });
     patch({ whatsapp: wa, paso: Math.max(d.paso, 3) });
   }
   async function enviarCorreo(fd: FormData) {
@@ -114,6 +120,7 @@ export function ChatRegistroProveedor({ alCerrar }: { alCerrar: () => void }) {
       const r = await fetch("/api/v1/registro-asistente/correo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ correo }) });
       const j = (await r.json().catch(() => ({}))) as { disponible?: boolean; error?: string };
       if (j.disponible === true) {
+        enviarEvento("registro_chat_paso", { paso: 3 });
         patch({ correo, paso: Math.max(d.paso, 4) });
         return;
       }
@@ -131,19 +138,23 @@ export function ChatRegistroProveedor({ alCerrar }: { alCerrar: () => void }) {
     if (reales.length === 0) return setError("Elige al menos un oficio del catálogo.");
     if (d.oficios.length > 3) return setError("Puedes elegir hasta 3 oficios.");
     if (d.oficios.includes("otro") && !d.otroOficio.trim()) return setError("Cuéntanos cuál es el otro oficio.");
+    enviarEvento("registro_chat_paso", { paso: 4 });
     patch({ paso: Math.max(d.paso, 5) });
   }
   function enviarLocalidades() {
-    if (!d.todaBogota && d.localidades.length === 0) return setError("Elige al menos una localidad o 'Toda Bogotá'.");
+    if (!d.todaBogota && d.localidades.length === 0) return setError("Elige al menos una localidad o zona.");
+    enviarEvento("registro_chat_paso", { paso: 5 });
     patch({ paso: Math.max(d.paso, 6) });
   }
   function enviarFotos() {
     if (fotos.length > MAX_FOTOS) return setError(`Puedes subir máximo ${MAX_FOTOS} fotos.`);
     if (fotos.length > 0 && !d.declaraAutoriaFotos) return setError("Confirma que las fotos son de tu trabajo y puedes publicarlas.");
+    enviarEvento("registro_chat_paso", { paso: 6 });
     patch({ paso: Math.max(d.paso, 7) });
   }
 
   async function enviarRegistro() {
+    if (completadoRef.current) return;
     if (!d.mayorDeEdad) return setError("Debes declarar que eres mayor de edad.");
     if (!d.aceptaTerminos) return setError("Debes aceptar los términos y la política de datos.");
     if (fotos.length > 0 && !d.declaraAutoriaFotos) return setError("Confirma que las fotos son de tu trabajo y puedes publicarlas.");
@@ -158,7 +169,7 @@ export function ChatRegistroProveedor({ alCerrar }: { alCerrar: () => void }) {
       oficiosReales.forEach((s) => fd.append("oficios", s));
       if (d.otroOficio.trim()) fd.set("otroOficio", d.otroOficio.trim());
       if (d.todaBogota) { fd.set("todaBogota", "true"); fd.append("localidades", "toda-bogota"); }
-      else d.localidades.forEach((s) => fd.append("localidades", s));
+      d.localidades.forEach((s) => fd.append("localidades", s));
       fd.set("declaraMayorDeEdad", "true");
       fd.set("aceptaTerminos", "true");
       fd.set("declaraAutoriaFotos", d.declaraAutoriaFotos ? "true" : "false");
@@ -166,7 +177,9 @@ export function ChatRegistroProveedor({ alCerrar }: { alCerrar: () => void }) {
       const r = await fetch("/api/v1/registro-asistente", { method: "POST", body: fd });
       const j = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (!r.ok || !j.ok) return setError(j.error ?? "No pudimos crear tu perfil. Intenta de nuevo.");
-      enviarEvento("registro_asistente_completado", { metodo: "asistente_chat" });
+      completadoRef.current = true;
+      enviarEvento("registro_chat_paso", { paso: 7 });
+      enviarEvento("registro_chat_completado", { metodo: "asistente_chat" });
       setListo(true);
       patch({ completado: true, paso: 8 });
       limpiar();
@@ -177,7 +190,7 @@ export function ChatRegistroProveedor({ alCerrar }: { alCerrar: () => void }) {
 
   const oficiosElegidos = d.oficios.filter((s) => s !== "otro");
   const nombresOficios = [...oficiosElegidos.map((s) => NOMBRE_OFICIO.get(s) ?? s), ...(d.oficios.includes("otro") && d.otroOficio.trim() ? [`Otro: ${d.otroOficio.trim()}`] : [])];
-  const nombresLoc = d.todaBogota ? ["Toda Bogotá"] : d.localidades.map((s) => NOMBRE_LOCALIDAD.get(s) ?? s);
+  const nombresLoc = [...(d.todaBogota ? ["Toda Bogotá"] : []), ...d.localidades.map((s) => NOMBRE_LOCALIDAD.get(s) ?? s)];
 
   function toggleOficio(slug: string) {
     setError("");
@@ -190,10 +203,15 @@ export function ChatRegistroProveedor({ alCerrar }: { alCerrar: () => void }) {
   }
   function toggleLocalidad(slug: string) {
     setError("");
-    if (slug === "toda-bogota") { patch({ todaBogota: !d.todaBogota, localidades: [] }); return; }
+    // «Toda Bogotá» y «Toda Cartagena» reemplazan las casillas sueltas de su ciudad, sin tocar las de la otra.
+    if (slug === "toda-bogota") { patch({ todaBogota: !d.todaBogota, localidades: d.localidades.filter(esDeCartagena) }); return; }
     setD((x) => {
       const ya = x.localidades.includes(slug);
-      return { ...x, todaBogota: false, localidades: ya ? x.localidades.filter((s) => s !== slug) : [...x.localidades, slug] };
+      if (slug === "toda-cartagena") return { ...x, localidades: ya ? x.localidades.filter((s) => s !== slug) : [...x.localidades.filter((s) => !esDeCartagena(s)), slug] };
+      const cartagena = esDeCartagena(slug);
+      // Una zona suelta quita el «Toda…» de su ciudad.
+      const resto = x.localidades.filter((s) => s !== slug && !(cartagena && s === "toda-cartagena"));
+      return { ...x, todaBogota: cartagena ? x.todaBogota : false, localidades: ya ? resto : [...resto, slug] };
     });
   }
 
@@ -277,7 +295,7 @@ export function ChatRegistroProveedor({ alCerrar }: { alCerrar: () => void }) {
           </div>
         )}
 
-        {d.paso >= 5 && burbujaBot("Paso 5 de 7: ¿En qué localidades de Bogotá trabajas?")}
+        {d.paso >= 5 && burbujaBot("Paso 5 de 7: ¿En qué localidades o zonas trabajas? Estamos en Bogotá y en Cartagena.")}
         {d.paso > 5 && nombresLoc.length > 0 && burbujaUsuario(nombresLoc.join(", "), d.paso <= 6 ? () => volver(5) : undefined)}
         {d.paso === 5 && (
           <div className="ml-10 flex flex-col gap-2">
@@ -286,6 +304,14 @@ export function ChatRegistroProveedor({ alCerrar }: { alCerrar: () => void }) {
               {LOCALIDADES_BOGOTA.map((l) => {
                 const activo = d.localidades.includes(l.slug);
                 return <button key={l.slug} type="button" onClick={() => toggleLocalidad(l.slug)} className={`min-h-11 rounded-full px-3 text-sm ${activo ? "bg-verde font-semibold text-white" : "bg-piedra text-tinta hover:bg-borde-suave"}`}>{l.nombre}</button>;
+              })}
+            </div>
+            <p className="mt-1 text-sm font-semibold text-tinta">Cartagena</p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => toggleLocalidad("toda-cartagena")} className={`min-h-11 rounded-full px-3 text-sm font-semibold ${d.localidades.includes("toda-cartagena") ? "bg-verde text-white" : "bg-amarillo-suave text-tinta"}`}>Toda Cartagena</button>
+              {ZONAS_CARTAGENA.map((l) => {
+                const activo = d.localidades.includes(l.slug);
+                return <button key={l.slug} type="button" onClick={() => toggleLocalidad(l.slug)} className={`min-h-11 rounded-full px-3 text-left text-sm ${activo ? "bg-verde font-semibold text-white" : "bg-piedra text-tinta hover:bg-borde-suave"}`}>{l.nombre}</button>;
               })}
             </div>
             <div className="flex gap-2"><button type="button" onClick={() => volver(4)} className={`${btnSuave} flex-1`}>Atrás</button><button type="button" onClick={enviarLocalidades} className={`${btnPrimario} flex-[1.4]`}>Continuar</button></div>

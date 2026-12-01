@@ -191,11 +191,13 @@ describe("schema de la ficha del proveedor", () => {
     expect(j.mainEntity.review).toHaveLength(1);
   });
 
-  it("empresa: Organization con zona de cobertura y calificación solo si hay reseñas reales", () => {
-    const con = jsonLdProveedor({ ...datos, esEmpresa: true, calificacion: { promedio: 4.5, total: 2 } }) as Record<string, any>;
+  it("empresa: Organization con zona de cobertura y calificación solo con al menos 3 reseñas reales", () => {
+    const con = jsonLdProveedor({ ...datos, esEmpresa: true, calificacion: { promedio: 4.5, total: 3 } }) as Record<string, any>;
     expect(con.mainEntity["@type"]).toBe("Organization");
     expect(con.mainEntity.areaServed).toHaveLength(1);
-    expect(con.mainEntity.aggregateRating.reviewCount).toBe(2);
+    expect(con.mainEntity.aggregateRating.reviewCount).toBe(3);
+    const pocas = jsonLdProveedor({ ...datos, esEmpresa: true, calificacion: { promedio: 5, total: 2 } }) as Record<string, any>;
+    expect(pocas.mainEntity.aggregateRating).toBeUndefined();
     const sin = jsonLdProveedor({ ...datos, esEmpresa: true, calificacion: { promedio: 0, total: 0 } }) as Record<string, any>;
     expect(sin.mainEntity.aggregateRating).toBeUndefined();
     expect(sin.mainEntity.review).toBeUndefined();

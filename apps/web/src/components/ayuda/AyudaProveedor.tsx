@@ -43,7 +43,7 @@ function IconoLlave() {
 
 export function AyudaProveedor() {
   const ruta = usePathname();
-  const { data, isPending } = authClient.useSession();
+  const { data } = authClient.useSession();
   const usuarioId = data?.user.id;
   const [esProveedor, setEsProveedor] = useState(false);
   const [cerrado, setCerrado] = useState(false);
@@ -99,7 +99,8 @@ export function AyudaProveedor() {
     };
   }, [ruta]);
 
-  if (SIN_AYUDA.some((p) => empieza(ruta, p)) || isPending || esProveedor) return null;
+  // Mientras se consulta la sesión se muestra como para un visitante anónimo (la mayoría): así sale con el HTML y no aparece tarde.
+  if (SIN_AYUDA.some((p) => empieza(ruta, p)) || esProveedor) return null;
 
   const enIngreso = empieza(ruta, "/ingreso");
   const conSesion = Boolean(usuarioId);
@@ -119,7 +120,7 @@ export function AyudaProveedor() {
           <button
             ref={boton}
             type="button"
-            onClick={() => abrir(enIngreso ? "ingreso" : "boton_flotante")}
+            onClick={() => abrir(enIngreso ? "ingreso_flotante" : "boton_flotante")}
             aria-label="Abrir ayuda por chat" title="Recibir ayuda por chat"
             aria-haspopup="dialog"
             className={`ayuda-boton flex min-h-12 items-center justify-center rounded-full bg-verde font-semibold text-white shadow-[0_6px_20px_rgba(15,107,92,0.35)] hover:brightness-95 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-verde gap-2 pl-4 pr-11 ${enIngreso ? "lg:pr-4" : ""} ${conSesion ? "" : "ayuda-pulso"}`}

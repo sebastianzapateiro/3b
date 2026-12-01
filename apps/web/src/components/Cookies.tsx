@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import Script from "next/script";
 import { useEffect, useState } from "react";
 import { ClicsAnalitica } from "@/components/ClicsAnalitica";
@@ -46,9 +47,12 @@ const consentimiento = (analitica: boolean) =>
 /**
  * Google Analytics en producción con el modo de consentimiento de Google (Consent Mode v2).
  * Sin permiso se carga sin cookies: Google recibe avisos anónimos y estima las visitas; al aceptar se activan las cookies `_ga`.
+ * Las rutas /admin se excluyen por completo para no contaminar métricas de usuarios reales.
  */
 export function AnaliticaConsentida({ id, activa, gtm }: { id: string; activa: boolean; gtm?: string }) {
   const eleccion = useEleccion();
+  const ruta = usePathname();
+  const esAdmin = ruta === "/admin" || ruta.startsWith("/admin/");
 
   // Si la persona cambia de opinión, se avisa a Google sin recargar la página.
   useEffect(() => {
@@ -56,8 +60,18 @@ export function AnaliticaConsentida({ id, activa, gtm }: { id: string; activa: b
     if (eleccion !== undefined) gtag?.("consent", "update", JSON.parse(consentimiento(eleccion === "si")));
   }, [eleccion]);
 
+  // En /admin se deshabilita GA4 para evitar page_view/eventos; al salir se restaura.
+  useEffect(() => {
+    const w = window as unknown as Record<string, unknown>;
+    w[`ga-disable-${id}`] = esAdmin;
+    return () => {
+      w[`ga-disable-${id}`] = false;
+    };
+  }, [esAdmin, id]);
+
   // Espera a leer la elección guardada para arrancar con el estado correcto.
   if (!activa || eleccion === undefined) return null;
+  if (esAdmin) return null;
   const base = `window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments);};gtag('consent','default',${consentimiento(eleccion === "si")});gtag('set','ads_data_redaction',true);`;
   return (
     <>

@@ -4,7 +4,7 @@
  * Para la API pública /api/v1/registro-asistente; sin sesión. Regla 7: lógica reutilizable.
  */
 import { randomBytes } from "node:crypto";
-import { and, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, or } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@las3b/db";
 import { normalizarWhatsapp } from "@las3b/shared";
@@ -93,12 +93,12 @@ export async function registrarDesdeAsistente(
     .where(and(inArray(categorias.slug, slugs), isNotNull(categorias.padreId), eq(categorias.activa, true)));
   if (validas.length === 0) return { error: "Elige al menos un oficio válido del catálogo." };
 
-  // Localidades: "toda-bogota" o todas las seleccionadas.
-  const quiereTodas = datos.todaBogota || datos.localidades.includes("toda-bogota");
-  const locs = quiereTodas
-    ? await db.select({ id: localidades.id }).from(localidades).where(eq(localidades.activa, true))
-    : await db.select({ id: localidades.id }).from(localidades).where(and(inArray(localidades.slug, [...new Set(datos.localidades)]), eq(localidades.activa, true)));
-  if (locs.length === 0) return { error: "Elige al menos una localidad de Bogotá." };
+  // Localidades: «toda-bogota» y «toda-cartagena» marcan todas las de su ciudad; además, las elegidas una a una.
+  const condiciones = [inArray(localidades.slug, [...new Set(datos.localidades)])];
+  if (datos.todaBogota || datos.localidades.includes("toda-bogota")) condiciones.push(eq(localidades.ciudad, "bogota"));
+  if (datos.localidades.includes("toda-cartagena")) condiciones.push(eq(localidades.ciudad, "cartagena"));
+  const locs = await db.select({ id: localidades.id }).from(localidades).where(and(or(...condiciones), eq(localidades.activa, true)));
+  if (locs.length === 0) return { error: "Elige al menos una localidad o zona." };
 
   // Validar fotos antes de crear la cuenta.
   const buffers: { buffer: Buffer; mime: string }[] = [];

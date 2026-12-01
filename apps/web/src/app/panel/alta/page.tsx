@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CasillasLocalidades } from "@/components/panel/CasillasLocalidades";
 import { redirect } from "next/navigation";
 import { AVISO_SERVICIOS_SALUD, esOficioConAvisoSalud, opcionesComoTrabaja, REDES, redesDesdeBase, serviciosSugeridos } from "@las3b/shared";
 import { Aviso } from "@/components/cuenta";
@@ -128,15 +129,8 @@ export default async function AltaPanel({ searchParams }: { searchParams: Promis
         <section id="localidades" data-alta className={tarjeta}>
           <h2 className={titulo}>4. Dónde trabajas</h2>
           <fieldset className="flex flex-col gap-2.5">
-            <legend className="mb-1 text-sm font-semibold">Localidades de Bogotá en las que atiendes</legend>
-            <div className="flex flex-wrap gap-2">
-              {e.localidades.map((l) => (
-                <label key={l.id} className="flex h-11 cursor-pointer items-center gap-2 rounded-full border-[1.5px] border-borde-campo px-4 text-sm has-[:checked]:border-verde has-[:checked]:bg-verde has-[:checked]:font-semibold has-[:checked]:text-white">
-                  <input type="checkbox" name="localidad" value={l.id} defaultChecked={e.localidadesElegidas.has(l.id)} className="size-4 accent-white" />
-                  {l.nombre}
-                </label>
-              ))}
-            </div>
+            <legend className="mb-1 text-sm font-semibold">Localidades o zonas en las que atiendes</legend>
+            <CasillasLocalidades localidades={e.localidades} elegidas={e.localidadesElegidas} />
           </fieldset>
         </section>
 

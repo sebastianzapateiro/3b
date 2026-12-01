@@ -28,6 +28,8 @@ export const localidades = pgTable("localidades", {
   slug: text().notNull().unique(),
   /** false para municipios vecinos (Chía, Soacha…) que entran como S. */
   esBogota: boolean().notNull().default(true),
+  /** Ciudad de la localidad o zona (`Ciudad` de @las3b/shared): bogota o cartagena. */
+  ciudad: text().notNull().default("bogota"),
   activa: boolean().notNull().default(true),
 });
 

@@ -5,7 +5,7 @@
  */
 import { urlPublica } from "@/lib/almacenamiento";
 import { fotoGenericaPara } from "@/lib/foto-generica";
-import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
+import { and, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import { db, schema } from "@las3b/db";
 import { distanciaALocalidades, type Punto } from "@/lib/ubicacion";
 import { nivelDePerfil } from "@/lib/nivel";
@@ -144,9 +144,14 @@ async function resolverCategoria(slug: string | undefined): Promise<{ ids: numbe
   return { ids: [...cs.map((c) => c.id), ...hijas.map((h) => h.id)], nombre: cs.length === 1 ? cs[0]!.nombre : cs.map((c) => c.nombre).join(", ") };
 }
 
+/** Slugs de localidad a ids. «bogota» y «cartagena» valen por todas las localidades o zonas de esa ciudad. */
 async function resolverLocalidadIds(slugs: string[]): Promise<number[]> {
   if (slugs.length === 0) return [];
-  const filas = await db.select({ id: localidades.id }).from(localidades).where(inArray(localidades.slug, slugs));
+  const ciudades = slugs.filter((s) => s === "bogota" || s === "cartagena");
+  const filas = await db
+    .select({ id: localidades.id })
+    .from(localidades)
+    .where(ciudades.length ? or(inArray(localidades.slug, slugs), inArray(localidades.ciudad, ciudades)) : inArray(localidades.slug, slugs));
   return filas.map((f) => f.id);
 }
 
