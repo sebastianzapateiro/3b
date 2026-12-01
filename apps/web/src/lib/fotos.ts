@@ -52,6 +52,46 @@ export async function prepararFoto(proveedorId: string, a: { mime: string; bytes
   return { camino, url: await firmarSubida("privado", camino) };
 }
 
+/** Procesa una foto (buffer) y la publica en el bucket público: misma validación y conversión que el alta normal. */
+async function procesarYPublicar(proveedorId: string, original: Buffer, nombreBase: string, descripcion?: string) {
+  // `rotate()` aplica la orientación del EXIF; sharp no copia los metadatos al resultado, así que se van EXIF y GPS.
+  const grande = await sharp(original).rotate().resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
+  const chica = await sharp(original).rotate().resize({ width: 400, height: 400, fit: "cover" }).webp({ quality: 75 }).toBuffer();
+  const base = `proveedores/${proveedorId}/${nombreBase}`;
+  await subirObjeto("publico", `${base}.webp`, grande, "image/webp");
+  await subirObjeto("publico", `${base}-m.webp`, chica, "image/webp");
+  const orden = await totalFotos(proveedorId);
+  const [nueva] = await db
+    .insert(portafolioFotos)
+    .values({ proveedorId, ruta: `${base}.webp`, rutaMiniatura: `${base}-m.webp`, descripcion: descripcion?.trim().slice(0, 140) || null, declaraAutoria: true, orden })
+    .returning({ id: portafolioFotos.id });
+  await guardarCompletitud(proveedorId);
+  await registrarEvento(proveedorId, "archivo", { campos: ["foto de trabajo"] });
+  return { id: nueva!.id };
+}
+
+/** Publica una foto recibida directamente (registro asistente). Valida tipo real, tamaño y autoría antes de procesar. */
+export async function publicarFotoDesdeBuffer(
+  proveedorId: string,
+  original: Buffer,
+  mime: string,
+  a: { declaraAutoria: boolean; descripcion?: string },
+): Promise<{ id: string } | Error> {
+  if (!a.declaraAutoria) return { error: "Confirma que las fotos son de tu trabajo." };
+  if (!(mime in MIME_FOTO)) return { error: "Formato no permitido. Usa fotos JPG o PNG." };
+  const max = await bytesMax();
+  if (original.byteLength <= 0 || original.byteLength > max) return { error: `La foto debe pesar menos de ${max / 1024 / 1024} MB.` };
+  const real = tipoReal(new Uint8Array(original.subarray(0, 16)));
+  if (!real || !(real in MIME_FOTO) || real !== mime) return { error: "El archivo no es una foto JPG o PNG válida. Toma la foto de nuevo." };
+  if ((await totalFotos(proveedorId)) >= (await parametro("fotos_max"))) return { error: "Llegaste al máximo de fotos." };
+  try {
+    return await procesarYPublicar(proveedorId, original, randomUUID(), a.descripcion);
+  } catch (e) {
+    console.error("[fotos] No se pudo procesar la foto:", e instanceof Error ? e.message : e);
+    return { error: "No pudimos procesar la foto. Intenta con otra." };
+  }
+}
+
 /** Paso 2: procesa el original, publica WebP + miniatura y registra la foto. */
 export async function confirmarFoto(proveedorId: string, a: { camino: string; declaraAutoria: boolean; descripcion?: string }) {
   if (!a.declaraAutoria) return { error: "Confirma que las fotos son de tu trabajo." } satisfies Error;
@@ -68,22 +108,7 @@ export async function confirmarFoto(proveedorId: string, a: { camino: string; de
     if ((await totalFotos(proveedorId)) >= (await parametro("fotos_max"))) return { error: "Llegaste al máximo de fotos." } satisfies Error;
 
     const original = await descargar("privado", a.camino);
-    // `rotate()` aplica la orientación del EXIF; sharp no copia los metadatos al resultado, así que se van EXIF y GPS.
-    const grande = await sharp(original).rotate().resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
-    const chica = await sharp(original).rotate().resize({ width: 400, height: 400, fit: "cover" }).webp({ quality: 75 }).toBuffer();
-
-    const base = `proveedores/${proveedorId}/${m[1]}`;
-    await subirObjeto("publico", `${base}.webp`, grande, "image/webp");
-    await subirObjeto("publico", `${base}-m.webp`, chica, "image/webp");
-
-    const orden = await totalFotos(proveedorId);
-    const [nueva] = await db
-      .insert(portafolioFotos)
-      .values({ proveedorId, ruta: `${base}.webp`, rutaMiniatura: `${base}-m.webp`, descripcion: a.descripcion?.trim().slice(0, 140) || null, declaraAutoria: true, orden })
-      .returning({ id: portafolioFotos.id });
-    await guardarCompletitud(proveedorId);
-    await registrarEvento(proveedorId, "archivo", { campos: ["foto de trabajo"] });
-    return { id: nueva!.id };
+    return await procesarYPublicar(proveedorId, original, m[1]!, a.descripcion);
   } catch (e) {
     console.error("[fotos] No se pudo procesar la foto:", e instanceof Error ? e.message : e);
     return { error: "No pudimos procesar la foto. Intenta con otra." } satisfies Error;

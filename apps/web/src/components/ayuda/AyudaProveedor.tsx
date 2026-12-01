@@ -132,15 +132,15 @@ export function AyudaProveedor() {
             ref={boton}
             type="button"
             onClick={() => abrir(enIngreso ? "ingreso" : "boton_flotante")}
-            aria-label="Ayuda para inscribirte como proveedor" title="Te ayudamos a inscribirte"
+            aria-label="Ayuda para registrarte como proveedor" title="¿Necesitas ayuda? Regístrate paso a paso"
             aria-haspopup="dialog"
             className={`ayuda-boton flex min-h-12 items-center justify-center rounded-full bg-amarillo font-semibold text-tinta shadow-[0_6px_20px_rgba(27,38,35,0.28)] hover:brightness-95 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-tinta ${compacto ? "size-12" : "gap-2 pl-4 pr-11"} ${enIngreso && !compacto ? "lg:size-12 lg:gap-0 lg:pl-0 lg:pr-0" : ""} ${conSesion ? "" : "ayuda-pulso"}`}
           >
             <IconoLlave />
             {!compacto && (
               <span className="ayuda-texto text-sm leading-tight">
-                <span className={enIngreso ? "hidden" : "hidden lg:inline"}>¿Ofreces un servicio? Te ayudamos a inscribirte</span>
-                <span className={enIngreso ? "lg:hidden" : "lg:hidden"}>Te ayudamos a inscribirte</span>
+                <span className={enIngreso ? "hidden" : "hidden lg:inline"}>¿Necesitas ayuda? Regístrate paso a paso</span>
+                <span className={enIngreso ? "lg:hidden" : "lg:hidden"}>Regístrate paso a paso</span>
               </span>
             )}
           </button>
