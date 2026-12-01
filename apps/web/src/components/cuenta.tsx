@@ -74,7 +74,7 @@ export function Aviso({ tono, children }: { tono: "error" | "exito"; children: R
 }
 
 /** Ingreso con Google o Apple. Siempre vuelve a /ingreso/listo, que confirma la cuenta nueva antes de dejarla lista. */
-export function BotonSocial({ proveedor, destino, alElegir }: { proveedor: "google" | "apple"; destino: string; alElegir?: () => Promise<void> }) {
+export function BotonSocial({ proveedor, destino, alElegir, clase, texto }: { proveedor: "google" | "apple"; destino: string; alElegir?: () => Promise<void>; clase?: string; texto?: string }) {
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(false);
   const listo = `/ingreso/listo?destino=${encodeURIComponent(destino)}`;
@@ -96,7 +96,7 @@ export function BotonSocial({ proveedor, destino, alElegir }: { proveedor: "goog
             setCargando(false);
           }
         }}
-        className="flex w-full h-13 items-center justify-center gap-2.5 rounded-campo border-[1.5px] border-borde-campo bg-white text-base font-semibold text-tinta px-4 disabled:opacity-60"
+        className={`flex ${clase ?? "w-full"} h-13 items-center justify-center gap-2.5 rounded-campo border-[1.5px] border-borde-campo bg-white text-base font-semibold text-tinta px-4 disabled:opacity-60`}
       >
         {proveedor === "google" ? (
           <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
@@ -110,7 +110,7 @@ export function BotonSocial({ proveedor, destino, alElegir }: { proveedor: "goog
             <path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.600-2.800-1.800-3.400-1.800-1.400-.1-2.800.9-3.500.9-.7 0-1.800-.8-3-.8-1.500 0-3 .9-3.800 2.300-1.600 2.800-.4 7 1.200 9.300.8 1.100 1.700 2.400 2.900 2.300 1.200 0 1.600-.7 3-.7s1.800.7 3 .7 2-1.100 2.800-2.200c.9-1.300 1.200-2.500 1.300-2.600-.1 0-2.500-1-2.500-3.900zM14.100 5.700c.6-.8 1.100-1.900.9-3-.9 0-2.100.6-2.700 1.400-.6.700-1.100 1.800-1 2.900 1.100.1 2.200-.5 2.800-1.300z" />
           </svg>
         )}
-        {proveedor === "google" ? "Continuar con Google" : "Continuar con Apple"}
+        <span className="truncate">{texto ?? (proveedor === "google" ? "Continuar con Google" : "Continuar con Apple")}</span>
       </button>
       {error && <Aviso tono="error">{error}</Aviso>}
     </>

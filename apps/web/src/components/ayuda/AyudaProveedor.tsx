@@ -20,16 +20,16 @@ const CLAVE = "ayuda_proveedor_v1";
 const SIN_AYUDA = ["/admin", "/panel", "/proveedores/registro"];
 const empieza = (ruta: string, p: string) => ruta === p || ruta.startsWith(`${p}/`);
 
-function leerReducido(): boolean {
+function leerCerrado(): boolean {
   try {
-    return localStorage.getItem(CLAVE) === "reducido";
+    return localStorage.getItem(CLAVE) === "cerrado";
   } catch {
     return false;
   }
 }
-function guardarReducido(v: boolean) {
+function guardarCerrado(v: boolean) {
   try {
-    localStorage.setItem(CLAVE, v ? "reducido" : "expandido");
+    localStorage.setItem(CLAVE, v ? "cerrado" : "abierto");
   } catch {}
 }
 
@@ -46,15 +46,14 @@ export function AyudaProveedor() {
   const { data, isPending } = authClient.useSession();
   const usuarioId = data?.user.id;
   const [esProveedor, setEsProveedor] = useState(false);
-  const [reducido, setReducido] = useState(false);
-  const [porScroll, setPorScroll] = useState(false);
+  const [cerrado, setCerrado] = useState(false);
   const [sube, setSube] = useState(0);
   const [cargado, setCargado] = useState(false); // el panel se monta la primera vez que se abre
   const [abierto, setAbierto] = useState(false);
   const [origen, setOrigen] = useState<OrigenAyuda>("boton_flotante");
   const boton = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => setReducido(leerReducido()), []);
+  useEffect(() => setCerrado(leerCerrado()), []);
 
   // Con sesión: ¿ya es proveedor? (mismo endpoint que usa el menú de usuario).
   useEffect(() => {
@@ -79,20 +78,12 @@ export function AyudaProveedor() {
     return () => window.removeEventListener(EVENTO_ABRIR_AYUDA, alAbrir);
   }, [abrir]);
 
-  // Celular: a los pocos segundos de hacer scroll se reduce a solo el ícono. Todas las pantallas: sube sobre el pie de página.
+  // Sube sobre el pie de página para no taparlo.
   useEffect(() => {
-    let temporizador: number | undefined;
     let cuadro = 0;
     const alScroll = () => {
       cancelAnimationFrame(cuadro);
       cuadro = requestAnimationFrame(() => {
-        const movil = window.innerWidth < 1024;
-        if (movil && window.scrollY > 120) temporizador ??= window.setTimeout(() => setPorScroll(true), 2500);
-        if (window.scrollY < 40) {
-          clearTimeout(temporizador);
-          temporizador = undefined;
-          setPorScroll(false);
-        }
         const pie = document.querySelector("footer");
         const arriba = pie ? pie.getBoundingClientRect().top : Infinity;
         setSube(arriba < window.innerHeight ? Math.round(window.innerHeight - arriba) : 0);
@@ -102,7 +93,6 @@ export function AyudaProveedor() {
     window.addEventListener("scroll", alScroll, { passive: true });
     window.addEventListener("resize", alScroll);
     return () => {
-      clearTimeout(temporizador);
       cancelAnimationFrame(cuadro);
       window.removeEventListener("scroll", alScroll);
       window.removeEventListener("resize", alScroll);
@@ -112,18 +102,16 @@ export function AyudaProveedor() {
   if (SIN_AYUDA.some((p) => empieza(ruta, p)) || isPending || esProveedor) return null;
 
   const enIngreso = empieza(ruta, "/ingreso");
-  const compacto = reducido || porScroll;
   const conSesion = Boolean(usuarioId);
 
   function cerrarX() {
-    setReducido(true);
-    guardarReducido(true);
+    setCerrado(true);
+    guardarCerrado(true);
   }
 
   return (
     <>
-      {(
-
+      {!cerrado && (
         <div
           className="ayuda-flotante fixed z-30 right-[max(1rem,env(safe-area-inset-right))]"
           style={{ bottom: `calc(max(1rem, env(safe-area-inset-bottom)) + ${sube}px)` }}
@@ -132,25 +120,18 @@ export function AyudaProveedor() {
             ref={boton}
             type="button"
             onClick={() => abrir(enIngreso ? "ingreso" : "boton_flotante")}
-            aria-label="Ayuda para registrarte como proveedor" title="¿Necesitas ayuda? Regístrate paso a paso"
+            aria-label="Abrir ayuda por chat" title="Recibir ayuda por chat"
             aria-haspopup="dialog"
-            className={`ayuda-boton flex min-h-12 items-center justify-center rounded-full bg-amarillo font-semibold text-tinta shadow-[0_6px_20px_rgba(27,38,35,0.28)] hover:brightness-95 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-tinta ${compacto ? "size-12" : "gap-2 pl-4 pr-11"} ${enIngreso && !compacto ? "lg:size-12 lg:gap-0 lg:pl-0 lg:pr-0" : ""} ${conSesion ? "" : "ayuda-pulso"}`}
+            className={`ayuda-boton flex min-h-12 items-center justify-center rounded-full bg-verde font-semibold text-white shadow-[0_6px_20px_rgba(15,107,92,0.35)] hover:brightness-95 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-verde gap-2 pl-4 pr-11 ${enIngreso ? "lg:pr-4" : ""} ${conSesion ? "" : "ayuda-pulso"}`}
           >
             <IconoLlave />
-            {!compacto && (
-              <span className="ayuda-texto text-sm leading-tight">
-                <span className={enIngreso ? "hidden" : "hidden lg:inline"}>¿Necesitas ayuda? Regístrate paso a paso</span>
-                <span className={enIngreso ? "lg:hidden" : "lg:hidden"}>Regístrate paso a paso</span>
-              </span>
-            )}
+            <span className={`ayuda-texto text-sm leading-tight ${enIngreso ? "lg:hidden" : ""}`}>Recibir ayuda por chat</span>
           </button>
-          {!compacto && (
-            <button type="button" onClick={cerrarX} aria-label="Reducir el botón de ayuda" className={`ayuda-cerrar absolute -right-3 -top-3 flex size-11 ${enIngreso ? "lg:hidden" : ""} items-center justify-center rounded-full focus-visible:outline-3 focus-visible:outline-tinta`}>
-              <span aria-hidden="true" className="flex size-6 items-center justify-center rounded-full bg-tinta text-white">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
-              </span>
-            </button>
-          )}
+          <button type="button" onClick={cerrarX} aria-label="Cerrar botón de ayuda" className={`ayuda-cerrar absolute -right-3 -top-3 flex size-11 ${enIngreso ? "lg:hidden" : ""} items-center justify-center rounded-full focus-visible:outline-3 focus-visible:outline-tinta`}>
+            <span aria-hidden="true" className="flex size-6 items-center justify-center rounded-full bg-tinta text-white">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            </span>
+          </button>
         </div>
       )}
       {cargado && (
