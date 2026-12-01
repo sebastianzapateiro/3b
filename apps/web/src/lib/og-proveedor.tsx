@@ -4,7 +4,7 @@
  * localidades, calificación y hasta 3 fotos de trabajos. La marca LasTresB va pequeña abajo. Para quien recibe el enlace.
  * Las fotos están en WebP (Storage) y next/og no lo lee: se pasan a JPEG con sharp. Solo se descargan URLs públicas de nuestro Storage.
  */
-import { COLORES, MARCA } from "@las3b/shared";
+import { CIUDADES, COLORES, LOCALIDADES_BOGOTA, MARCA, ZONAS_CARTAGENA } from "@las3b/shared";
 import { definidas, fuente, MonogramaOg, TAM_OG } from "@/lib/og";
 import type { PortafolioCompleto } from "@/lib/portafolio-completo";
 
@@ -51,7 +51,11 @@ export async function imagenOgProveedor(p: PortafolioCompleto) {
   const nombre = p.nombre.length > 60 ? `${p.nombre.slice(0, 57)}…` : p.nombre;
   const oficio = p.categorias[0] ?? "Servicios";
   const otrosOficios = p.categorias.slice(1, 3).join(" · ");
-  const zona = p.localidades.length >= 20 ? "toda Bogotá" : `${p.localidades.slice(0, 3).join(", ") || "Bogotá"}${p.localidades.length > 3 ? ` y ${p.localidades.length - 3} más` : ""}`;
+  const cartagena = p.ciudad === "cartagena";
+  const ciudad = CIUDADES[p.ciudad].nombre;
+  const total = cartagena ? ZONAS_CARTAGENA.length : LOCALIDADES_BOGOTA.length;
+  const mostrar = cartagena ? 1 : 3; // las zonas de Cartagena tienen nombres largos
+  const zona = p.localidades.length >= total ? `toda ${ciudad}` : `${p.localidades.slice(0, mostrar).join(", ") || ciudad}${p.localidades.length > mostrar ? ` y ${p.localidades.length - mostrar} más` : ""}${cartagena && p.localidades.length > 0 ? `, ${ciudad}` : ""}`;
   const calificacion = p.totalResenas ? `Calificación ${p.promedio.toFixed(1).replace(".", ",")} de 5 · ${p.totalResenas} ${p.totalResenas === 1 ? "reseña" : "reseñas"}` : "";
   const llamado = "Escríbele por WhatsApp";
 

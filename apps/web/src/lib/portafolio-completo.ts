@@ -4,7 +4,7 @@
  */
 import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@las3b/db";
-import { redesDesdeBase, type RedesSociales } from "@las3b/shared";
+import { ciudadPrincipal, redesDesdeBase, type Ciudad, type RedesSociales } from "@las3b/shared";
 import { urlPublica } from "@/lib/almacenamiento";
 import type { NivelPerfil } from "@/lib/demo";
 import { nivelDePerfil } from "@/lib/nivel";
@@ -77,6 +77,8 @@ export type PortafolioCompleto = {
   /** Todas las categorías y localidades del proveedor. */
   categorias: string[];
   localidades: string[];
+  /** Ciudad donde atiende (la de la mayoría de sus zonas): cambia «Bogotá» por «Cartagena» en textos y SEO. */
+  ciudad: Ciudad;
   /** Fecha de alta, para «En LasTresB desde». */
   desde: Date;
   /** Cantidad de reseñas visibles por estrellas (índice 0 = 1 estrella). */
@@ -219,7 +221,7 @@ export async function obtenerPortafolioCompleto(
         .where(eq(proveedorCategorias.proveedorId, p.id)),
 
       db
-        .select({ nombre: localidades.nombre, slug: localidades.slug })
+        .select({ nombre: localidades.nombre, slug: localidades.slug, ciudad: localidades.ciudad })
         .from(proveedorLocalidades)
         .innerJoin(localidades, eq(localidades.id, proveedorLocalidades.localidadId))
         .where(eq(proveedorLocalidades.proveedorId, p.id)),
@@ -231,6 +233,8 @@ export async function obtenerPortafolioCompleto(
         .groupBy(sql`round((${resenas.puntualidad} + ${resenas.calidad} + ${resenas.calidadPrecio} + ${resenas.cumplimiento}) / 4.0)`),
     ]);
 
+  const ciudad = ciudadPrincipal(locs.map((l) => (l.ciudad === "cartagena" ? "cartagena" : "bogota")));
+  const locsBogota = locs.filter((l) => l.ciudad === "bogota");
   const distribucion = [0, 0, 0, 0, 0];
   for (const c of conteo) {
     const i = Math.min(5, Math.max(1, Math.round(Number(c.estrellas)))) - 1;
@@ -287,9 +291,11 @@ export async function obtenerPortafolioCompleto(
       totalResenas,
       categorias: cats.map((c) => c.nombre),
       localidades: locs.map((l) => l.nombre),
+      ciudad,
       desde: p.desde,
       distribucion,
-      enlaces: cats.flatMap((c) => [{ texto: ` en Bogotá`, ruta: `/servicios/${c.slug}` }, ...locs.slice(0, 3).map((l) => ({ texto: ` en ${l.nombre}`, ruta: `/servicios/${c.slug}/${l.slug}` }))]),
+      // Las páginas por oficio y localidad solo existen para Bogotá: las zonas de Cartagena no enlazan a ninguna.
+      enlaces: locsBogota.length === 0 ? [] : cats.flatMap((c) => [{ texto: ` en Bogotá`, ruta: `/servicios/${c.slug}` }, ...locsBogota.slice(0, 3).map((l) => ({ texto: ` en ${l.nombre}`, ruta: `/servicios/${c.slug}/${l.slug}` }))]),
     },
   };
 }

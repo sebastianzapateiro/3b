@@ -5,10 +5,17 @@
  * sin redirección. Si la ficha no es indexable (lib/indexacion.ts), lleva noindex.
  */
 import type { Metadata } from "next";
-import { rutaPrincipalProveedor } from "@las3b/shared";
+import { CIUDADES, rutaPrincipalProveedor, type Ciudad } from "@las3b/shared";
 import { esFichaIndexable } from "@/lib/indexacion";
 import type { PortafolioCompleto } from "@/lib/portafolio-completo";
 import { meta } from "@/lib/seo";
+
+/** «Usaquén y Chapinero, Bogotá» o «Manga, Cartagena» (las zonas de Cartagena tienen nombres largos: solo la primera). */
+export function zonaYCiudad(p: { localidades: string[]; ciudad?: Ciudad }): string {
+  const ciudad = CIUDADES[p.ciudad ?? "bogota"].nombre;
+  const zona = p.localidades.slice(0, p.ciudad === "cartagena" ? 1 : 2).join(" y ");
+  return zona ? `${zona}, ${ciudad}` : ciudad;
+}
 
 export const rutaPrincipalDe = (p: Pick<PortafolioCompleto, "slug" | "categorias">) => rutaPrincipalProveedor(p.slug, p.categorias);
 
@@ -16,12 +23,12 @@ export const rutaPrincipalDe = (p: Pick<PortafolioCompleto, "slug" | "categorias
  * Descripción para buscadores y vista previa: la presentación del proveedor si dice algo; si está vacía, es muy corta
  * o es solo un enlace (p. ej. «https://www.su-sitio.com/»), una frase con sus oficios y localidades.
  */
-export function descripcionFicha(p: Pick<PortafolioCompleto, "nombre" | "presentacion" | "categorias" | "localidades">): string {
+export function descripcionFicha(p: Pick<PortafolioCompleto, "nombre" | "presentacion" | "categorias" | "localidades"> & { ciudad?: Ciudad }): string {
   const oficios = p.categorias.slice(0, 2).join(" y ") || "servicios";
-  const zona = p.localidades.slice(0, 2).join(" y ") || "Bogotá";
+  const zona = zonaYCiudad(p);
   const propia = (p.presentacion ?? "").replace(/\s+/g, " ").trim();
   const sinEnlaces = propia.replace(/(https?:\/\/|www\.)\S+/gi, "").trim();
-  const frase = (o: string) => `${p.nombre} ofrece ${o.toLowerCase()} en ${zona}, Bogotá. Mira sus reseñas y escríbele por WhatsApp.`;
+  const frase = (o: string) => `${p.nombre} ofrece ${o.toLowerCase()} en ${zona}. Mira sus reseñas y escríbele por WhatsApp.`;
   // Si con dos oficios se pasa de 155, se nombra solo el primero para no cortar la frase.
   const generada = frase(oficios).length <= 155 ? frase(oficios) : frase(p.categorias[0] ?? "servicios");
   const texto = sinEnlaces.length >= 40 ? propia : generada;
@@ -32,8 +39,8 @@ export function descripcionFicha(p: Pick<PortafolioCompleto, "nombre" | "present
 
 export function metadatosFicha(p: PortafolioCompleto): Metadata {
   const oficios = p.categorias.slice(0, 2).join(" y ") || "servicios";
-  const zona = p.localidades.slice(0, 2).join(" y ") || "Bogotá";
-  const titulo = `${p.nombre}: ${oficios} en ${zona}, Bogotá`;
+  const zona = zonaYCiudad(p);
+  const titulo = `${p.nombre}: ${oficios} en ${zona}`;
   const ruta = rutaPrincipalDe(p);
   return meta({
     titulo,
@@ -42,6 +49,6 @@ export function metadatosFicha(p: PortafolioCompleto): Metadata {
     tipo: "profile",
     noindex: !esFichaIndexable(p),
     // Vista previa con la foto, el logo y los datos del proveedor ([slug]/opengraph-image.tsx), no la general del sitio.
-    imagen: { url: `${ruta}/opengraph-image`, alt: `${p.nombre}, ${oficios.toLowerCase()} en ${zona}, Bogotá` },
+    imagen: { url: `${ruta}/opengraph-image`, alt: `${p.nombre}, ${oficios.toLowerCase()} en ${zona}` },
   });
 }

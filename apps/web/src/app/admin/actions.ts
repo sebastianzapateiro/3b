@@ -140,9 +140,9 @@ export async function crearProveedorAsistido(formData: FormData): Promise<{ erro
   const localidadIds = formData.getAll("localidad").map(Number).filter(Number.isInteger);
   if (categoriaIds.length === 0) return { error: "Elige al menos una categoría." };
   if (d.servicio && d.servicioCategoria && !categoriaIds.includes(Number(d.servicioCategoria))) return { error: "El oficio del servicio debe ser uno de los oficios elegidos." };
-  // Localidad opcional para el equipo: sin ninguna se toma «Todo Bogotá» (todas), para que el perfil aparezca en las búsquedas.
+  // Localidad opcional para el equipo: sin ninguna se toma «Todo Bogotá» (solo las de Bogotá), para que el perfil aparezca en las búsquedas.
   if (localidadIds.length === 0) {
-    const todas = await db.select({ id: schema.localidades.id }).from(schema.localidades);
+    const todas = await db.select({ id: schema.localidades.id }).from(schema.localidades).where(eq(schema.localidades.ciudad, "bogota"));
     localidadIds.push(...todas.map((l) => l.id));
   }
   // El correo es opcional para el equipo: sin él se crea la invitación (enlace) y se entrega por WhatsApp desde la ficha.
