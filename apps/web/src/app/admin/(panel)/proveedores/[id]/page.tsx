@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { rutaPublicaDe } from "@/lib/ruta-proveedor";
-import { aprobarProveedor, editarPerfilComoEquipo, editarTodoComoAdmin, guardarServicioComoEquipo, quitarFotoComoEquipo, guardarSeguimiento, quitarServicioComoEquipo, rechazarProveedor, reenviarInvitacion } from "@/app/admin/actions";
+import { aprobarProveedor, cambiarOficioPrincipalEquipo, editarPerfilComoEquipo, editarTodoComoAdmin, guardarServicioComoEquipo, quitarFotoComoEquipo, guardarSeguimiento, quitarServicioComoEquipo, rechazarProveedor, reenviarInvitacion } from "@/app/admin/actions";
 import { CargaDocumentosEquipo } from "@/components/admin/CargaDocumentosEquipo";
 import { Aviso, Chip, Encabezado, Iniciales, tarjeta, campoAdmin } from "@/components/admin/Ui";
 import { etiquetaSegmento, listarLocalidades, listarOficios, obtenerRevision } from "@/lib/admin";
@@ -385,6 +385,18 @@ export default async function Revision({ params, searchParams }: { params: Promi
             </div>
             <p className="text-[15px] leading-[1.55] text-tinta-2">{p.presentacion || "Sin presentación."}</p>
             <span className="text-sm text-gris">{p.totalServicios} servicios</span>
+            {p.categorias.length > 1 && (
+              <form action={cambiarOficioPrincipalEquipo} className="flex flex-wrap items-end gap-2 border-t border-borde-suave pt-3">
+                <input type="hidden" name="proveedorId" value={p.id} />
+                <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm font-semibold">
+                  Oficio principal <span className="font-normal text-gris">(va en la dirección principal, el título y la vista previa)</span>
+                  <select name="oficio" defaultValue={p.categorias.find((c) => c.principal)?.id} className={campoAdmin}>
+                    {p.categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+                  </select>
+                </label>
+                <button type="submit" className="h-11 rounded-xl bg-tinta px-4 text-sm font-semibold text-white">Cambiar</button>
+              </form>
+            )}
           </section>
         </div>
 

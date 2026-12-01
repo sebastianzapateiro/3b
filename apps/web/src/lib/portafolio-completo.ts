@@ -4,7 +4,7 @@
  */
 import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@las3b/db";
-import { ciudadPrincipal, redesDesdeBase, type Ciudad, type RedesSociales } from "@las3b/shared";
+import { ciudadPrincipal, ordenarOficios, redesDesdeBase, type Ciudad, type RedesSociales } from "@las3b/shared";
 import { urlPublica } from "@/lib/almacenamiento";
 import type { NivelPerfil } from "@/lib/demo";
 import { nivelDePerfil } from "@/lib/nivel";
@@ -215,7 +215,7 @@ export async function obtenerPortafolioCompleto(
         .limit(10),
 
       db
-        .select({ nombre: categorias.nombre, slug: categorias.slug })
+        .select({ nombre: categorias.nombre, slug: categorias.slug, principal: proveedorCategorias.principal })
         .from(proveedorCategorias)
         .innerJoin(categorias, eq(categorias.id, proveedorCategorias.categoriaId))
         .where(eq(proveedorCategorias.proveedorId, p.id)),
@@ -241,6 +241,9 @@ export async function obtenerPortafolioCompleto(
     distribucion[i] = (distribucion[i] ?? 0) + Number(c.total);
   }
 
+  // El oficio principal primero: manda en la URL principal, el título, la descripción y la vista previa.
+  const nombresOrdenados = ordenarOficios(cats.map((c) => c.nombre), cats.find((c) => c.principal)?.nombre);
+  cats.sort((a, b) => nombresOrdenados.indexOf(a.nombre) - nombresOrdenados.indexOf(b.nombre));
   const categoriaPrincipal = cats[0]?.nombre ?? null;
   const localidadPrincipal = locs[0]?.nombre ?? null;
 

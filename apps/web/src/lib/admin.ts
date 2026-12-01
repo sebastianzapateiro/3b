@@ -238,7 +238,7 @@ export async function obtenerRevision(id: string) {
 
   const [cats, locs, docs, insig, servicios, [u]] = await Promise.all([
     db
-      .select({ id: categorias.id, slug: categorias.slug, nombre: categorias.nombre, rut: categorias.exigeRutDesdeAlta, matricula: categorias.exigeMatricula, menores: categorias.exigeInsigniaMenores })
+      .select({ id: categorias.id, slug: categorias.slug, nombre: categorias.nombre, principal: proveedorCategorias.principal, rut: categorias.exigeRutDesdeAlta, matricula: categorias.exigeMatricula, menores: categorias.exigeInsigniaMenores })
       .from(proveedorCategorias)
       .innerJoin(categorias, eq(categorias.id, proveedorCategorias.categoriaId))
       .where(eq(proveedorCategorias.proveedorId, id)),

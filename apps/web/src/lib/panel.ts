@@ -121,11 +121,11 @@ export async function resenasDelProveedor(proveedorId: string) {
 
 export async function perfilEditable(proveedorId: string) {
   const [cats, locsElegidas, todas] = await Promise.all([
-    db.select({ nombre: categorias.nombre, slug: categorias.slug }).from(proveedorCategorias).innerJoin(categorias, eq(categorias.id, proveedorCategorias.categoriaId)).where(eq(proveedorCategorias.proveedorId, proveedorId)),
+    db.select({ id: categorias.id, nombre: categorias.nombre, slug: categorias.slug, principal: proveedorCategorias.principal }).from(proveedorCategorias).innerJoin(categorias, eq(categorias.id, proveedorCategorias.categoriaId)).where(eq(proveedorCategorias.proveedorId, proveedorId)),
     db.select({ id: proveedorLocalidades.localidadId }).from(proveedorLocalidades).where(eq(proveedorLocalidades.proveedorId, proveedorId)),
     db.select({ id: localidades.id, nombre: localidades.nombre, ciudad: localidades.ciudad }).from(localidades).where(eq(localidades.activa, true)).orderBy(asc(localidades.numero)),
   ]);
-  return { categorias: cats.map((c) => c.nombre), slugsOficios: cats.map((c) => c.slug), localidadesElegidas: new Set(locsElegidas.map((l) => l.id)), localidades: todas };
+  return { categorias: cats.map((c) => c.nombre), slugsOficios: cats.map((c) => c.slug), oficios: cats.map((c) => ({ id: c.id, nombre: c.nombre, principal: c.principal })), localidadesElegidas: new Set(locsElegidas.map((l) => l.id)), localidades: todas };
 }
 
 export async function verificacionDelProveedor(proveedorId: string) {

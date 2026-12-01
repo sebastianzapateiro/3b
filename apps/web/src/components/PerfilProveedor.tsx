@@ -111,7 +111,7 @@ export function PerfilProveedor({ proveedor: p }: { proveedor: PortafolioComplet
     fotoGenerica: fotoGenericaPara(p.categorias),
     nombre: p.nombre,
   });
-  const ruta = rutaProveedor(p.slug, oficioPrincipal(p.categorias));
+  const ruta = rutaProveedor(p.slug, oficioPrincipal(p.categorias, p.categoriaPrincipal));
   const url = absoluta(ruta);
   // El clic se registra en `contactos` antes de abrir WhatsApp: es lo que habilita la reseña (regla 4).
   const enlaceWA = p.esEjemplo || !p.whatsapp ? null : `/api/v1/contactos/ir?p=${p.slug}&origen=perfil`;

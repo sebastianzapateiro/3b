@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CasillasLocalidades } from "@/components/panel/CasillasLocalidades";
 import { redirect } from "next/navigation";
-import { opcionesComoTrabaja, REDES, redesDesdeBase } from "@las3b/shared";
+import { opcionesComoTrabaja, REDES, redesDesdeBase, rutaProveedor } from "@las3b/shared";
 import { CampoWhatsapp } from "@/components/CampoWhatsapp";
 import { rutaPublicaDe } from "@/lib/ruta-proveedor";
 import { Aviso } from "@/components/cuenta";
@@ -13,7 +13,7 @@ import { AVISO_SERVICIOS_SALUD, esOficioConAvisoSalud } from "@las3b/shared";
 import { SelectorOficios } from "@/components/panel/SelectorOficios";
 import { urlPublica } from "@/lib/almacenamiento";
 import { parametro } from "@/lib/parametros";
-import { ajustarComoTrabaja, guardarContactoPanel, guardarNegocioPanel, guardarPerfil, guardarRedes, quitarFotoPerfilAccion } from "../actions";
+import { ajustarComoTrabaja, cambiarOficioPrincipal, guardarContactoPanel, guardarNegocioPanel, guardarPerfil, guardarRedes, quitarFotoPerfilAccion } from "../actions";
 
 /** P8 · Perfil del proveedor (CU-34) y, en borrador, datos del negocio del alta (CU-30). Mockup: docs/mockups/Panel_proveedor.md. */
 const campo = "h-13 w-full rounded-campo border-[1.5px] border-borde-campo bg-white px-4 text-base";
@@ -57,6 +57,31 @@ export default async function PerfilPanel({ searchParams }: { searchParams: Prom
         </div>
         <CargaFotoPerfil actual={p.fotoPerfil ? urlPublica(p.fotoPerfil) : null} iniciales={p.nombre.split(" ").map((x) => x[0]).join("").toUpperCase().slice(0, 2)} maxMb={maxMbFoto} quitar={quitarFotoPerfilAccion} />
       </section>
+
+      {e.oficios.length > 1 && (
+        <section id="oficio-principal" className={`${tarjeta} scroll-mt-24`}>
+          <div className="flex flex-col gap-1">
+            <h2 className="font-display text-2xl font-bold">Tu oficio principal</h2>
+            <p className="text-sm leading-normal text-tinta-2">Es por el que más quieres que te encuentren. Va en la dirección de tu página, en el título que ve Google y en la imagen al compartir.</p>
+          </div>
+          <form action={cambiarOficioPrincipal} className="flex flex-col gap-3">
+            <fieldset className="flex flex-col gap-2">
+              <legend className="sr-only">Elige tu oficio principal</legend>
+              {e.oficios.map((o) => (
+                <label key={o.id} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-[1.5px] border-borde-campo px-4 py-2 has-[:checked]:border-verde has-[:checked]:bg-verde-claro">
+                  <input type="radio" name="oficio" value={o.id} defaultChecked={o.principal} required className="size-5 accent-verde" />
+                  <span className="flex min-w-0 flex-col">
+                    <span className="text-[15px] font-semibold">{o.nombre}</span>
+                    <span className="truncate font-mono text-[13px] text-gris">lastresb.com.co{rutaProveedor(p.slug, o.nombre)}</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+            <p className="text-[13px] leading-normal text-gris">Si lo cambias, la dirección anterior sigue funcionando: nadie llega a una página rota.</p>
+            <button type="submit" className="h-11 self-start rounded-xl bg-tinta px-5 text-sm font-semibold text-white">Guardar oficio principal</button>
+          </form>
+        </section>
+      )}
 
       {borrador && (
         <FormularioGuiado id="contacto" action={guardarContactoPanel} className={`${tarjeta} scroll-mt-24`}>

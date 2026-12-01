@@ -10,7 +10,7 @@ import { absoluta } from "@/lib/seo";
 
 export type DatosSitemap = {
   /** Proveedores con ficha indexable (FICHA_INDEXABLE_SQL), con los nombres de sus oficios. */
-  proveedores: { slug: string; actualizado: string; oficios: string[]; /** URLs absolutas de sus fotos reales (perfil y trabajos), para el rastreo de imágenes. */ imagenes?: string[] }[];
+  proveedores: { slug: string; actualizado: string; oficios: string[]; /** Oficio principal elegido (proveedor_categorias.principal). */ principal?: string | null; /** URLs absolutas de sus fotos reales (perfil y trabajos), para el rastreo de imágenes. */ imagenes?: string[] }[];
   /** Localidades con proveedores suficientes (localidadesIndexables). */
   localidades: string[];
   oficios: { oficio: string; total: number; urgentes: number; conPrecio: number; modificado: string | null }[];
@@ -68,7 +68,7 @@ export function construirSitemap(d: DatosSitemap): MetadataRoute.Sitemap {
   // apunta a esta, así que no van en el sitemap (lib/ficha-seo.ts).
   for (const p of d.proveedores) {
     if (p.oficios.length === 0) continue; // una ficha sin oficio no es indexable (lib/indexacion.ts)
-    paginas.push(pagina(rutaPrincipalProveedor(p.slug, p.oficios), 0.8, "weekly", p.actualizado, p.imagenes));
+    paginas.push(pagina(rutaPrincipalProveedor(p.slug, p.oficios, p.principal), 0.8, "weekly", p.actualizado, p.imagenes));
   }
 
   // Páginas por oficio: solo las que cumplen la regla de publicación (lib/publicacion.ts).

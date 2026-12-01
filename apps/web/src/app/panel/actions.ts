@@ -17,6 +17,8 @@ import { quitarFoto, quitarFotoPerfil } from "@/lib/fotos";
 import { opcionesComoTrabaja, PRESENTACION_MAX, redesDesdeFormulario } from "@las3b/shared";
 import { oficioDelServicio, oficiosDelProveedor } from "@/lib/precios";
 import { marcarServicioPrestado } from "@/lib/servicios-prestados";
+import { elegirOficioPrincipal } from "@/lib/oficio-principal";
+import { auditar } from "@/lib/auditoria";
 
 const { proveedores, serviciosProveedor, resenas, respuestasResena, proveedorLocalidades } = schema;
 
@@ -92,6 +94,17 @@ export async function guardarRedes(formData: FormData) {
   revalidatePath("/panel", "layout");
   revalidatePath(`/${proveedor.slug}`);
   return volver("/panel/perfil", { ok: hay ? "Redes guardadas: ya se ven en tu página." : "Quitaste tus redes sociales." });
+}
+
+/** Oficio principal: manda en la URL principal de su página, el título y la vista previa al compartir. */
+export async function cambiarOficioPrincipal(formData: FormData) {
+  const { proveedor, usuario } = await exigirProveedorEditable();
+  const r = await elegirOficioPrincipal(proveedor.id, Number(formData.get("oficio")));
+  if ("error" in r) return volver("/panel/perfil", { error: r.error }, "#oficio-principal");
+  await auditar({ actorId: usuario.id, rol: "proveedor", accion: "oficio_principal_cambiado", objetoTipo: "proveedor", objetoId: proveedor.id, metadatos: { oficio: r.nombre } });
+  revalidatePath("/panel", "layout");
+  revalidatePath(`/${proveedor.slug}`, "layout");
+  return volver("/panel/perfil", { ok: `Listo: ${r.nombre} es ahora tu oficio principal.` }, "#oficio-principal");
 }
 
 /** Pausar muestra «no disponible» en el perfil; reactivar lo vuelve a publicar. Solo si ya fue aprobado. */

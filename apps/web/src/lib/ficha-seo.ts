@@ -17,7 +17,8 @@ export function zonaYCiudad(p: { localidades: string[]; ciudad?: Ciudad }): stri
   return zona ? `${zona}, ${ciudad}` : ciudad;
 }
 
-export const rutaPrincipalDe = (p: Pick<PortafolioCompleto, "slug" | "categorias">) => rutaPrincipalProveedor(p.slug, p.categorias);
+/** URL principal de la ficha: las categorías del portafolio llegan con el oficio principal primero (lib/portafolio-completo.ts). */
+export const rutaPrincipalDe = (p: Pick<PortafolioCompleto, "slug" | "categorias">) => rutaPrincipalProveedor(p.slug, p.categorias, p.categorias[0]);
 
 /**
  * Descripción para buscadores y vista previa: la presentación del proveedor si dice algo; si está vacía, es muy corta

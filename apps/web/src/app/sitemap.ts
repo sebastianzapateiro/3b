@@ -30,14 +30,15 @@ const leerDatos = unstable_cache(
     const proveedores = (await consultar(sql`
       SELECT p.slug, p.updated_at AS actualizado, p.foto_perfil,
              coalesce((SELECT array_agg(coalesce(f.ruta_miniatura, f.ruta) ORDER BY f.orden, f.id) FROM portafolio_fotos f WHERE f.proveedor_id = p.id AND f.estado = 'visible'), ARRAY[]::text[]) AS fotos,
-             coalesce((SELECT array_agg(c.nombre) FROM proveedor_categorias pc JOIN categorias c ON c.id = pc.categoria_id WHERE pc.proveedor_id = p.id AND c.activa), ARRAY[]::text[]) AS oficios
+             coalesce((SELECT array_agg(c.nombre) FROM proveedor_categorias pc JOIN categorias c ON c.id = pc.categoria_id WHERE pc.proveedor_id = p.id AND c.activa), ARRAY[]::text[]) AS oficios,
+             (SELECT c.nombre FROM proveedor_categorias pc JOIN categorias c ON c.id = pc.categoria_id WHERE pc.proveedor_id = p.id AND pc.principal LIMIT 1) AS principal
       FROM proveedores p
-      WHERE ${FICHA_INDEXABLE_SQL}`)) as unknown as { slug: string; actualizado: Date; foto_perfil: string | null; fotos: string[]; oficios: string[] }[];
+      WHERE ${FICHA_INDEXABLE_SQL}`)) as unknown as { slug: string; actualizado: Date; foto_perfil: string | null; fotos: string[]; oficios: string[]; principal: string | null }[];
     const localidades = await localidadesIndexables();
     if (localidades === null) throw new Error("No se pudieron leer las localidades con oferta");
     const aTexto = (d: Date | null) => (d ? new Date(d).toISOString() : null);
     return {
-      proveedores: proveedores.map((p) => ({ slug: p.slug, actualizado: new Date(p.actualizado).toISOString(), oficios: p.oficios, imagenes: imagenesDe(p.foto_perfil, p.fotos) })),
+      proveedores: proveedores.map((p) => ({ slug: p.slug, actualizado: new Date(p.actualizado).toISOString(), oficios: p.oficios, principal: p.principal, imagenes: imagenesDe(p.foto_perfil, p.fotos) })),
       localidades: [...localidades],
       oficios: (await conteosPorOficio()).map((c) => ({ ...c, modificado: aTexto(c.modificado) })),
       combinaciones: (await conteosPorOficioYLocalidad()).map((c) => ({ ...c, modificado: aTexto(c.modificado) })),
