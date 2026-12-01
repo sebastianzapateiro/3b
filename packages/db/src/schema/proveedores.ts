@@ -1,7 +1,8 @@
 /** P3 / B1 / B2 · Proveedores, portafolio, documentos privados e insignias. */
 import {
-  boolean, date, index, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, real, serial, text, timestamp, uuid,
+  boolean, date, index, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, real, serial, text, timestamp, uniqueIndex, uuid,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { user } from "./auth";
 import { categorias, localidades } from "./catalogo";
 
@@ -78,8 +79,13 @@ export const proveedorCategorias = pgTable(
   {
     proveedorId: uuid().notNull().references(() => proveedores.id, { onDelete: "cascade" }),
     categoriaId: integer().notNull().references(() => categorias.id),
+    /** Oficio principal: manda en la URL principal (/nombre/oficio), el título y la vista previa. Uno por proveedor. */
+    principal: boolean().notNull().default(false),
   },
-  (t) => [primaryKey({ columns: [t.proveedorId, t.categoriaId] })],
+  (t) => [
+    primaryKey({ columns: [t.proveedorId, t.categoriaId] }),
+    uniqueIndex("proveedor_categorias_un_principal").on(t.proveedorId).where(sql`${t.principal}`),
+  ],
 );
 
 export const proveedorLocalidades = pgTable(

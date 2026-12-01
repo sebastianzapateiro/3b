@@ -3,6 +3,7 @@
  * sin exigir que termine ni que los demás estén bien: lo que no se puede guardar queda como aviso, nunca se pierde lo ya guardado.
  * Solo en borrador. Para el proveedor con sesión; el documento va cifrado (regla 1) y el vacío de un campo opcional lo borra.
  */
+import { reemplazarOficios } from "@/lib/oficio-principal";
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { z } from "zod";
 import { db, protegerDocumento, schema } from "@las3b/db";
@@ -120,13 +121,12 @@ export async function autoguardarAlta(proveedor: { id: string; estado: string },
     const validas = await db.select({ id: categorias.id, slug: categorias.slug }).from(categorias).where(and(inArray(categorias.id, oficioIds), isNotNull(categorias.padreId), eq(categorias.activa, true)));
     if (validas.length !== oficioIds.length) avisos.categoria = "Uno de los oficios no está disponible.";
     else {
-      const actuales = await db.select({ id: proveedorCategorias.categoriaId }).from(proveedorCategorias).where(eq(proveedorCategorias.proveedorId, proveedor.id));
-      const iguales = actuales.length === oficioIds.length && actuales.every((a) => oficioIds.includes(a.id));
+      const actuales = await db.select({ id: proveedorCategorias.categoriaId, principal: proveedorCategorias.principal }).from(proveedorCategorias).where(eq(proveedorCategorias.proveedorId, proveedor.id));
+      // También cuenta como cambio elegir otro oficio principal (el primero) con los mismos oficios.
+      const iguales = actuales.length === oficioIds.length && actuales.every((a) => oficioIds.includes(a.id)) && actuales.find((a) => a.principal)?.id === oficioIds[0];
       if (!iguales) {
-        await db.transaction(async (tx) => {
-          await tx.delete(proveedorCategorias).where(eq(proveedorCategorias.proveedorId, proveedor.id));
-          await tx.insert(proveedorCategorias).values(oficioIds.map((categoriaId) => ({ proveedorId: proveedor.id, categoriaId })));
-        });
+        // El primer desplegable del alta es «Oficio principal»: el primero que llega es el principal.
+        await db.transaction((tx) => reemplazarOficios(tx, proveedor.id, oficioIds, oficioIds[0]));
         guardados.push("oficios");
         recargar = true;
         slugsOficios = validas.map((v) => v.slug);

@@ -4,6 +4,7 @@
  * B1, B2, B4, B5 · Acciones del backoffice (Server Actions). Cada una exige sesión + rol + 2FA,
  * valida la entrada con zod y deja registro en `auditoria` (regla 3).
  */
+import { elegirOficioPrincipal, reemplazarOficios } from "@/lib/oficio-principal";
 import { registrarEvento } from "@/lib/actividad";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
@@ -194,7 +195,8 @@ export async function crearProveedorAsistido(formData: FormData): Promise<{ erro
   await registrarEvento(id, "creado", { campos: ["creado por el equipo"], clave: `creado:${id}` });
 
   await db.insert(usuarioRoles).values({ usuarioId, rol: "proveedor", asignadoPor: actor.user.id });
-  await db.insert(proveedorCategorias).values(categoriaIds.map((categoriaId) => ({ proveedorId: id, categoriaId })));
+  // Los oficios llegan en el orden en que el equipo los marcó: el primero queda como principal.
+  await reemplazarOficios(db, id, categoriaIds, categoriaIds[0]);
   await db.insert(proveedorLocalidades).values(localidadIds.map((localidadId) => ({ proveedorId: id, localidadId })));
   if (d.servicio) {
     const categoriaServicio = Number(d.servicioCategoria) || categoriaIds[0]!;
@@ -264,6 +266,19 @@ const esquemaPerfilEquipo = z.object({
  * No toca datos sensibles (documento, RUT, nacimiento, dirección, archivos), el estado ni los oficios (cambian las exigencias de RUT y Ley 1918).
  * Queda en la auditoría con quien lo hizo.
  */
+/** El equipo cambia el oficio principal (URL principal, título y vista previa). Queda en la auditoría. */
+export async function cambiarOficioPrincipalEquipo(formData: FormData) {
+  const actor = await exigirBackoffice();
+  const id = uuid.parse(texto(formData, "proveedorId"));
+  const ruta = `/admin/proveedores/${id}`;
+  const r = await elegirOficioPrincipal(id, Number(formData.get("oficio")));
+  if ("error" in r) volver(ruta, { error: r.error });
+  await auditar({ actorId: actor.user.id, rol: actor.rol, accion: "oficio_principal_cambiado", objetoTipo: "proveedor", objetoId: id, metadatos: { oficio: "nombre" in r ? r.nombre : null } });
+  const [p] = await db.select({ slug: proveedores.slug }).from(proveedores).where(eq(proveedores.id, id)).limit(1);
+  if (p) revalidatePath(`/${p.slug}`, "layout");
+  volver(ruta, { ok: `Oficio principal: ${"nombre" in r ? r.nombre : ""}.` });
+}
+
 export async function editarPerfilComoEquipo(formData: FormData) {
   const actor = await exigirBackoffice();
   const id = uuid.parse(texto(formData, "proveedorId"));
@@ -416,8 +431,8 @@ export async function editarTodoComoAdmin(formData: FormData) {
         })
         .where(eq(proveedores.id, id));
       if (d.slug !== antes.slug) await tx.insert(schema.slugsHistorial).values({ slug: antes.slug, proveedorId: id }).onConflictDoNothing();
-      await tx.delete(proveedorCategorias).where(eq(proveedorCategorias.proveedorId, id));
-      await tx.insert(proveedorCategorias).values(categoriaIds.map((categoriaId) => ({ proveedorId: id, categoriaId })));
+      // Conserva el principal si sigue entre los oficios; si se quitó, pasa al primero alfabético.
+      await reemplazarOficios(tx, id, categoriaIds);
       await tx.delete(proveedorLocalidades).where(eq(proveedorLocalidades.proveedorId, id));
       await tx.insert(proveedorLocalidades).values(localidadIds.map((localidadId) => ({ proveedorId: id, localidadId })));
     });

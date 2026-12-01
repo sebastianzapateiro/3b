@@ -18,9 +18,9 @@ import { jsonLdMigas, jsonLdProveedor } from "@/lib/seo";
  */
 type Props = { params: Promise<{ slug: string; oficio?: string }> };
 
-/** Ruta estándar /nombre/oficio: la del oficio pedido o, en /nombre, la del oficio principal. */
+/** Ruta estándar /nombre/oficio: la del oficio pedido o, en /nombre, la del oficio principal (las categorías llegan con él primero). */
 const rutaEstandar = (slug: string, categorias: string[], oficio?: string) =>
-  rutaProveedor(slug, oficio ? categorias.find((c) => segmentoOficio(c) === oficio) : oficioPrincipal(categorias));
+  rutaProveedor(slug, oficio ? categorias.find((c) => segmentoOficio(c) === oficio) : oficioPrincipal(categorias, categorias[0]));
 
 const resolver = cache(async (slug: string) => {
   const demo = RECOMENDADOS_DEMO.find((p) => p.slug === slug);
