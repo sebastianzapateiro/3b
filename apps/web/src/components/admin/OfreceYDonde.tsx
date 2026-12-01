@@ -1,13 +1,8 @@
 "use client";
 
 /**
-<<<<<<< HEAD
- * Alta asistida (CU-51) · "Qué ofrece y dónde": oficios buscables y agrupados por categoría, localidades por zona,
+ * Alta asistida (CU-51) · "Qué ofrece y dónde": oficios buscables y agrupados por categoría, localidades por ciudad y zona (Bogotá y Cartagena),
  * y primer servicio. Mantiene el contrato del formulario: `categoria`, `localidad`, `servicioCategoria`, `servicio`.
-=======
- * Alta asistida (CU-51) · «Qué ofrece y dónde»: oficios, localidades y el primer servicio, con estado propio
- * (el servicio depende de los oficios marcados). Las localidades están en SelectorLocalidades (3 columnas, «Toda Bogotá» y «Toda Cartagena»). Envía los mismos campos de siempre: `categoria`, `localidad`, `servicioCategoria`, `servicio`.
->>>>>>> 3f9124c0d2395acab3bc5189e8fddd86f53d4aa4
  */
 import { useMemo, useState } from "react";
 import { CATEGORIAS, SINONIMOS_POR_OFICIO } from "@las3b/shared";
@@ -16,7 +11,6 @@ import { SelectorServicio, type OficioServicio } from "@/components/panel/Select
 
 type Cat = OficioServicio; // { id, nombre, slug }
 
-<<<<<<< HEAD
 function normalizar(texto: string) {
   return texto
     .normalize("NFD")
@@ -60,13 +54,10 @@ export function OfreceYDonde({
   claseCampo,
 }: {
   cats: Cat[];
-  locs: { id: number; nombre: string }[];
+  locs: { id: number; nombre: string; ciudad: string }[];
   sugeridos: Record<number, string[]>;
   claseCampo: string;
 }) {
-=======
-export function OfreceYDonde({ cats, locs, sugeridos, claseCampo }: { cats: OficioServicio[]; locs: { id: number; nombre: string; ciudad: string }[]; sugeridos: Record<number, string[]>; claseCampo: string }) {
->>>>>>> 3f9124c0d2395acab3bc5189e8fddd86f53d4aa4
   const [oficios, setOficios] = useState<number[]>([]);
   const [busqueda, setBusqueda] = useState("");
   const [abiertas, setAbiertas] = useState<Record<string, boolean>>({});
