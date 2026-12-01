@@ -85,7 +85,7 @@ export const CENTROS_LOCALIDADES: Record<LocalidadSlug, [number, number]> = {
 
 /** Ciudades donde se inscriben proveedores. Bogotá es la principal (Home, SEO); Cartagena solo inscribe y se busca (1 dic 2026). */
 export const CIUDADES = {
-  bogota: { nombre: "Bogotá", todo: "Todo Bogotá" },
+  bogota: { nombre: "Bogotá", todo: "Toda Bogotá" },
   cartagena: { nombre: "Cartagena", todo: "Toda Cartagena" },
 } as const;
 

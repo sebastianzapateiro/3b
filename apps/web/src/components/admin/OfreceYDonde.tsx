@@ -2,7 +2,7 @@
 
 /**
  * Alta asistida (CU-51) · «Qué ofrece y dónde»: oficios, localidades y el primer servicio, con estado propio
- * (el servicio depende de los oficios marcados). Las localidades están en SelectorLocalidades (3 columnas, «Todo Bogotá» y «Toda Cartagena»). Envía los mismos campos de siempre: `categoria`, `localidad`, `servicioCategoria`, `servicio`.
+ * (el servicio depende de los oficios marcados). Las localidades están en SelectorLocalidades (3 columnas, «Toda Bogotá» y «Toda Cartagena»). Envía los mismos campos de siempre: `categoria`, `localidad`, `servicioCategoria`, `servicio`.
  */
 import { useState } from "react";
 import { SelectorLocalidades } from "@/components/admin/SelectorLocalidades";
