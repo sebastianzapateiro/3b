@@ -4,7 +4,7 @@
  * llevan noindex y robots.txt cerrado.
  */
 import type { Metadata } from "next";
-import { MARCA } from "@las3b/shared";
+import { LOCALIDADES_BOGOTA, MARCA } from "@las3b/shared";
 
 export const SITIO_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? `https://${MARCA.dominio}`).replace(/\/$/, "");
 
@@ -32,7 +32,31 @@ export function jsonLdSitio() {
         sameAs: [`https://www.instagram.com/${MARCA.instagram}`],
         contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: MARCA.correo, url: absoluta("/reclamos"), areaServed: "CO", availableLanguage: "es" },
         description: DESCRIPCION,
-        areaServed: { "@type": "City", name: "Bogotá", containedInPlace: { "@type": "Country", name: "Colombia" } },
+        knowsAbout: [
+          "Plomería a domicilio",
+          "Electricidad residencial",
+          "Trasteos y acarreos",
+          "Mantenimiento de computadores",
+          "Aseo doméstico y limpieza profunda",
+          "Pintura y remodelaciones",
+          "Cerrajería",
+          "Instalación y mantenimiento de gasodomésticos",
+          "Clases particulares y refuerzo escolar",
+          "Reparación de electrodomésticos",
+          "Carpintería",
+          "Servicios para el hogar en Bogotá",
+        ],
+        areaServed: {
+          "@type": "City",
+          name: "Bogotá, D.C.",
+          "@id": `${absoluta("/")}#bogota`,
+          containedInPlace: { "@type": "Country", name: "Colombia" },
+          containsPlace: LOCALIDADES_BOGOTA.map((l) => ({
+            "@type": "AdministrativeArea",
+            name: l.nombre,
+            containedInPlace: { "@type": "City", name: "Bogotá, D.C." },
+          })),
+        },
       },
       {
         "@type": "WebSite",
