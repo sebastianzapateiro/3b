@@ -3,7 +3,7 @@ import { oficioPrincipal, REDES, rutaProveedor, type ClaveRed } from "@las3b/sha
 import { avatarClass, getAvatarInfo } from "@/lib/avatar-helper";
 import { AccionesPerfil } from "@/components/AccionesPerfil";
 import { MarcaPerfilPublico } from "@/components/ayuda/MarcaPerfilPublico";
-import { FotoTrabajo } from "@/components/FotoTrabajo";
+import { GaleriaTrabajos } from "@/components/GaleriaTrabajos";
 import { Insignia } from "@/components/Insignia";
 import { Resena } from "@/components/Resena";
 import { NivelPerfilMarca } from "@/components/TarjetaProveedor";
@@ -233,9 +233,7 @@ export function PerfilProveedor({ proveedor: p }: { proveedor: PortafolioComplet
                 <h2 className={h2}>Trabajos</h2>
                 {p.fotos.length > 3 && <span className="text-sm font-semibold text-gris">{p.fotos.length} fotos</span>}
               </div>
-              <div className="grid grid-cols-3 gap-2 lg:grid-cols-4 lg:gap-2.5">
-                {p.fotos.slice(0, 4).map((f, i, lista) => <FotoTrabajo key={f.id} foto={f} oficio={p.categoriaPrincipal} posicion={i + 1} total={lista.length} />)}
-              </div>
+              <GaleriaTrabajos fotos={p.fotos} oficio={p.categoriaPrincipal} />
             </section>
           )}
 

@@ -187,6 +187,21 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
                 Los datos se conservan bloqueados hasta el {fecha(elegido.conservarHasta)} (CU-27).
               </p>
             </div>
+            {/* El correo de una cuenta bloqueada sigue ocupado: borrarla del todo es la única forma de volver a registrarlo. */}
+            <form action={eliminarUsuario} className="mt-4 flex flex-col gap-3 rounded-[20px] border border-[#F0C9BE] bg-white p-[22px]">
+              <input type="hidden" name="usuarioId" value={elegido.id} />
+              <input type="hidden" name="fuerza" value="1" />
+              <h2 className="font-display text-xl font-bold">Borrar del todo y liberar el correo</h2>
+              <p className="text-[13px] leading-[1.45] text-gris">
+                Mientras la cuenta esté bloqueada, nadie puede registrarse con <b>{elegido.correo}</b>. Esto borra la cuenta, su perfil y sus contactos
+                para que el correo se pueda usar de nuevo. No se puede deshacer.
+              </p>
+              <label htmlFor="motivo-liberar" className="text-sm font-semibold">Motivo (opcional)</label>
+              <input id="motivo-liberar" name="motivo" placeholder="Ej: la persona quiere volver a inscribirse" className={campoAdmin} />
+              <label htmlFor="confirmacion-liberar" className="text-sm font-semibold">Para confirmar, escribe <b>{elegido.correo}</b></label>
+              <input id="confirmacion-liberar" name="confirmacion" required autoComplete="off" className={campoAdmin} />
+              <button type="submit" className="h-11 self-start rounded-xl bg-ladrillo px-4 text-sm font-bold text-white">Borrar y liberar el correo</button>
+            </form>
           </Modal>
         )}
 

@@ -126,19 +126,20 @@ const altaAsistida = z.object({
   fuente: z.enum(VALORES_FUENTE).optional().or(z.literal("").transform(() => undefined)),
 });
 
-export async function crearProveedorAsistido(formData: FormData) {
+/** Alta asistida (CU-51). Un error de validación se devuelve (no redirige) para que el formulario conserve lo escrito. */
+export async function crearProveedorAsistido(formData: FormData): Promise<{ error: string } | undefined> {
   const actor = await exigirBackoffice();
   const crudo: Record<string, FormDataEntryValue> = Object.fromEntries([...formData.entries()].filter(([, v]) => typeof v === "string"));
   // Si el equipo la escribe a mano, la dirección se normaliza («Jorge Plomería» → «jorge-plomeria») en vez de rechazarla.
   crudo.slug = sugerirSlug(String(crudo.slug ?? ""));
   const r = altaAsistida.safeParse(crudo);
-  if (!r.success) volver("/admin/proveedores/nuevo", { error: r.error.issues[0]?.message ?? "Revisa los datos." });
+  if (!r.success) return { error: r.error.issues[0]?.message ?? "Revisa los datos." };
   const d = r.data;
 
   const categoriaIds = formData.getAll("categoria").map(Number).filter(Number.isInteger);
   const localidadIds = formData.getAll("localidad").map(Number).filter(Number.isInteger);
-  if (categoriaIds.length === 0) volver("/admin/proveedores/nuevo", { error: "Elige al menos una categoría." });
-  if (d.servicio && d.servicioCategoria && !categoriaIds.includes(Number(d.servicioCategoria))) volver("/admin/proveedores/nuevo", { error: "El oficio del servicio debe ser uno de los oficios elegidos." });
+  if (categoriaIds.length === 0) return { error: "Elige al menos una categoría." };
+  if (d.servicio && d.servicioCategoria && !categoriaIds.includes(Number(d.servicioCategoria))) return { error: "El oficio del servicio debe ser uno de los oficios elegidos." };
   // Localidad opcional para el equipo: sin ninguna se toma «Todo Bogotá» (todas), para que el perfil aparezca en las búsquedas.
   if (localidadIds.length === 0) {
     const todas = await db.select({ id: schema.localidades.id }).from(schema.localidades);
@@ -154,11 +155,11 @@ export async function crearProveedorAsistido(formData: FormData) {
     slug = await slugLibre(slug || sugerirSlug(d.nombrePublico));
   } else {
     const [existe] = await db.select({ id: proveedores.id }).from(proveedores).where(eq(proveedores.slug, slug)).limit(1);
-    if (existe) volver("/admin/proveedores/nuevo", { error: "Esa dirección de página ya está en uso." });
+    if (existe) return { error: "Esa dirección de página ya está en uso." };
   }
   if (d.correo) {
     const [cuenta] = await db.select({ id: user.id }).from(user).where(eq(user.email, d.correo.toLowerCase())).limit(1);
-    if (cuenta) volver("/admin/proveedores/nuevo", { error: "Ya hay una cuenta con ese correo. Si es la misma persona, que entre y se registre como proveedor desde su cuenta." });
+    if (cuenta) return { error: "Ya hay una cuenta con ese correo. Si es la misma persona, que entre y se registre como proveedor desde su cuenta." };
   }
 
   const segmento = d.tipo === "empresa" ? "empresa" : d.rut === "si" ? "independiente_con_rut" : "independiente_sin_rut";
@@ -654,10 +655,8 @@ export async function eliminarUsuario(formData: FormData) {
     motivo: texto(formData, "motivo") || undefined, metadatos: { modo: r.modo, correo: r.correo, force: fuerza },
   });
   revalidatePath("/admin", "layout");
-  if (r.modo === "borrada") volver("/admin/usuarios", { ok: `Cuenta ${r.correo} eliminada por completo: no tenía historial.` });
-  if (fuerza) {
-    // Modo forzado: el correo queda liberado para reutilización
-    volver("/admin/usuarios", { u: usuarioId, ok: `Cuenta ${r.correo} eliminada forzadamente: correo liberado para reutilización.` });
+  if (r.modo === "borrada") {
+    volver("/admin/usuarios", { ok: fuerza ? `Cuenta ${r.correo} borrada del todo: el correo ya se puede volver a registrar.` : `Cuenta ${r.correo} eliminada por completo: no tenía historial.` });
   }
   volver("/admin/usuarios", { u: usuarioId, ok: "La cuenta tenía historial: quedó bloqueada, sin acceso, con el perfil oculto y sus reseñas anónimas. Los datos se conservan según CU-27." });
 }

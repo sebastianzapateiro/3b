@@ -88,7 +88,7 @@ Definición de terminado para todas: `pnpm typecheck` y `pnpm build` pasan, la p
 > - **Ayuda para proveedores:** botón flotante, panel y solicitudes en `/admin/solicitudes-ayuda`; conteo de clics (`ClicsAnalitica`, `NEXT_PUBLIC_GTM_ID`). Migración `0018` aplicada (5 nov) y Tag Manager `GTM-P3DSRWVH` configurado (6 nov).
 > - **Pendientes de producción:** `pnpm db:seed` (nombres nuevos del catálogo; sin confirmar si ya se corrió), perfiles sin perfil de proveedor (botón en `/admin/usuarios`). Migraciones hasta `0020` ya aplicadas (6 nov).
 > - **Servicios «Otro servicio»:** se publican al instante (`servicios_proveedor.visible = true`), sin revisión ni marca de que fueron escritos a mano. *Por decidir con el dueño:* revisión previa o cola posterior en `/admin/moderacion` (y desde ahí sumarlos a `serviciosSugeridos`).
-> - **Alta asistida (6 nov):** la dirección escrita a mano se normaliza en el servidor (antes salía «Solo minúsculas, números y guiones…» y se perdía el formulario). *Pendiente:* conservar los datos cuando hay un error de validación.
+> - **Alta asistida (6 nov):** la dirección escrita a mano se normaliza en el servidor (antes salía «Solo minúsculas, números y guiones…» y se perdía el formulario). **Hecho (30 nov):** un error de validación ya no borra lo escrito: `crearProveedorAsistido` devuelve `{ error }` y `components/admin/FormularioAltaAsistida.tsx` envía sin recargar y muestra el aviso arriba. Sin probar en pantalla.
 >
 > **Cambio (5 nov 2026): registro solo para proveedores, en dos tiempos.** `/ingreso` ya no pregunta «¿Cómo quieres usar LasTresB?»: es el ingreso y registro de proveedores. El registro de cliente solo aparece si se llega a calificar un servicio (`destino` = `/…/calificar`), porque la reseña exige cuenta; los clientes dejan nombre y WhatsApp al contactar al proveedor («Escríbele a …»). **Registro básico:** nombre público, correo, WhatsApp, clave y 1 a 3 oficios (`oficios` viaja en el registro; `lib/auth.ts` lo exige y `crearBorrador` los guarda). Con eso queda creado el perfil (borrador) y lo siguiente es **crear los servicios** (`rutaInicialProveedor` → `/panel/servicios?bienvenida=1`); luego el resto del perfil. Tareas en este orden: contacto, oficios, servicios, cómo trabaja y su página, localidades, identidad, y lo opcional. Mientras falte cualquier paso (opcionales incluidos), el panel de un proveedor ya enviado o publicado muestra la franja «Tu perfil está al N %. Complétalo…». Faltan: ayuda para inscripción (`solicitudes_ayuda_inscripcion`, botón flotante, B7); migración `0018` aplicada el 5 nov 2026.
 >
@@ -144,7 +144,7 @@ Todo lo anterior (SEO del 10 nov, Cómo funciona, alta de una página y tarjetas
 2. SEO: revisar un proveedor real con varios oficios (canonical de las URL secundarias hacia la principal) y enviar el sitemap en Search Console y Bing.
 3. GA4: marcar `contacto_proveedor` y `registro_proveedor` como eventos clave y publicar el contenedor en Tag Manager.
 4. Decidir la revisión de los servicios «Otro servicio» (previa o posterior).
-5. Alta asistida: conservar lo escrito cuando hay un error de validación.
+5. ~~Alta asistida: conservar lo escrito cuando hay un error de validación.~~ Hecho el 30 nov (falta probar en pantalla).
 
 ## Ajustes de SEO técnico, 28 nov 2026
 
