@@ -6,6 +6,9 @@ import { pendientesAlta, type AltaProveedor } from "@/lib/alta-proveedor";
 import { exigirProveedor, resumenPanel } from "@/lib/panel";
 import { cambiarPausa } from "./actions";
 import { auth } from "@/lib/auth";
+import { CompartirPagina } from "@/components/panel/CompartirPagina";
+import { rutaPublicaDe } from "@/lib/ruta-proveedor";
+import { SITIO_URL } from "@/lib/seo";
 
 /**
  * P8 · Resumen del panel del proveedor. En borrador es la guía del alta (CU-30): avance, siguiente paso y la
@@ -22,6 +25,7 @@ export default async function Resumen({ searchParams }: { searchParams: Promise<
   const borrador = p.estado === "borrador";
   const [r, alta] = await Promise.all([resumenPanel(p.id), pendientesAlta(p.id)]);
   const visible = p.estado === "aprobado" || p.estado === "en_revision";
+  const urlPublica = `${SITIO_URL}${await rutaPublicaDe(p.id, p.slug)}`;
 
 // Verificamos si el usuario tiene el correo verificado para mostrar aviso no bloqueante
   const sesion = await auth.api.getSession({ headers: await headers() });
@@ -74,6 +78,12 @@ export default async function Resumen({ searchParams }: { searchParams: Promise<
               <span className="flex flex-col gap-0.5"><span className="text-sm font-semibold text-gris">Tu perfil</span>{alta.siguiente ? <Link href={alta.siguiente.href} className="text-[13px] font-semibold text-verde">Completar: {alta.siguiente.titulo.toLowerCase()}</Link> : <span className="text-[13px] text-gris">Completo</span>}</span>
             </div>
           </section>
+
+          {visible && (
+            <section className={`${tarjeta} p-5 sm:p-6`}>
+              <CompartirPagina url={urlPublica} nombre={p.nombre} />
+            </section>
+          )}
 
           <section className={`${tarjeta} flex flex-wrap items-center justify-between gap-3 p-5 sm:p-6`}>
             <div className="flex flex-col gap-1">
