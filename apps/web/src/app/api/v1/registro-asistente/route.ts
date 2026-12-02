@@ -70,7 +70,10 @@ export async function POST(req: Request) {
   try {
     const res = await registrarDesdeAsistente(r.data, fotos, req);
     if ("error" in res) return NextResponse.json(res, { status: 400 });
-    return NextResponse.json(res);
+    const { cookies, ...body } = res;
+    const respuesta = NextResponse.json(body);
+    for (const c of cookies ?? []) respuesta.headers.append("set-cookie", c);
+    return respuesta;
   } catch (e) {
     console.error("[registro-asistente] Error inesperado:", e);
     return NextResponse.json({ error: "No pudimos crear tu perfil en este momento. Intenta de nuevo." }, { status: 503 });

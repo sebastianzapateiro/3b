@@ -2,8 +2,8 @@
 
 /**
  * A0 / P3 · Chat guiado paso a paso para registrar proveedores (CU-30).
- * Determinístico (sin LLM): un asesor virtual de LasTresB guía 7 pasos y crea la cuenta por API.
- * El progreso se guarda en sessionStorage; los archivos de foto solo viven en memoria durante la sesión.
+ * Determinístico (sin LLM): un asesor virtual de LasTresB guía 6 pasos y crea la cuenta por API.
+ * El progreso se guarda en sessionStorage.
  */
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -12,8 +12,7 @@ import { CampoWhatsapp } from "@/components/CampoWhatsapp";
 import { enviarEvento } from "@/lib/analitica-eventos";
 
 const CLAVE = "ayuda_registro_asistente_v1";
-const MAX_FOTOS = 3;
-const PASOS_TOTAL = 7;
+const PASOS_TOTAL = 6;
 
 type Datos = {
   paso: number;
@@ -24,7 +23,6 @@ type Datos = {
   otroOficio: string;
   localidades: string[];
   todaBogota: boolean;
-  declaraAutoriaFotos: boolean;
   mayorDeEdad: boolean;
   aceptaTerminos: boolean;
   completado: boolean;
@@ -32,15 +30,29 @@ type Datos = {
 
 const VACIO: Datos = {
   paso: 1, nombre: "", whatsapp: "", correo: "", oficios: [], otroOficio: "", localidades: [], todaBogota: false,
-  declaraAutoriaFotos: false, mayorDeEdad: false, aceptaTerminos: false, completado: false,
+  mayorDeEdad: false, aceptaTerminos: false, completado: false,
 };
+
+function normalizarPaso(p: Partial<Datos>): number {
+  if (p.completado) return 7;
+  const paso = typeof p.paso === "number" ? p.paso : 1;
+  // Compatibilidad con sesiones anteriores que incluían el paso de fotos (7 pasos).
+  if (paso <= 5) return Math.max(1, paso);
+  if (paso === 6) return 6; // antes: fotos; ahora: confirmación
+  return 6;
+}
 
 function cargar(): Datos {
   try {
     const raw = sessionStorage.getItem(CLAVE);
     if (!raw) return VACIO;
     const p = JSON.parse(raw) as Partial<Datos>;
-    return { ...VACIO, ...p, oficios: Array.isArray(p.oficios) ? p.oficios.filter((s): s is string => typeof s === "string") : [], localidades: Array.isArray(p.localidades) ? p.localidades.filter((s): s is string => typeof s === "string") : [] };
+    const base = {
+      ...VACIO, ...p,
+      oficios: Array.isArray(p.oficios) ? p.oficios.filter((s): s is string => typeof s === "string") : [],
+      localidades: Array.isArray(p.localidades) ? p.localidades.filter((s): s is string => typeof s === "string") : [],
+    };
+    return { ...base, paso: normalizarPaso(p) };
   } catch { return VACIO; }
 }
 function guardar(d: Datos) { try { sessionStorage.setItem(CLAVE, JSON.stringify(d)); } catch {} }
@@ -82,7 +94,6 @@ const btnSuave = `${btn} border-[1.5px] border-borde-campo text-tinta hover:bord
 
 export function ChatRegistroProveedor({ alCerrar }: { alCerrar: () => void }) {
   const [d, setD] = useState<Datos>(VACIO);
-  const [fotos, setFotos] = useState<File[]>([]);
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [verificandoCorreo, setVerificandoCorreo] = useState(false);
@@ -91,6 +102,7 @@ export function ChatRegistroProveedor({ alCerrar }: { alCerrar: () => void }) {
   const finRef = useRef<HTMLDivElement>(null);
   const completadoRef = useRef(false);
   const [listo, setListo] = useState(false);
+  const [sesionActiva, setSesionActiva] = useState(false);
 
   useEffect(() => { const c = cargar(); setD(c); if (c.completado) { setListo(true); completadoRef.current = true; } }, []);
   useEffect(() => { guardar(d); }, [d]);
@@ -146,18 +158,11 @@ export function ChatRegistroProveedor({ alCerrar }: { alCerrar: () => void }) {
     enviarEvento("registro_chat_paso", { paso: 5 });
     patch({ paso: Math.max(d.paso, 6) });
   }
-  function enviarFotos() {
-    if (fotos.length > MAX_FOTOS) return setError(`Puedes subir máximo ${MAX_FOTOS} fotos.`);
-    if (fotos.length > 0 && !d.declaraAutoriaFotos) return setError("Confirma que las fotos son de tu trabajo y puedes publicarlas.");
-    enviarEvento("registro_chat_paso", { paso: 6 });
-    patch({ paso: Math.max(d.paso, 7) });
-  }
 
   async function enviarRegistro() {
     if (completadoRef.current) return;
     if (!d.mayorDeEdad) return setError("Debes declarar que eres mayor de edad.");
     if (!d.aceptaTerminos) return setError("Debes aceptar los términos y la política de datos.");
-    if (fotos.length > 0 && !d.declaraAutoriaFotos) return setError("Confirma que las fotos son de tu trabajo y puedes publicarlas.");
     setEnviando(true);
     setError("");
     try {
@@ -172,16 +177,21 @@ export function ChatRegistroProveedor({ alCerrar }: { alCerrar: () => void }) {
       d.localidades.forEach((s) => fd.append("localidades", s));
       fd.set("declaraMayorDeEdad", "true");
       fd.set("aceptaTerminos", "true");
-      fd.set("declaraAutoriaFotos", d.declaraAutoriaFotos ? "true" : "false");
-      fotos.forEach((f) => fd.append("fotos", f));
-      const r = await fetch("/api/v1/registro-asistente", { method: "POST", body: fd });
+      fd.set("declaraAutoriaFotos", "false");
+      const r = await fetch("/api/v1/registro-asistente", { method: "POST", body: fd, credentials: "include" });
       const j = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (!r.ok || !j.ok) return setError(j.error ?? "No pudimos crear tu perfil. Intenta de nuevo.");
       completadoRef.current = true;
-      enviarEvento("registro_chat_paso", { paso: 7 });
+      enviarEvento("registro_chat_paso", { paso: 6 });
       enviarEvento("registro_chat_completado", { metodo: "asistente_chat" });
+      let activa = false;
+      try {
+        const yo = await fetch("/api/v1/yo", { credentials: "include", cache: "no-store" });
+        activa = yo.ok;
+      } catch {}
+      setSesionActiva(activa);
       setListo(true);
-      patch({ completado: true, paso: 8 });
+      patch({ completado: true, paso: 7 });
       limpiar();
     } catch {
       setError("No pudimos crear tu perfil. Revisa tu conexión e intenta de nuevo.");
@@ -203,13 +213,11 @@ export function ChatRegistroProveedor({ alCerrar }: { alCerrar: () => void }) {
   }
   function toggleLocalidad(slug: string) {
     setError("");
-    // «Toda Bogotá» y «Toda Cartagena» reemplazan las casillas sueltas de su ciudad, sin tocar las de la otra.
     if (slug === "toda-bogota") { patch({ todaBogota: !d.todaBogota, localidades: d.localidades.filter(esDeCartagena) }); return; }
     setD((x) => {
       const ya = x.localidades.includes(slug);
       if (slug === "toda-cartagena") return { ...x, localidades: ya ? x.localidades.filter((s) => s !== slug) : [...x.localidades.filter((s) => !esDeCartagena(s)), slug] };
       const cartagena = esDeCartagena(slug);
-      // Una zona suelta quita el «Toda…» de su ciudad.
       const resto = x.localidades.filter((s) => s !== slug && !(cartagena && s === "toda-cartagena"));
       return { ...x, todaBogota: cartagena ? x.todaBogota : false, localidades: ya ? resto : [...resto, slug] };
     });
@@ -221,10 +229,8 @@ export function ChatRegistroProveedor({ alCerrar }: { alCerrar: () => void }) {
 
   return (
     <div className="mt-3 flex min-h-0 flex-col">
-      <div className="flex max-h-[52dvh] flex-col gap-3 overflow-y-auto pr-1 sm:max-h-[56dvh]" aria-live="polite">
-        {burbujaBot("Hola, soy del equipo de LasTresB. Te ayudo a crear tu perfil de proveedor paso a paso. Solo te tomará unos minutos.")}
-
-        {d.paso >= 1 && burbujaBot("Paso 1 de 7: ¿Cómo te llamas o cómo quieres que te vean tus clientes?")}
+      <div className="flex max-h-[52dvh] flex-col gap-3 overflow-y-auto pr-1 sm:max-h-[60dvh]" aria-live="polite">
+        {d.paso >= 1 && burbujaBot("Hola. Te ayudaré con tu inscripción. Indícame tu nombre o cómo quieres que te vean tus clientes.")}
         {d.nombre && d.paso > 1 && burbujaUsuario(d.nombre, d.paso <= 2 ? () => volver(1) : undefined)}
         {d.paso === 1 && (
           <form onSubmit={(e) => { e.preventDefault(); enviarNombre(new FormData(e.currentTarget)); }} className="ml-10 flex flex-col gap-2">
@@ -233,7 +239,7 @@ export function ChatRegistroProveedor({ alCerrar }: { alCerrar: () => void }) {
           </form>
         )}
 
-        {d.paso >= 2 && burbujaBot("Paso 2 de 7: ¿Cuál es tu WhatsApp? Así te contactan los clientes.")}
+        {d.paso >= 2 && burbujaBot("¿Cuál es tu WhatsApp? Así te contactan los clientes.")}
         {d.whatsapp && d.paso > 2 && burbujaUsuario(d.whatsapp, d.paso <= 3 ? () => volver(2) : undefined)}
         {d.paso === 2 && (
           <form onSubmit={(e) => { e.preventDefault(); enviarWhatsapp(new FormData(e.currentTarget)); }} className="ml-10 flex flex-col gap-2">
@@ -242,7 +248,7 @@ export function ChatRegistroProveedor({ alCerrar }: { alCerrar: () => void }) {
           </form>
         )}
 
-        {d.paso >= 3 && burbujaBot("Paso 3 de 7: ¿Cuál es tu correo? Lo usaremos para crear tu cuenta y enviarte notificaciones.")}
+        {d.paso >= 3 && burbujaBot("¿Cuál es tu correo? Lo usaremos para crear tu cuenta y enviarte notificaciones.")}
         {d.correo && d.paso > 3 && burbujaUsuario(d.correo, d.paso <= 4 ? () => volver(3) : undefined)}
         {d.paso === 3 && (
           <form onSubmit={(e) => { e.preventDefault(); void enviarCorreo(new FormData(e.currentTarget)); }} className="ml-10 flex flex-col gap-2">
@@ -251,7 +257,7 @@ export function ChatRegistroProveedor({ alCerrar }: { alCerrar: () => void }) {
           </form>
         )}
 
-        {d.paso >= 4 && burbujaBot("Paso 4 de 7: ¿A qué te dedicas? Elige hasta 3 oficios del catálogo.")}
+        {d.paso >= 4 && burbujaBot("¿A qué te dedicas? Elige hasta 3 oficios del catálogo.")}
         {d.paso > 4 && nombresOficios.length > 0 && burbujaUsuario(nombresOficios.join(", "), d.paso <= 5 ? () => volver(4) : undefined)}
         {d.paso === 4 && (
           <div className="ml-10 flex flex-col gap-2">
@@ -289,13 +295,18 @@ export function ChatRegistroProveedor({ alCerrar }: { alCerrar: () => void }) {
               )}
               <button type="button" onClick={() => toggleOficio("otro")} className={`mt-1 min-h-11 rounded-full px-3 text-sm font-semibold ${d.oficios.includes("otro") ? "bg-verde text-white" : "bg-amarillo-suave text-tinta"}`}>Otro</button>
             </div>
-            {d.oficios.includes("otro") && <input value={d.otroOficio} onChange={(e) => patch({ otroOficio: e.target.value })} maxLength={120} placeholder="¿Cuál es tu oficio?" className={campo} aria-label="Otro oficio" />}
+            {d.oficios.includes("otro") && (
+              <div className="flex flex-col gap-1.5">
+                <input value={d.otroOficio} onChange={(e) => patch({ otroOficio: e.target.value })} maxLength={120} placeholder="¿Cuál es tu oficio?" className={campo} aria-label="Otro oficio" />
+                <p className="text-[13px] leading-snug text-amarillo-oscuro">El equipo revisará este oficio y lo asignará o ajustará al aprobar tu perfil. Además, elige al menos un oficio del catálogo.</p>
+              </div>
+            )}
             <p className="text-[13px] text-gris">Seleccionados: {d.oficios.length}/3</p>
             <div className="flex gap-2"><button type="button" onClick={() => volver(3)} className={`${btnSuave} flex-1`}>Atrás</button><button type="button" onClick={enviarOficios} className={`${btnPrimario} flex-[1.4]`}>Continuar</button></div>
           </div>
         )}
 
-        {d.paso >= 5 && burbujaBot("Paso 5 de 7: ¿En qué localidades o zonas trabajas? Estamos en Bogotá y en Cartagena.")}
+        {d.paso >= 5 && burbujaBot("¿En qué localidades o zonas trabajas? Estamos en Bogotá y en Cartagena.")}
         {d.paso > 5 && nombresLoc.length > 0 && burbujaUsuario(nombresLoc.join(", "), d.paso <= 6 ? () => volver(5) : undefined)}
         {d.paso === 5 && (
           <div className="ml-10 flex flex-col gap-2">
@@ -318,39 +329,8 @@ export function ChatRegistroProveedor({ alCerrar }: { alCerrar: () => void }) {
           </div>
         )}
 
-        {d.paso >= 6 && burbujaBot("Paso 6 de 7: ¿Quieres mostrar fotos de tus trabajos? Es opcional, pero ayuda mucho a que te contacten.")}
-        {d.paso > 6 && burbujaUsuario(fotos.length > 0 ? `${fotos.length} foto(s) adjunta(s)` : "Lo haré después", d.paso <= 7 ? () => volver(6) : undefined)}
-        {d.paso === 6 && (
-          <div className="ml-10 flex flex-col gap-2">
-            <label className={`flex min-h-11 items-center justify-center rounded-campo border-[1.5px] border-dashed border-borde-campo px-4 text-sm font-semibold text-tinta ${fotos.length >= MAX_FOTOS ? "opacity-50" : "cursor-pointer hover:border-tinta"}`}>
-              Adjuntar fotos (JPG o PNG)
-              <input type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple className="sr-only" disabled={fotos.length >= MAX_FOTOS}
-                onChange={(e) => { const sel = Array.from(e.currentTarget.files ?? []); e.currentTarget.value = ""; setFotos((prev) => [...prev, ...sel].slice(0, MAX_FOTOS)); setError(""); }} />
-            </label>
-            {fotos.length > 0 && (
-              <div className="flex flex-col gap-1">
-                {fotos.map((f, i) => (
-                  <div key={`${f.name}-${i}`} className="flex items-center justify-between gap-2 rounded-lg bg-piedra px-3 py-2 text-sm">
-                    <span className="truncate">{f.name}</span>
-                    <button type="button" onClick={() => setFotos((prev) => prev.filter((_, j) => j !== i))} className="min-h-11 px-2 font-semibold text-ladrillo-oscuro">Quitar</button>
-                  </div>
-                ))}
-                <label className="flex min-h-11 items-start gap-2 text-[13px] text-tinta-2">
-                  <input type="checkbox" checked={d.declaraAutoriaFotos} onChange={(e) => patch({ declaraAutoriaFotos: e.target.checked })} className="mt-0.5 size-[18px] flex-none accent-verde" />
-                  <span>Confirmo que estas fotos son de mis trabajos y puedo publicarlas.</span>
-                </label>
-              </div>
-            )}
-            <div className="flex gap-2">
-              <button type="button" onClick={() => volver(5)} className={`${btnSuave} flex-1`}>Atrás</button>
-              <button type="button" onClick={() => { setFotos([]); setError(""); setD((x) => ({ ...x, declaraAutoriaFotos: false, paso: Math.max(x.paso, 7) })); }} className={`${btnSuave} flex-1`}>Omitir por ahora</button>
-            </div>
-            <button type="button" onClick={enviarFotos} className={btnPrimario}>Continuar</button>
-          </div>
-        )}
-
-        {d.paso >= 7 && !listo && burbujaBot("Paso 7 de 7: Revisa tus datos y confirma para crear tu perfil.")}
-        {d.paso === 7 && !listo && (
+        {d.paso >= 6 && !listo && burbujaBot("Revisa tus datos y confirma para crear tu perfil.")}
+        {d.paso === 6 && !listo && (
           <div className="ml-10 flex flex-col gap-3">
             <div className="rounded-xl bg-piedra px-3.5 py-3 text-sm text-tinta">
               <p><b>Nombre:</b> {d.nombre}</p>
@@ -358,7 +338,6 @@ export function ChatRegistroProveedor({ alCerrar }: { alCerrar: () => void }) {
               <p><b>Correo:</b> {d.correo}</p>
               <p><b>Oficios:</b> {nombresOficios.join(", ") || "—"}</p>
               <p><b>Localidades:</b> {nombresLoc.join(", ") || "—"}</p>
-              <p><b>Fotos:</b> {fotos.length > 0 ? `${fotos.length} foto(s)` : "Por ahora no"}</p>
             </div>
             <label className="flex min-h-11 items-start gap-2.5 text-[13px] leading-snug text-tinta-2">
               <input type="checkbox" checked={d.mayorDeEdad} onChange={(e) => patch({ mayorDeEdad: e.target.checked })} className="mt-0.5 size-[18px] flex-none accent-verde" />
@@ -368,16 +347,26 @@ export function ChatRegistroProveedor({ alCerrar }: { alCerrar: () => void }) {
               <input type="checkbox" checked={d.aceptaTerminos} onChange={(e) => patch({ aceptaTerminos: e.target.checked })} className="mt-0.5 size-[18px] flex-none accent-verde" />
               <span>Acepto los <Link href="/terminos-proveedores" target="_blank" className="font-semibold underline">términos para proveedores</Link> y autorizo el <Link href="/privacidad" target="_blank" className="font-semibold underline">tratamiento de mis datos personales</Link> (Ley 1581).</span>
             </label>
-            <div className="flex gap-2"><button type="button" onClick={() => volver(6)} className={`${btnSuave} flex-1`}>Atrás</button><button type="button" onClick={() => void enviarRegistro()} disabled={enviando} className={`${btnPrimario} flex-[1.4]`}>{enviando ? "Creando perfil…" : "Enviar y crear perfil"}</button></div>
+            <div className="flex gap-2"><button type="button" onClick={() => volver(5)} className={`${btnSuave} flex-1`}>Atrás</button><button type="button" onClick={() => void enviarRegistro()} disabled={enviando} className={`${btnPrimario} flex-[1.4]`}>{enviando ? "Creando perfil…" : "Enviar y crear perfil"}</button></div>
           </div>
         )}
 
         {listo && (
           <div className="flex flex-col gap-3">
-            {burbujaBot("¡Listo! Creamos tu perfil de proveedor. Te enviamos un correo para confirmar tu cuenta. Nuestro equipo revisará tu perfil y, mientras tanto, puedes completar tu información.")}
+            {burbujaBot(
+              sesionActiva
+                ? "¡Listo! Creamos tu borrador de proveedor. Ya puedes completar tus tarifas, fotos y datos para enviarlo a revisión."
+                : "¡Listo! Tu borrador de proveedor quedó guardado. Te quedan 2 pasos: 1) Revisa tu correo (o ingresa con tu correo) para entrar a tu cuenta. 2) Completa tus tarifas y envía tu perfil a publicación.",
+            )}
             <div className="ml-10 flex flex-col gap-2">
-              <Link href="/ingreso" onClick={alCerrar} className={`${btnPrimario} inline-flex items-center justify-center`}>Ir a ingresar</Link>
-              <Link href="/panel" onClick={alCerrar} className={`${btnSuave} inline-flex items-center justify-center`}>Ir a mi panel</Link>
+              {sesionActiva ? (
+                <>
+                  <Link href="/panel?bienvenida=1" onClick={alCerrar} className={`${btnPrimario} inline-flex items-center justify-center`}>Ver mi perfil</Link>
+                  <Link href="/panel/alta" onClick={alCerrar} className={`${btnSuave} inline-flex items-center justify-center`}>Editar mi perfil</Link>
+                </>
+              ) : (
+                <Link href="/ingreso" onClick={alCerrar} className={`${btnPrimario} inline-flex items-center justify-center`}>Ir a ingresar</Link>
+              )}
             </div>
           </div>
         )}

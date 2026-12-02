@@ -1,7 +1,6 @@
-/**
- * A0 / P3 · Registro con correo (CU-07, CU-30). La contraseña se genera en el servidor con randomBytes y nunca
- * viaja al navegador ni se muestra: el ingreso es por enlace mágico al correo (regla 7, lógica reutilizable).
- * Better Auth ejecuta aquí los mismos hooks de consentimiento, oficios y borrador que en el registro del cliente.
+﻿/**
+ * A0 / P3 · Registro con correo (CU-07, CU-30). Crea la cuenta y el perfil en borrador,
+ * inicia sesión en el navegador y dispara el correo de verificación sin bloquear el acceso al panel.
  */
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
@@ -17,14 +16,13 @@ const esquema = z.object({
 });
 
 const MENSAJES: Record<string, string> = {
-  USER_ALREADY_EXISTS: "Ya hay una cuenta con ese correo. Pide un enlace de ingreso.",
-  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "Ya hay una cuenta con ese correo. Pide un enlace de ingreso.",
+  USER_ALREADY_EXISTS: "Ya hay una cuenta con ese correo. Ingresa con tu correo y contraseña, o usa el enlace de ingreso.",
+  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "Ya hay una cuenta con ese correo. Ingresa con tu correo y contraseña, o usa el enlace de ingreso.",
   INVALID_EMAIL: "Revisa el correo, parece que tiene un error.",
   FALTA_CONSENTIMIENTO: "Declara que eres mayor de edad y acepta los términos y la política de datos.",
   FALTAN_OFICIOS: "Elige al menos un oficio.",
 };
 
-/** Extrae el código y el estado de un error de Better Auth sin depender de su clase concreta. */
 function detalleError(e: unknown): { code?: string; status: number; mensaje?: string } {
   const err = e as { status?: unknown; body?: { code?: unknown; message?: unknown }; message?: unknown };
   const code = typeof err?.body?.code === "string" ? err.body.code : undefined;
@@ -41,24 +39,34 @@ export async function POST(req: Request) {
   }
 
   const { nombre, correo, whatsapp, oficios } = r.data;
-  // 32 bytes aleatorios del PRNG del sistema; la clave existe solo para Better Auth y el equipo nunca la ve.
   const password = randomBytes(32).toString("base64url");
 
   try {
-    // `aceptaPoliticas` y `oficios` los leen los hooks de auth.ts, no son columnas del usuario
-    // (el tipo inferido de signUpEmail solo declara los campos del usuario, por eso se ensancha aquí).
     const cuerpo = {
       name: nombre,
       email: correo,
       password,
-      callbackURL: "/ingreso?verificado=1",
+      callbackURL: "/panel?bienvenida=1",
       declaraMayorDeEdad: true,
       aceptaPoliticas: true,
       ...(whatsapp ? { telefono: whatsapp } : {}),
       ...(oficios ? { oficios } : {}),
     };
-    await auth.api.signUpEmail({ body: cuerpo, headers: req.headers } as never);
-    return Response.json({ ok: true, correo });
+    const signUpRes = await auth.api.signUpEmail({ body: cuerpo, headers: req.headers, asResponse: true } as never);
+    if (signUpRes instanceof Response) {
+      if (!signUpRes.ok) {
+        const body = (await signUpRes.json().catch(() => ({}))) as { code?: string; message?: string };
+        return Response.json(
+          { error: MENSAJES[body.code ?? ""] || body.message || "No pudimos crear tu cuenta. Intenta de nuevo." },
+          { status: signUpRes.status },
+        );
+      }
+      const cookies = typeof signUpRes.headers.getSetCookie === "function" ? signUpRes.headers.getSetCookie() : [];
+      const respuesta = Response.json({ ok: true, correo, destino: "/panel?bienvenida=1" });
+      for (const c of cookies) respuesta.headers.append("set-cookie", c);
+      return respuesta;
+    }
+    return Response.json({ ok: true, correo, destino: "/panel?bienvenida=1" });
   } catch (e) {
     const { code, status, mensaje } = detalleError(e);
     return Response.json(

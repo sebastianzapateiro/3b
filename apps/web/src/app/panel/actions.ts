@@ -248,20 +248,20 @@ export async function guardarIdentidadPanel(formData: FormData) {
 
 /* Envío a revisión: alta propia o asistida (CU-30 / CU-51, Ley 1581) */
 
-export async function enviarARevision(formData: FormData) {
+﻿export async function enviarARevision(_prev: { error?: string; ok?: boolean } | null, formData: FormData): Promise<{ error?: string; ok?: boolean }> {
   const { proveedor, usuario } = await exigirProveedorEditable();
-  if (proveedor.estado !== "borrador") return volver("/panel", { error: "Tu perfil ya fue enviado a revisión." });
+  if (proveedor.estado !== "borrador") return { error: "Tu perfil ya fue enviado a revisión." };
 
   const pendientes = await pendientesAlta(proveedor.id);
   const falta = pendientes.tareas.find((t) => !t.ok && !t.opcional);
-  if (falta) return volver("/panel/confirmar", { error: `Antes de enviar, completa: ${falta.titulo.toLowerCase()}.` });
+  if (falta) return { error: `Antes de enviar, completa: ${falta.titulo.toLowerCase()}.` };
   const { exigeLey1918, exigeAvisoSalud } = await datosParaConfirmar(proveedor.id);
   // Casillas no premarcadas (regla 5): las marca el proveedor, nunca el equipo.
-  if (formData.get("aceptaTerminosProveedor") !== "on") return volver("/panel/confirmar", { error: "Debes aceptar los términos para proveedores." });
-  if (formData.get("aceptaDatos") !== "on") return volver("/panel/confirmar", { error: "Debes autorizar el tratamiento de tus datos personales para verificar tu identidad." });
-  if (formData.get("declaraNoPermitidos") !== "on") return volver("/panel/confirmar", { error: "Debes declarar que no ofrecerás transporte de personas, cuidado de personas, enfermería ni otros servicios de salud (salvo veterinaria y fisioterapia)." });
-  if (exigeAvisoSalud && formData.get("aceptaAvisoSalud") !== "on") return volver("/panel/confirmar", { error: "Debes aceptar el aviso sobre servicios veterinarios o de salud." });
-  if (exigeLey1918 && formData.get("autorizaLey1918") !== "on") return volver("/panel/confirmar", { error: "Tu categoría trabaja con menores: debes autorizar la consulta de antecedentes (Ley 1918)." });
+  if (formData.get("aceptaTerminosProveedor") !== "on") return { error: "Debes aceptar los términos para proveedores." };
+  if (formData.get("aceptaDatos") !== "on") return { error: "Debes autorizar el tratamiento de tus datos personales para verificar tu identidad." };
+  if (formData.get("declaraNoPermitidos") !== "on") return { error: "Debes declarar que no ofrecerás transporte de personas, cuidado de personas, enfermería ni otros servicios de salud (salvo veterinaria y fisioterapia)." };
+  if (exigeAvisoSalud && formData.get("aceptaAvisoSalud") !== "on") return { error: "Debes aceptar el aviso sobre servicios veterinarios o de salud." };
+  if (exigeLey1918 && formData.get("autorizaLey1918") !== "on") return { error: "Tu categoría trabaja con menores: debes autorizar la consulta de antecedentes (Ley 1918)." };
 
   const h = await headers();
   await registrarConsentimientos(
@@ -275,7 +275,7 @@ export async function enviarARevision(formData: FormData) {
   await avisarRegistroRecibido(proveedor.id);
   revalidatePath("/panel", "layout");
   revalidatePath("/admin", "layout");
-  return volver("/panel", { ok: "Listo: enviaste tu perfil a revisión. Te avisamos cuando quede publicado." });
+  return { ok: true };
 }
 
 /** Quita la foto de perfil (opcional). */

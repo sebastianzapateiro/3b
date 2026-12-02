@@ -83,9 +83,17 @@ export function AutoGuardadoAlta({ children }: { children: React.ReactNode }) {
       void guardar();
     };
     /** «Quitar» y «Agregar otro oficio» cambian la lista de oficios sin disparar `change`. */
+﻿    /** Botones que cambian valores (chips, "Toda Bogotá/zona", quitar/agregar) sin disparar `change`. */
     const boton = (e: Event) => {
       const t = campoAlta(e);
-      if (t?.closest("button") && t.closest("[data-alta]")?.querySelector("[name=categoria]")) { tocados.current.add("categoria"); programar(); }
+      const btn = t?.closest("button");
+      if (!btn) return;
+      const seccion = btn.closest("[data-alta]");
+      if (!seccion) return;
+      for (const nombre of ["categoria", "localidad", "slug"]) {
+        if (seccion.querySelector(`[name="${nombre}"]`)) tocados.current.add(grupoDeCampo(nombre));
+      }
+      if (tocados.current.size > 0) programar();
     };
     const alSalir = () => {
       if (document.visibilityState !== "hidden" || tocados.current.size === 0) return;
