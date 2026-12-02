@@ -807,9 +807,12 @@ export async function guardarSeccionAdmin(formData: FormData): Promise<Resultado
       await db.update(proveedores).set({ presentacion: r.data.presentacion || null, aniosExperiencia: r.data.aniosExperiencia ?? null, updatedAt: new Date() }).where(eq(proveedores.id, id));
       cambios.push("Sobre mí");
     } else if (seccion === "trabaja") {
+      const aniosStr = String(campos["aniosExperiencia"] ?? "").trim();
+      let aniosExperiencia: number | null = null;
+      if (aniosStr !== "") { const n = Number(aniosStr); if (!Number.isInteger(n) || n < 0 || n > 80) return { ok: false, error: "Revisa los años de experiencia." }; aniosExperiencia = n; }
       await db
         .update(proveedores)
-        .set({ emiteFactura: formData.has("emiteFactura"), ofreceGarantia: formData.has("ofreceGarantia"), atiendeUrgencias: formData.has("atiendeUrgencias"), disponible24h: formData.has("disponible24h"), visitaAConvenir: formData.has("visitaAConvenir"), updatedAt: new Date() })
+        .set({ emiteFactura: formData.has("emiteFactura"), ofreceGarantia: formData.has("ofreceGarantia"), atiendeUrgencias: formData.has("atiendeUrgencias"), disponible24h: formData.has("disponible24h"), visitaAConvenir: formData.has("visitaAConvenir"), aniosExperiencia, updatedAt: new Date() })
         .where(eq(proveedores.id, id));
       cambios.push("Cómo trabaja");
     } else if (seccion === "segmento") {
