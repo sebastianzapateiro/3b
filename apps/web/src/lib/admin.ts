@@ -293,6 +293,9 @@ export async function obtenerRevision(id: string) {
     tipoDocumento: p.tipoDocumento,
     // El documento está cifrado (AES-256-GCM): solo se muestra una máscara; la lectura completa se audita aparte.
     documentoMascara: doc ? "••••••••" : "—",
+    tieneDocumento: Boolean(doc),
+    // Foto de perfil pública (ruta en el bucket `publico`; se sirve con `urlPublica`).
+    fotoPerfil: p.fotoPerfil,
     fechaNacimiento: nacimiento ? nacimiento.toLocaleDateString("es-CO", { timeZone: "UTC" }) : null,
     mayorDeEdad: edad !== null ? edad >= 18 : null,
     direccion: p.direccionNotificaciones,
@@ -394,6 +397,17 @@ export async function listarLocalidades() {
 }
 
 /** Todos los oficios (subcategorías), para los formularios del equipo. */
+/** B1 · Todos los proveedores para la lista admin `/admin/proveedores`; cada uno abre su vista visual unificada. */
+export async function listarProveedoresAdmin(q?: string) {
+  const filtro = q?.trim() ? or(ilike(proveedores.nombrePublico, `%${q.trim()}%`), ilike(proveedores.slug, `%${q.trim()}%`), ilike(proveedores.whatsapp, `%${q.trim()}%`)) : undefined;
+  return db
+    .select({ id: proveedores.id, nombre: proveedores.nombrePublico, slug: proveedores.slug, estado: proveedores.estado, segmento: proveedores.segmento, creado: proveedores.createdAt })
+    .from(proveedores)
+    .where(filtro)
+    .orderBy(desc(proveedores.createdAt))
+    .limit(100);
+}
+
 export async function listarOficios() {
-  return db.select({ id: categorias.id, nombre: categorias.nombre }).from(categorias).where(isNotNull(categorias.padreId)).orderBy(asc(categorias.nombre));
+  return db.select({ id: categorias.id, nombre: categorias.nombre, slug: categorias.slug }).from(categorias).where(isNotNull(categorias.padreId)).orderBy(asc(categorias.nombre));
 }

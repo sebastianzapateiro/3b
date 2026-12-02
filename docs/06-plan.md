@@ -210,3 +210,7 @@ Todo lo anterior (SEO del 10 nov, Cómo funciona, alta de una página y tarjetas
 - B2–B8 restantes según mockups `BO_Moderacion`, `BO_Usuarios`, `BO_Catalogo`, `BO_Cumplimiento`, `BO_Auditoria`.
 - Regla de reputación → `en_revision` (CU-01/estados), automatizaciones en n8n.
 - App Expo (fase 2), consumiendo solo `/api/v1`.
+
+## Vista visual unificada del proveedor en admin (Paso 2), 2 dic 2026
+
+- `/admin/proveedores/[id]` reusa `VistaUnificadaProveedor` + `Cajon` con la estructura/estilos de `VistaInternaPerfil`; edición por sección con guardado inmediato reutilizando acciones admin existentes + `guardarSeccionAdmin` (solo admin, zod, auditoría `perfil_editado_por_equipo`, sin romper reglas de seguridad); barra de control admin `BarraAdminProveedor` (estado, `emailVerified`, identidad/RUT + `documento_leido`, notas internas/historial, «Aprobar y publicar» `aprobarProveedor`, «Rechazar» con cajón `rechazarProveedor`, enlace pública); foto de perfil admin (`CargaFotoPerfilAdmin` + `/api/v1/admin/proveedores/[id]/foto-perfil(+/subida)`); `OfreceYDonde` extendido (`oficiosIniciales`, `localidadesIniciales`, `conPrimerServicio`, `conLocalidades`); `CargaFotoPerfil` con `subidaUrl`/`confirmarUrl`/`camposQuitar`; `/admin/aprobaciones` y nueva lista `/admin/proveedores` abren directo la vista unificada. `pnpm typecheck`, `pnpm test` (172) y `pnpm build` pasan.

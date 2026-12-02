@@ -24,8 +24,30 @@ function Pill({ activa, onClick, children }: { activa: boolean; onClick: () => v
   );
 }
 
-export function OfreceYDonde({ cats, locs, sugeridos, claseCampo }: { cats: Cat[]; locs: { id: number; nombre: string; ciudad?: string }[]; sugeridos: Record<number, string[]>; claseCampo: string }) {
-  const [oficios, setOficios] = useState<number[]>([]);
+export function OfreceYDonde({
+  cats,
+  locs,
+  sugeridos,
+  claseCampo,
+  oficiosIniciales = [],
+  localidadesIniciales = [],
+  conPrimerServicio = true,
+  conLocalidades = true,
+}: {
+  cats: Cat[];
+  locs: { id: number; nombre: string; ciudad?: string }[];
+  sugeridos: Record<number, string[]>;
+  claseCampo: string;
+  /** Oficios ya elegidos (admin: editar un proveedor existente). */
+  oficiosIniciales?: number[];
+  /** Localidades ya elegidas. */
+  localidadesIniciales?: number[];
+  /** Mostrar el selector de primer servicio (alta asistida). En edición de oficios se apaga. */
+  conPrimerServicio?: boolean;
+  /** Mostrar el selector de localidades dentro. En edición de oficios aparte se apaga. */
+  conLocalidades?: boolean;
+}) {
+  const [oficios, setOficios] = useState<number[]>(oficiosIniciales);
   const [busqueda, setBusqueda] = useState("");
   const [abiertas, setAbiertas] = useState<Record<string, boolean>>({});
 
@@ -127,12 +149,14 @@ export function OfreceYDonde({ cats, locs, sugeridos, claseCampo }: { cats: Cat[
         )}
       </fieldset>
 
-      <SelectorLocalidades locs={locs} />
+      {conLocalidades && <SelectorLocalidades locs={locs} inicial={localidadesIniciales} />}
 
-      <div className="flex flex-wrap gap-3.5">
-        <SelectorServicio oficios={cats} sugeridos={sugeridos} mostrarOficio soloEstos={oficios} opcional oficioCampo="servicioCategoria" nombreCampo="servicio" etiquetaOficio="Oficio del primer servicio" etiquetaServicio="Primer servicio" claseCampo={claseCampo} claseGrupo="flex flex-col gap-1.5 flex-[1_1_100%]" />
-        <span className="text-xs text-gris">Cada servicio va atado a un oficio marcado arriba. Más servicios se agregan después, en el perfil del proveedor.</span>
-      </div>
+      {conPrimerServicio && (
+        <div className="flex flex-wrap gap-3.5">
+          <SelectorServicio oficios={cats} sugeridos={sugeridos} mostrarOficio soloEstos={oficios} opcional oficioCampo="servicioCategoria" nombreCampo="servicio" etiquetaOficio="Oficio del primer servicio" etiquetaServicio="Primer servicio" claseCampo={claseCampo} claseGrupo="flex flex-col gap-1.5 flex-[1_1_100%]" />
+          <span className="text-xs text-gris">Cada servicio va atado a un oficio marcado arriba. Más servicios se agregan después, en el perfil del proveedor.</span>
+        </div>
+      )}
     </>
   );
 }
