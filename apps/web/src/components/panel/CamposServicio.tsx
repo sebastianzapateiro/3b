@@ -1,5 +1,5 @@
 import { SelectorServicio } from "@/components/panel/SelectorServicio";
-import { PRECIO_A_CONVENIR_PROVEEDOR } from "@/lib/precios";
+const PRECIO_A_CONVENIR_PROVEEDOR = "A convenir con el cliente";
 
 /** P8 · Campos de un servicio y su precio (CU-35). Los usan /panel/servicios y el alta de una sola página (/panel/alta). */
 const campo = "h-12 w-full rounded-xl border-[1.5px] border-borde-campo bg-white px-3 text-base";

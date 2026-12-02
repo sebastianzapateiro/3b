@@ -59,17 +59,15 @@ export async function crearBorrador(usuario: { id: string; name?: string | null;
   return otro!.id;
 }
 
-/** A dónde entra el proveedor al panel tras crear su cuenta: con el perfil recién creado (borrador, sin servicios)
- *  lo siguiente es crear sus servicios; en cualquier otro caso, al Resumen.
- */
+/** A dónde entra el proveedor al panel tras crear su cuenta: vista interna del perfil en borrador. */
 export async function rutaInicialProveedor(usuarioId: string): Promise<string> {
-  const [p] = await db.select().from(proveedores).where(eq(proveedores.usuarioId, usuarioId)).limit(1);
+  const [p] = await db
+    .select({ id: proveedores.id, estado: proveedores.estado })
+    .from(proveedores)
+    .where(eq(proveedores.usuarioId, usuarioId))
+    .limit(1);
   if (!p || p.estado !== "borrador") return "/panel";
-  const [cats, servs] = await Promise.all([
-    db.select({ n: count() }).from(proveedorCategorias).where(eq(proveedorCategorias.proveedorId, p.id)),
-    db.select({ n: count() }).from(serviciosProveedor).where(eq(serviciosProveedor.proveedorId, p.id)),
-  ]);
-  return (cats[0]?.n ?? 0) > 0 && (servs[0]?.n ?? 0) === 0 ? "/panel/alta?bienvenida=1#servicios" : "/panel?bienvenida=1";
+  return "/panel?bienvenida=1";
 }
 
 /** Cuentas con el rol «proveedor» que no tienen perfil (por ejemplo, las que el equipo creó desde «Crear usuario»):

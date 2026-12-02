@@ -361,8 +361,8 @@ export function ChatRegistroProveedor({ alCerrar }: { alCerrar: () => void }) {
             <div className="ml-10 flex flex-col gap-2">
               {sesionActiva ? (
                 <>
-                  <Link href="/panel/alta" onClick={alCerrar} className={`${btnPrimario} inline-flex items-center justify-center`}>Ir a completar mi perfil</Link>
-                  <Link href="/panel" onClick={alCerrar} className={`${btnSuave} inline-flex items-center justify-center`}>Ir a mi panel</Link>
+                  <Link href="/panel?bienvenida=1" onClick={alCerrar} className={`${btnPrimario} inline-flex items-center justify-center`}>Ver mi perfil</Link>
+                  <Link href="/panel/alta" onClick={alCerrar} className={`${btnSuave} inline-flex items-center justify-center`}>Editar mi perfil</Link>
                 </>
               ) : (
                 <Link href="/ingreso" onClick={alCerrar} className={`${btnPrimario} inline-flex items-center justify-center`}>Ir a ingresar</Link>
