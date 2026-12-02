@@ -398,7 +398,6 @@ export function VistaUnificadaProveedor({ datos }: { datos: DatosVistaUnificadaA
       <Cajon abierto={cajon === "trabaja"} titulo="Cómo trabaja" alCerrar={cerrar}>
         <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void guardarSeccion("trabaja", e.currentTarget); }}>
           <label className="flex flex-col gap-1.5"><span className={etiqueta}>Años de experiencia</span><input name="aniosExperiencia" type="number" min={0} max={80} defaultValue={p.aniosExperiencia ?? ""} className={`${campo} max-w-40`} /></label>
-          <p className="text-xs text-gris">Los años de experiencia se guardan en «Sobre mí»; aquí van las declaraciones.</p>
           <fieldset className="flex flex-col gap-2 text-[15px]">
             {DECLARACIONES.map(([k, t]) => {
               if (k !== "emiteFactura" && !opciones.has(k)) return null;
