@@ -91,6 +91,7 @@ export function ChatRegistroProveedor({ alCerrar }: { alCerrar: () => void }) {
   const finRef = useRef<HTMLDivElement>(null);
   const completadoRef = useRef(false);
   const [listo, setListo] = useState(false);
+  const [sesionActiva, setSesionActiva] = useState(false);
 
   useEffect(() => { const c = cargar(); setD(c); if (c.completado) { setListo(true); completadoRef.current = true; } }, []);
   useEffect(() => { guardar(d); }, [d]);
@@ -174,12 +175,19 @@ export function ChatRegistroProveedor({ alCerrar }: { alCerrar: () => void }) {
       fd.set("aceptaTerminos", "true");
       fd.set("declaraAutoriaFotos", d.declaraAutoriaFotos ? "true" : "false");
       fotos.forEach((f) => fd.append("fotos", f));
-      const r = await fetch("/api/v1/registro-asistente", { method: "POST", body: fd });
+      const r = await fetch("/api/v1/registro-asistente", { method: "POST", body: fd, credentials: "include" });
       const j = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (!r.ok || !j.ok) return setError(j.error ?? "No pudimos crear tu perfil. Intenta de nuevo.");
       completadoRef.current = true;
       enviarEvento("registro_chat_paso", { paso: 7 });
       enviarEvento("registro_chat_completado", { metodo: "asistente_chat" });
+      // Si el servidor devolvió cookies de sesión, el navegador ya las tiene; confirmamos para llevarlo directo al panel.
+      let activa = false;
+      try {
+        const yo = await fetch("/api/v1/yo", { credentials: "include", cache: "no-store" });
+        activa = yo.ok;
+      } catch {}
+      setSesionActiva(activa);
       setListo(true);
       patch({ completado: true, paso: 8 });
       limpiar();
@@ -289,7 +297,12 @@ export function ChatRegistroProveedor({ alCerrar }: { alCerrar: () => void }) {
               )}
               <button type="button" onClick={() => toggleOficio("otro")} className={`mt-1 min-h-11 rounded-full px-3 text-sm font-semibold ${d.oficios.includes("otro") ? "bg-verde text-white" : "bg-amarillo-suave text-tinta"}`}>Otro</button>
             </div>
-            {d.oficios.includes("otro") && <input value={d.otroOficio} onChange={(e) => patch({ otroOficio: e.target.value })} maxLength={120} placeholder="¿Cuál es tu oficio?" className={campo} aria-label="Otro oficio" />}
+            {d.oficios.includes("otro") && (
+              <div className="flex flex-col gap-1.5">
+                <input value={d.otroOficio} onChange={(e) => patch({ otroOficio: e.target.value })} maxLength={120} placeholder="¿Cuál es tu oficio?" className={campo} aria-label="Otro oficio" />
+                <p className="text-[13px] leading-snug text-amarillo-oscuro">El equipo revisará este oficio y lo asignará o ajustará al aprobar tu perfil. Además, elige al menos un oficio del catálogo.</p>
+              </div>
+            )}
             <p className="text-[13px] text-gris">Seleccionados: {d.oficios.length}/3</p>
             <div className="flex gap-2"><button type="button" onClick={() => volver(3)} className={`${btnSuave} flex-1`}>Atrás</button><button type="button" onClick={enviarOficios} className={`${btnPrimario} flex-[1.4]`}>Continuar</button></div>
           </div>
@@ -374,10 +387,20 @@ export function ChatRegistroProveedor({ alCerrar }: { alCerrar: () => void }) {
 
         {listo && (
           <div className="flex flex-col gap-3">
-            {burbujaBot("¡Listo! Creamos tu perfil de proveedor. Te enviamos un correo para confirmar tu cuenta. Nuestro equipo revisará tu perfil y, mientras tanto, puedes completar tu información.")}
+            {burbujaBot(
+              sesionActiva
+                ? "¡Listo! Creamos tu borrador de proveedor. Ya puedes completar tus tarifas, fotos y datos para enviarlo a revisión."
+                : "¡Listo! Tu borrador de proveedor quedó guardado. Te quedan 2 pasos: 1) Revisa tu correo (o ingresa con tu correo) para entrar a tu cuenta. 2) Completa tus tarifas y envía tu perfil a publicación.",
+            )}
             <div className="ml-10 flex flex-col gap-2">
-              <Link href="/ingreso" onClick={alCerrar} className={`${btnPrimario} inline-flex items-center justify-center`}>Ir a ingresar</Link>
-              <Link href="/panel" onClick={alCerrar} className={`${btnSuave} inline-flex items-center justify-center`}>Ir a mi panel</Link>
+              {sesionActiva ? (
+                <>
+                  <Link href="/panel/alta" onClick={alCerrar} className={`${btnPrimario} inline-flex items-center justify-center`}>Ir a completar mi perfil</Link>
+                  <Link href="/panel" onClick={alCerrar} className={`${btnSuave} inline-flex items-center justify-center`}>Ir a mi panel</Link>
+                </>
+              ) : (
+                <Link href="/ingreso" onClick={alCerrar} className={`${btnPrimario} inline-flex items-center justify-center`}>Ir a ingresar</Link>
+              )}
             </div>
           </div>
         )}

@@ -38,7 +38,7 @@ export const esquemaRegistroAsistente = z.object({
 });
 
 export type DatosRegistroAsistente = z.infer<typeof esquemaRegistroAsistente>;
-export type RespuestaRegistroAsistente = { error: string } | { ok: true; correo: string };
+export type RespuestaRegistroAsistente = { error: string } | { ok: true; correo: string; cookies?: string[] };
 
 function detalleError(e: unknown): { code?: string; status: number; mensaje?: string } {
   const err = e as { status?: unknown; body?: { code?: unknown; message?: unknown }; message?: unknown };
@@ -118,6 +118,7 @@ export async function registrarDesdeAsistente(
   cabeceras.set("cookie", cookie);
 
   const password = randomBytes(32).toString("base64url");
+  let cookies: string[] = [];
   try {
     const cuerpo = {
       name: datos.nombre,
@@ -129,7 +130,15 @@ export async function registrarDesdeAsistente(
       telefono: datos.whatsapp,
       oficios: validas.map((v) => v.slug),
     };
-    await auth.api.signUpEmail({ body: cuerpo, headers: cabeceras } as never);
+    // asResponse permite capturar las cookies de sesión y reenviarlas al navegador (flujo chat sin volver a loguearse).
+    const signUpRes = await auth.api.signUpEmail({ body: cuerpo, headers: cabeceras, asResponse: true } as never);
+    if (signUpRes instanceof Response) {
+      cookies = typeof signUpRes.headers.getSetCookie === "function" ? signUpRes.headers.getSetCookie() : [];
+      if (!signUpRes.ok) {
+        const body = (await signUpRes.json().catch(() => ({}))) as { code?: string; message?: string };
+        return { error: MENSAJES[body.code ?? ""] || body.message || "No pudimos crear tu cuenta. Intenta de nuevo." };
+      }
+    }
   } catch (e) {
     const { code, status, mensaje } = detalleError(e);
     return { error: MENSAJES[code ?? ""] || mensaje || "No pudimos crear tu cuenta. Intenta de nuevo." };
@@ -167,7 +176,7 @@ export async function registrarDesdeAsistente(
     clave: `asistente:${p.id}`,
   });
 
-  return { ok: true, correo: datos.correo };
+  return { ok: true, correo: datos.correo, ...(cookies.length > 0 ? { cookies } : {}) };
 }
 
 function mimeDeFoto(archivo: File): "image/jpeg" | "image/png" | null {
