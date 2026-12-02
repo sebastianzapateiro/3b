@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SINONIMOS_POR_OFICIO, TODAS_LAS_SUBCATEGORIAS } from "@las3b/shared";
@@ -182,7 +182,7 @@ export function SelectorOficiosIngreso({ oficios, elegidos = [], maximo = 3, por
         })}
       </div>
 
-      {seleccion.length < maximo && (
+      {seleccion.length < maximo && seleccion.every(Boolean) && (
         <button type="button" onClick={agregar} className="self-start text-sm font-semibold text-verde hover:text-verde-oscuro">
           + Agregar otro oficio
         </button>
