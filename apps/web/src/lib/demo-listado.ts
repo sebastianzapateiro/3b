@@ -18,6 +18,7 @@ const MUESTRA = [
   { oficio: "Construcción y remodelación", servicio: "Obra en casa", detalle: null, precio: null, unidad: "trabajo" },
   { oficio: "Pintura", servicio: "Pintura de apartamento", detalle: "Estuco, vinilo y acabados", precio: 25000, unidad: "metro2" },
   { oficio: "Transporte y mudanzas", servicio: "Mudanza dentro de Bogotá", detalle: "Camión, ayudantes y embalaje", precio: 180000, unidad: "trayecto" },
+  { oficio: "Mensajería", servicio: "Encomiendas y paquetes", detalle: "Documentos, encomiendas y paquetes; nunca personas", precio: null, unidad: "trayecto" },
 ] as const;
 
 const NOMBRES = ["Rubén Mantenimientos", "Sergio Zapata El Traductor", "Fabio Medina Arreglos", "Lucía Hogar Limpio", "Hernán Eléctricos", "Camila Pinturas", "Andrés Mudanzas Bogotá", "Doña Marta Aseo"];
