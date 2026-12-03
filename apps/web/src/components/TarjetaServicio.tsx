@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { EtiquetaOficio } from "@/components/EtiquetaOficio";
 import type { ResultadoServicio } from "@/lib/busqueda";
 import { avatarClass, getAvatarInfo } from "@/lib/avatar-helper";
 
@@ -41,13 +40,13 @@ export function TarjetaServicio({ s, telefono, origen = "busqueda" }: { s: Resul
 
   return (
     <article className="flex h-full flex-col rounded-[20px] border border-borde-suave bg-white p-4 shadow-[0_2px_10px_rgba(27,38,35,0.05)]">
-      <div className="flex flex-col gap-2">
-        {s.oficio && <EtiquetaOficio texto={s.oficio} />}
+      <div className="flex flex-col gap-1.5">
+        {s.oficio && <span className="block truncate text-[11px] font-semibold uppercase tracking-wide text-[#0F6B5C]">{s.oficio}</span>}
 
         <h3 className="font-display text-lg font-bold leading-tight text-tinta">{s.nombre}</h3>
 
         {s.descripcion && (
-          <p className="line-clamp-1 text-sm leading-snug text-tinta-2">{s.descripcion}</p>
+          <p className="line-clamp-2 text-[13px] leading-snug text-tinta-2">{s.descripcion}</p>
         )}
       </div>
 
@@ -70,12 +69,12 @@ export function TarjetaServicio({ s, telefono, origen = "busqueda" }: { s: Resul
             <span className="text-gris"> {POR[s.unidad] ?? ""}</span>
           </>
         ) : (
-          <b className="text-base">A convenir</b>
+          <span className="text-gris">Cotización sin costo</span>
         )}
       </p>
 
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Link href={perfil} className="flex h-[46px] min-w-[110px] flex-1 items-center justify-center rounded-[14px] border-[1.5px] border-ladrillo bg-white px-2 text-[15px] font-semibold text-ladrillo hover:bg-coral-suave">
+      <div className="mt-auto flex flex-wrap gap-2 pt-3">
+        <Link href={perfil} className="flex h-[38px] min-w-[100px] flex-1 items-center justify-center rounded-[12px] border-[1.5px] border-borde-campo bg-white px-2.5 text-[13px] font-semibold text-tinta hover:bg-piedra">
           Ver perfil
         </Link>
 
@@ -84,13 +83,13 @@ export function TarjetaServicio({ s, telefono, origen = "busqueda" }: { s: Resul
           href={`/api/v1/contactos/ir?p=${p.slug}&origen=${origen}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex h-[46px] min-w-[110px] flex-[1.2] items-center justify-center gap-1.5 rounded-[14px] bg-verde px-2 text-[15px] font-semibold text-white hover:bg-verde-oscuro">
+          className="flex h-[38px] min-w-[100px] flex-[1.2] items-center justify-center gap-1.5 rounded-[12px] bg-[#0F6B5C] px-2.5 text-[13px] font-semibold text-white hover:bg-[#0B5247]">
           <IconoWhatsApp />WhatsApp
         </a>
         {telefono && (
           <a
             href={telefono}
-            className="flex h-[46px] min-w-[95px] flex-1 items-center justify-center gap-1.5 rounded-[14px] border-[1.5px] border-tinta bg-white px-2 text-[15px] font-semibold text-tinta hover:bg-piedra">
+            className="flex h-[38px] min-w-[90px] flex-1 items-center justify-center gap-1.5 rounded-[12px] border-[1.5px] border-tinta bg-white px-2.5 text-[13px] font-semibold text-tinta hover:bg-piedra">
             <IconoTelefono />Llamar
           </a>
         )}

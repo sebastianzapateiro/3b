@@ -110,26 +110,28 @@ export function BuscadorProveedores({ inicialQ = "", localidad = "", localidades
   const mostrar = abierto && (mostrarPopulares ? sugerencias.length > 0 : q.length >= 1 && sugerencias.length > 0);
   const nOficios = q.length < 1 ? sugerencias.length : cats.length;
 
-  function construirUrl(qv: string) {
+  function construirUrl(qv: string, servicioPuntual = false) {
     const p = new URLSearchParams(base);
     p.set("q", qv);
     if (zona) p.set("localidad", zona); else p.delete("localidad");
     for (const h of hidden) p.set(h.name, h.value);
+    // Vista por defecto «Por proveedores»; «Por servicios» solo con toggle o búsqueda puntual de un servicio.
+    p.set("vista", servicioPuntual ? "servicios" : "proveedores");
     p.delete("mostrar");
     return `/proveedores?${p}`;
   }
 
-  function enviar(qv: string) {
+  function enviar(qv: string, servicioPuntual = false) {
     const v = qv.trim();
     if (v.length < 1) return;
     setAbierto(false);
     setActiva(-1);
-    router.push(construirUrl(v));
+    router.push(construirUrl(v, servicioPuntual));
   }
 
   function elegir(s: Sugerencia) {
     setTexto(s.nombre);
-    enviar(s.nombre);
+    enviar(s.nombre, s.grupo === "servicio");
   }
 
   function teclado(e: React.KeyboardEvent<HTMLInputElement>) {

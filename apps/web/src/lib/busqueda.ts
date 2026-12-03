@@ -98,6 +98,14 @@ export type ResultadoBusqueda = {
   visitaAConvenir: boolean;
   /** Foto de perfil (opcional): URL pública. */
   fotoPerfil: string | null;
+  /** Oficios del proveedor (`categorias.nombre`); `servicios` conserva el mismo contenido por compatibilidad. */
+  serviciosOfrecidos: string[];
+  /** Servicios específicos publicados (`servicios_proveedor.visible`), máx. para chips en la tarjeta. */
+  serviciosEspecificos: string[];
+  /** Oficio principal (`proveedor_categorias.principal`) o primero; badge sutil en la tarjeta. */
+  oficioPrincipal: string | null;
+  /** Presentación breve del proveedor (`proveedores.presentacion`), recortada en UI con line-clamp-2. */
+  descripcion: string | null;
 };
 
 /** Un servicio publicado por un proveedor visible (vista «por servicios» de /proveedores). */
@@ -329,6 +337,7 @@ export async function buscarProveedores(f: FiltrosBusqueda): Promise<PaginaResul
     urgencias: proveedores.atiendeUrgencias,
     h24: proveedores.disponible24h,
     fotoPerfil: proveedores.fotoPerfil,
+    presentacion: proveedores.presentacion,
   };
   let filas;
   if (f.punto) {
@@ -353,9 +362,9 @@ export async function buscarProveedores(f: FiltrosBusqueda): Promise<PaginaResul
 
   const ids = filas.map((r) => r.id);
 
-  const [servicios, zonas, distintivos] = await Promise.all([
+  const [servicios, zonas, distintivos, serviciosEspecificos] = await Promise.all([
     db
-      .select({ proveedorId: proveedorCategorias.proveedorId, nombre: categorias.nombre })
+      .select({ proveedorId: proveedorCategorias.proveedorId, nombre: categorias.nombre, principal: proveedorCategorias.principal })
       .from(proveedorCategorias)
       .innerJoin(categorias, eq(categorias.id, proveedorCategorias.categoriaId))
       .where(inArray(proveedorCategorias.proveedorId, ids)),
@@ -369,6 +378,11 @@ export async function buscarProveedores(f: FiltrosBusqueda): Promise<PaginaResul
       .from(proveedorInsignias)
       .innerJoin(insignias, eq(insignias.id, proveedorInsignias.insigniaId))
       .where(inArray(proveedorInsignias.proveedorId, ids)),
+    db
+      .select({ proveedorId: serviciosProveedor.proveedorId, nombre: serviciosProveedor.nombre })
+      .from(serviciosProveedor)
+      .where(and(eq(serviciosProveedor.visible, true), inArray(serviciosProveedor.proveedorId, ids)))
+      .orderBy(serviciosProveedor.orden, serviciosProveedor.id),
   ]);
 
   const agrupar = <T extends { proveedorId: string }, V>(filasT: T[], valor: (t: T) => V) => {
@@ -400,6 +414,10 @@ export async function buscarProveedores(f: FiltrosBusqueda): Promise<PaginaResul
       precioVisita: r.precioVisita != null ? Number(r.precioVisita) : null,
       visitaAConvenir: r.convenir,
       fotoPerfil: r.fotoPerfil ? urlPublica(r.fotoPerfil) : fotoGenericaPara(serviciosMapa.get(r.id) ?? []),
+      serviciosOfrecidos: serviciosMapa.get(r.id) ?? [],
+      serviciosEspecificos: serviciosEspecificos.filter((s) => s.proveedorId === r.id).map((s) => s.nombre),
+      oficioPrincipal: servicios.find((s) => s.proveedorId === r.id && s.principal)?.nombre ?? serviciosMapa.get(r.id)?.[0] ?? null,
+      descripcion: (r.presentacion ?? null) as string | null,
     })),
     total,
     pagina,

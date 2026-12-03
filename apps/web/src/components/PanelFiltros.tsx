@@ -230,7 +230,7 @@ export function PanelFiltros({ base, inicial, mostrarNinos, vecinas, conteos, mo
         </div>
       )}
       {modo === "superior" && (
-        <section aria-label="Filtros" className="flex w-full flex-col gap-3 border-y border-borde-suave bg-white py-4 sm:flex-row sm:items-center">
+        <section aria-label="Filtros" className="flex w-full flex-col gap-2 border-y border-borde-suave bg-white py-3 sm:flex-row sm:items-center">
           {/* Barra secundaria limpia: solo «Precio visita» y «Disponibilidad», alineadas a la izquierda. */}
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:pb-1 max-sm:pr-12 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <PrecioVisitaSuperior inicial={v.visita} onCambiar={(v) => cambiar({ visita: v as any })} conteos={conteos.visita} />

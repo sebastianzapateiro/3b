@@ -42,6 +42,7 @@ export function proveedorDemo(n: number): ResultadoBusqueda {
     insignias: n % 2 === 0 ? [{ clave: "verificado", nombre: "Identidad verificada" }] : [],
     precioDesde: m.precio, atiendeUrgencias: n % 4 === 0, disponible24h: n % 5 === 0,
     precioVisita: m.unidad === "visita" ? m.precio : null, visitaAConvenir: n % 3 === 1, fotoPerfil: null,
+    serviciosOfrecidos: [m.oficio], serviciosEspecificos: [m.servicio], oficioPrincipal: m.oficio, descripcion: m.detalle ?? null,
   };
 }
 

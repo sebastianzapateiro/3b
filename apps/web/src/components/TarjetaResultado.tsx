@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { EtiquetaOficio } from "@/components/EtiquetaOficio";
 import type { ResultadoBusqueda } from "@/lib/busqueda";
 import { avatarClass, getAvatarInfo } from "@/lib/avatar-helper";
 
@@ -14,7 +13,7 @@ const TONO_INSIGNIA: Record<string, string> = {
 
 function IconoWhatsApp() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M21 11.5a8.4 8.4 0 0 1-12.6 7.3L3 21l2.3-5.2A8.5 8.5 0 1 1 21 11.5z" />
     </svg>
   );
@@ -22,61 +21,112 @@ function IconoWhatsApp() {
 
 function IconoTelefono() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.7 2z" />
     </svg>
   );
 }
 
+/**
+ * P2 · Tarjeta de proveedor (vista «Por proveedores»), compacta y de alta conversión.
+ * Protagonismo: avatar + nombre + badge sutil `★4,9`/`✓ Verificado` + 📍 localidad/zona.
+ * Categoría sutil (11px, mayúsculas, #0F6B5C); descripción real `line-clamp-2` sin `…` repetido;
+ * servicios como chips (máx. 3 + `+N más`); tarifa `Visita desde $X` o `Cotización sin costo`;
+ * 3 CTAs alineados al fondo `h-[38px]`: `Ver perfil`, `WhatsApp` (principal), `Llamar`.
+ */
 export function TarjetaResultado({ r, telefono, origen = "busqueda" }: { r: ResultadoBusqueda; telefono?: string; origen?: string }) {
   const perfil = `/${r.slug}`;
-  const textoVisita = r.precioVisita != null ? `Visita desde ${pesos.format(r.precioVisita)}` : r.visitaAConvenir ? "Visita a convenir" : null;
+  const verificado = r.insignias.some((i) => i.clave === "verificado");
+  const rating = r.promedio > 0 ? r.promedio.toLocaleString("es-CO", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : null;
+  const categoria = (r.oficioPrincipal ?? r.servicios[0] ?? null);
+  const servicios = r.serviciosEspecificos?.length ? r.serviciosEspecificos : [];
+  const visibles = servicios.slice(0, 3);
+  const extra = Math.max(0, servicios.length - visibles.length);
+  const localidades = r.localidades.slice(0, 2).join(" · ");
+  const zonasExtra = r.localidades.length > 2 ? ` +${r.localidades.length - 2}` : "";
+
+  // Tarifa: visita con precio > precio desde > cotización sin costo.
+  const textoPrecio =
+    r.precioVisita != null
+      ? `Visita desde ${pesos.format(r.precioVisita)}`
+      : r.precioDesde != null
+        ? `Desde ${pesos.format(r.precioDesde)}`
+        : null;
+
   const distintivos = [
     ...(r.atiendeUrgencias ? [{ k: "urg", t: "Atiende urgencias", c: "bg-piedra text-tinta-2" }] : []),
     ...(r.disponible24h ? [{ k: "24h", t: "24 horas", c: "bg-piedra text-tinta-2" }] : []),
-    ...r.insignias.map((i) => ({ k: i.clave, t: i.nombre, c: TONO_INSIGNIA[i.clave] ?? "bg-piedra text-tinta-2" })),
+    ...r.insignias.map((i) => ({ k: i.clave, t: i.nombre, c: TONO_INSIGNIA[i.clave] ?? "bg-piedra text-tinta-2" })).filter((x) => x.k !== "verificado"),
   ];
 
   const avatar = getAvatarInfo({ fotoPerfil: r.fotoPerfil, nombre: r.nombre });
 
+  const btn = "flex h-[38px] flex-1 items-center justify-center gap-1.5 rounded-[12px] px-2.5 text-[13px] font-semibold transition-colors";
+
   return (
     <article className="flex h-full flex-col rounded-[20px] border border-borde-suave bg-white p-4 shadow-[0_2px_10px_rgba(27,38,35,0.05)]">
-      <Link href={perfil} className="flex min-w-0 flex-col gap-2 text-tinta">
-        {/* Avatar circular único (getAvatarInfo): foto de perfil, foto de trabajo o iniciales. */}
-        <div className="mb-3 flex items-center justify-center">
+      {/* Avatar + identidad + cercanía */}
+      <div className="flex items-start gap-3">
+        <Link href={perfil} className="flex-none" aria-label={`Ver perfil de ${r.nombre}`}>
           {avatar.url ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={avatar.url} alt={`${r.nombre}${r.servicios[0] ? `, ${r.servicios[0].toLowerCase()} en Bogotá` : ""}`} className={avatarClass(avatar.type)} />
+            <img src={avatar.url} alt={`${r.nombre}${r.servicios[0] ? `, ${r.servicios[0].toLowerCase()} en Bogotá` : ""}`} className={avatarClass(avatar.type, "md")} />
           ) : (
-            <span className={avatarClass(avatar.type)} aria-hidden="true">{avatar.iniciales}</span>
+            <span className={avatarClass(avatar.type, "md")} aria-hidden="true">{avatar.iniciales}</span>
           )}
+        </Link>
+        <div className="min-w-0 flex-1">
+          {categoria && <span className="block truncate text-[11px] font-semibold uppercase tracking-wide text-[#0F6B5C]">{categoria}</span>}
+          <Link href={perfil} className="block truncate font-display text-lg font-bold leading-tight text-tinta">{r.nombre}</Link>
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-gris">
+            {rating && <span className="inline-flex items-center gap-0.5 font-semibold text-amarillo-oscuro">★ {rating}</span>}
+            {verificado && <span className="inline-flex items-center gap-0.5 font-semibold text-[#0F6B5C]">✓ Verificado</span>}
+            {localidades && <span className="inline-flex min-w-0 items-center gap-0.5"><span aria-hidden="true">📍</span><span className="truncate">{localidades}{zonasExtra}</span></span>}
+          </div>
         </div>
+      </div>
 
-        <b className="font-display text-xl font-bold leading-tight">{r.nombre}</b>
-        {r.localidades.length > 0 && <span className="line-clamp-1 text-sm text-gris">{r.localidades.join(", ")}</span>}
-      </Link>
+      {/* Descripción breve real, sin `…` repetido de categoría */}
+      {r.descripcion && <p className="mt-2 line-clamp-2 text-[13px] leading-snug text-tinta-2">{r.descripcion}</p>}
 
-      {(textoVisita || r.precioDesde != null) && (
-        <p className="mt-3 self-start rounded-xl border border-borde-suave bg-gris-claro px-3 py-1.5 text-[13px] text-tinta-2">
-          {textoVisita ?? (r.precioDesde != null ? `Desde ${pesos.format(r.precioDesde)}` : null)}
-        </p>
+      {/* Servicios como chips: máx. 3 + N más */}
+      {visibles.length > 0 && (
+        <ul className="mt-2 flex flex-wrap gap-1.5">
+          {visibles.map((s) => (
+            <li key={s} className="max-w-full truncate rounded-full border border-borde-suave bg-[#FBF7F0] px-2 py-0.5 text-[11px] font-medium text-tinta-2">{s}</li>
+          ))}
+          {extra > 0 && <li className="rounded-full bg-piedra px-2 py-0.5 text-[11px] font-semibold text-gris">+{extra} más</li>}
+        </ul>
       )}
 
+      {distintivos.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {distintivos.map((d) => <span key={d.k} className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${d.c}`}>{d.t}</span>)}
+        </div>
+      )}
+
+      {/* Tarifa */}
+      <p className="mt-2 text-[13px]">
+        {textoPrecio ? (
+          <span className="font-semibold text-tinta">{textoPrecio}</span>
+        ) : (
+          <span className="font-medium text-gris">Cotización sin costo</span>
+        )}
+      </p>
+
+      {/* 3 CTAs alineados al fondo, h-38; WhatsApp principal */}
       <div className="mt-auto flex gap-2 pt-3">
-        {/* Registra el clic (habilita la reseña) antes de abrir WhatsApp. */}
+        <Link href={perfil} className={`${btn} border-[1.5px] border-borde-campo bg-white text-tinta hover:bg-piedra`}>Ver perfil</Link>
         <a
           href={`/api/v1/contactos/ir?p=${r.slug}&origen=${origen}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-[14px] bg-verde text-[14px] font-semibold text-white hover:bg-verde-oscuro"
+          className={`${btn} bg-[#0F6B5C] text-white hover:bg-[#0B5247]`}
         >
           <IconoWhatsApp />WhatsApp
         </a>
         {telefono && (
-          <a
-            href={telefono}
-            className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-[14px] border-[1.5px] border-tinta bg-white text-[14px] font-semibold text-tinta hover:bg-piedra"
-          >
+          <a href={telefono} className={`${btn} border-[1.5px] border-tinta bg-white text-tinta hover:bg-piedra`}>
             <IconoTelefono />Llamar
           </a>
         )}

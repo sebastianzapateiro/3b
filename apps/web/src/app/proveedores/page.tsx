@@ -84,9 +84,11 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
   const solicitud = idSolicitud && UUID.test(idSolicitud) ? await obtenerSolicitud(idSolicitud) : null;
   const punto = solicitud?.punto ?? undefined;
   const enviada = uno(sp.solicitud) === "1";
-  // Dos vistas del mismo listado: por servicios (la de inicio) o por proveedores.
+  // Dos vistas del mismo listado: por proveedores (por defecto) o por servicios.
   // Con ubicación exacta se ordena por cercanía al proveedor: solo la vista por proveedores lo hace.
-  const porServicios = uno(sp.vista) !== "proveedores" && uno(sp.ubic) !== "exacta";
+  // Vista por defecto: «Por proveedores» (evita tarjetas repetidas del mismo profesional).
+  // «Por servicios» solo con toggle explícito (`vista=servicios`) o búsqueda puntual de un servicio; nunca con `ubic=exacta`.
+  const porServicios = uno(sp.vista) === "servicios" && uno(sp.ubic) !== "exacta";
 
   // Si la base no responde (p. ej. en local sin el túnel) la página se muestra vacía en vez de caerse.
   let sinBase = false;
@@ -128,7 +130,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
   const href = (cambios: Record<string, string | string[] | null>) => {
     const p = new URLSearchParams();
     const actual: Record<string, string | string[] | undefined> = {
-      q, localidad, categoria, orden, vista: porServicios ? undefined : "proveedores", ubic: exacta ? "exacta" : undefined, solicitud: enviada ? "1" : undefined, cal: cal === "0" ? undefined : cal, visita: visita || undefined,
+      q, localidad, categoria, orden, vista: porServicios ? "servicios" : "proveedores", ubic: exacta ? "exacta" : undefined, solicitud: enviada ? "1" : undefined, cal: cal === "0" ? undefined : cal, visita: visita || undefined,
       hoy: hoy ? "1" : undefined, h24: h24 ? "1" : undefined,
       insignia: insignias, tambien, demo: demo ? "1" : undefined, mostrar: mostrar > LOTE_LISTADO ? String(mostrar) : undefined,
     };
@@ -142,8 +144,8 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
 
   // Filtros activos como chips con «x» para quitarlos de uno en uno.
   const activos: { texto: string; quitar: string }[] = [
-    ...(nombreLocalidad && !exacta ? [{ texto: nombreLocalidad, quitar: href({ localidad: null, tambien: null, mostrar: null }) }] : []),
-    ...(q ? [{ texto: `«${q}»`, quitar: href({ q: null, mostrar: null }) }] : []),
+    // No se renderiza chip del término de búsqueda `q`: ya está en el input y en el H1. Solo filtros secundarios.
+    ...(nombreLocalidad && !exacta ? [{ texto: `📍 ${nombreLocalidad}`, quitar: href({ localidad: null, tambien: null, mostrar: null }) }] : []),
     ...insignias.map((i) => ({ texto: ETIQUETA_INSIGNIA[i], quitar: href({ insignia: insignias.filter((x) => x !== i), mostrar: null }) })),
     ...(cal !== "0" ? [{ texto: `★ ${cal.replace(".", ",")}+`, quitar: href({ cal: null, mostrar: null }) }] : []),
     ...(visita ? [{ texto: visita === "convenir" ? "Visita a convenir" : `Visita ${etiquetaTope(Number(visita)).toLowerCase()}`, quitar: href({ visita: null, mostrar: null }) }] : []),
@@ -158,7 +160,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
 
   // Parámetros ajenos al panel y datos que este necesita.
   const base = new URLSearchParams();
-  for (const [k, x] of [["q", q], ["localidad", localidad], ["categoria", categoria], ["orden", orden], ["vista", porServicios ? undefined : "proveedores"], ["ubic", exacta ? "exacta" : undefined], ["solicitud", enviada ? "1" : undefined]] as const) if (x) base.set(k, x);
+  for (const [k, x] of [["q", q], ["localidad", localidad], ["categoria", categoria], ["orden", orden], ["vista", porServicios ? "servicios" : "proveedores"], ["ubic", exacta ? "exacta" : undefined], ["solicitud", enviada ? "1" : undefined]] as const) if (x) base.set(k, x);
   const inicial = { insignias, cal, visita, hoy, h24, tambien };
   const vecinas = (localidad && localidad in LOCALIDADES_VECINAS ? LOCALIDADES_VECINAS[localidad as LocalidadSlug] : []).map((s) => ({
     slug: s,
@@ -200,7 +202,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
       )}
       {/* Solo en la lista completa: con búsqueda o filtros la persona ya sabe qué hace el sitio. */}
       {listaCompleta && <BandaConfianza />}
-      <main className="mx-auto flex max-w-[1280px] flex-col gap-5 px-4 pb-14 pt-5 sm:gap-7 sm:px-6 sm:pt-8">
+      <main className="mx-auto flex max-w-[1280px] flex-col gap-4 px-4 pb-10 pt-3 sm:gap-5 sm:px-6 sm:pt-5">
         {listaCompleta && (
           <h1 className="font-display text-[28px] font-extrabold leading-[1.1] tracking-[-0.8px] text-tinta sm:text-[40px] sm:tracking-[-1.2px]">
             Encuentra personas que te ayudan <span className="text-ladrillo">en tu día a día</span>
@@ -220,11 +222,11 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
             ...(inicial.hoy ? [{ name: "hoy", value: "1" }] : []),
             ...(inicial.h24 ? [{ name: "h24", value: "1" }] : []),
             ...inicial.tambien.map((vecina) => ({ name: "tambien", value: vecina })),
-            ...(!porServicios ? [{ name: "vista", value: "proveedores" }] : []),
+            ...(porServicios ? [{ name: "vista", value: "servicios" }] : [{ name: "vista", value: "proveedores" }]),
           ]}
         />
 
-        <div className={`${resultado.items.length > 0 ? "sticky top-0 z-40 -mx-4 bg-crema px-4 py-2 shadow-[0_3px_10px_rgba(27,38,35,0.10)] lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:py-0 lg:shadow-none" : ""} border-b border-borde-suave pb-3 sm:pb-5`}>
+        <div className={`${resultado.items.length > 0 ? "sticky top-0 z-40 -mx-4 bg-crema px-4 py-2 shadow-[0_3px_10px_rgba(27,38,35,0.10)] lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:py-0 lg:shadow-none" : ""} border-b border-borde-suave pb-2.5 sm:pb-3`}>
           {resultado.items.length > 0 && <a href="#buscar" aria-label="Volver al buscador" className="absolute right-4 top-2 flex size-11 items-center justify-center rounded-full border border-borde bg-white text-tinta shadow-sm lg:hidden">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           </a>}
@@ -232,7 +234,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
         </div>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-3">
           {enDesarrollo && (
             <p className="rounded-xl bg-amarillo-suave px-3.5 py-2.5 text-sm text-amarillo-oscuro">
               Solo en desarrollo: {demo ? "estás viendo tarjetas de muestra. " : "datos reales. "}
@@ -250,7 +252,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
                 </li>
               ))}
               <li>
-                <Link href={borrarTodo} className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-ladrillo-oscuro underline">Borrar todos los filtros</Link>
+                <Link href={borrarTodo} className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-ladrillo-oscuro underline">Borrar filtros</Link>
               </li>
             </ul>
           )}
@@ -265,7 +267,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
             {resultado.items.length > 0 && (
             <div className="flex flex-wrap items-center gap-3">
               <nav aria-label="Tipo de vista" className="flex rounded-xl bg-piedra p-1">
-                {([[true, "Por servicios", href({ vista: null, mostrar: null })], [false, "Por proveedores", href({ vista: "proveedores", mostrar: null })]] as const).map(([activa, texto, destino]) => (
+                {([[true, "Por servicios", href({ vista: "servicios", mostrar: null })], [false, "Por proveedores", href({ vista: "proveedores", mostrar: null })]] as const).map(([activa, texto, destino]) => (
                   <Link key={texto} href={destino} aria-current={porServicios === activa ? "page" : undefined} className={`flex h-9 items-center rounded-lg px-3.5 text-sm font-semibold ${porServicios === activa ? "bg-white text-tinta shadow-sm" : "text-tinta-2 hover:text-tinta"}`}>{texto}</Link>
                 ))}
               </nav>
@@ -275,7 +277,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
           </div>
 
           {resultado.items.length > 0 ? (
-            <section aria-label="Resultados" className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 2xl:grid-cols-3">
+            <section aria-label="Resultados" className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3 2xl:grid-cols-3">
               {conPromocion}
             </section>
           ) : null}
