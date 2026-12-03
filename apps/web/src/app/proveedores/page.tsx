@@ -20,6 +20,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { jsonLdLista, jsonLdMigas, meta } from "@/lib/seo";
 import { telefonosPorSlugs } from "@/lib/telefonos";
 import { intercalarPromocion } from "@/lib/promocion-listado";
+import { BuscadorProveedores } from "@/components/BuscadorProveedores";
 
 
 /**
@@ -206,32 +207,22 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
           </h1>
         )}
         <div className={resultado.items.length > 0 ? "lg:sticky lg:top-0 lg:z-40 lg:-mx-6 lg:bg-crema lg:px-6 lg:py-3 lg:shadow-[0_3px_10px_rgba(27,38,35,0.10)]" : ""}>
-        {/* Buscador */}
-        <form id="buscar" action="/proveedores" className="flex w-full flex-col gap-2 sm:flex-row">
-          <div className="flex h-12 min-w-0 flex-none items-center gap-2 rounded-[14px] border-[1.5px] border-borde-campo bg-white px-3 shadow-[0_2px_8px_rgba(27,38,35,0.05)] sm:flex-[2_1_200px]">
-            <svg className="flex-none" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B6663" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-            <input name="q" type="search" defaultValue={q} aria-label="Servicio o clase" placeholder="Ej: plomero, clases de inglés" className="min-w-0 flex-1 bg-transparent text-base outline-none" />
-          </div>
-          <select name="localidad" aria-label="Localidad" defaultValue={localidad ?? ""} className="h-12 min-w-0 flex-none rounded-[14px] border-[1.5px] border-borde-campo bg-white px-3 text-base shadow-[0_2px_8px_rgba(27,38,35,0.05)] sm:flex-[1_1_140px]">
-            <option value="">Todas las zonas</option>
-            <optgroup label="Bogotá">
-              <option value="bogota">Toda Bogotá</option>
-              {LOCALIDADES_BOGOTA.map((l) => <option key={l.slug} value={l.slug}>{l.nombre}</option>)}
-            </optgroup>
-            <optgroup label="Cartagena">
-              <option value="cartagena">Toda Cartagena</option>
-              {ZONAS_CARTAGENA.map((l) => <option key={l.slug} value={l.slug}>{l.nombre}</option>)}
-            </optgroup>
-          </select>
-          {inicial.insignias.map((insignia) => <input key={insignia} type="hidden" name="insignia" value={insignia} />)}
-          {inicial.cal !== "0" && <input type="hidden" name="cal" value={inicial.cal} />}
-          {inicial.visita && <input type="hidden" name="visita" value={inicial.visita} />}
-          {inicial.hoy && <input type="hidden" name="hoy" value="1" />}
-          {inicial.h24 && <input type="hidden" name="h24" value="1" />}
-          {inicial.tambien.map((vecina) => <input key={vecina} type="hidden" name="tambien" value={vecina} />)}
-          {!porServicios && <input type="hidden" name="vista" value="proveedores" />}
-          <button type="submit" className="h-12 rounded-[14px] bg-ladrillo px-6 text-[15px] font-semibold text-white hover:bg-ladrillo-oscuro">Buscar</button>
-        </form>
+        {/* Buscador con autocomplete / typeahead (P2): sugerencias reales + teclado + «Búsquedas populares». */}
+        <BuscadorProveedores
+          inicialQ={q ?? ""}
+          localidad={localidad ?? ""}
+          localidades={LOCALIDADES_BOGOTA.map((l) => ({ slug: l.slug, nombre: l.nombre }))}
+          localidadesCartagena={ZONAS_CARTAGENA.map((l) => ({ slug: l.slug, nombre: l.nombre }))}
+          hidden={[
+            ...inicial.insignias.map((insignia) => ({ name: "insignia", value: insignia })),
+            ...(inicial.cal !== "0" ? [{ name: "cal", value: inicial.cal }] : []),
+            ...(inicial.visita ? [{ name: "visita", value: inicial.visita }] : []),
+            ...(inicial.hoy ? [{ name: "hoy", value: "1" }] : []),
+            ...(inicial.h24 ? [{ name: "h24", value: "1" }] : []),
+            ...inicial.tambien.map((vecina) => ({ name: "tambien", value: vecina })),
+            ...(!porServicios ? [{ name: "vista", value: "proveedores" }] : []),
+          ]}
+        />
 
         <div className={`${resultado.items.length > 0 ? "sticky top-0 z-40 -mx-4 bg-crema px-4 py-2 shadow-[0_3px_10px_rgba(27,38,35,0.10)] lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:py-0 lg:shadow-none" : ""} border-b border-borde-suave pb-3 sm:pb-5`}>
           {resultado.items.length > 0 && <a href="#buscar" aria-label="Volver al buscador" className="absolute right-4 top-2 flex size-11 items-center justify-center rounded-full border border-borde bg-white text-tinta shadow-sm lg:hidden">

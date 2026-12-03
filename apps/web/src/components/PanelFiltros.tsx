@@ -22,10 +22,7 @@ import {
   type VisitaFiltro,
 } from "@/lib/filtros";
 
-import { InsigniasSuperiores } from "@/components/InsigniasSuperiores";
 import { PrecioVisitaSuperior } from "@/components/PrecioVisitaSuperior";
-import { CalificacionSuperior } from "@/components/CalificacionSuperior";
-import { LocalidadesVecinasSuperior } from "@/components/LocalidadesVecinasSuperior";
 
 type Props = {
   /** Parámetros que no son del panel (q, localidad, categoria, orden), ya serializados. */
@@ -114,7 +111,6 @@ export function PanelFiltros({ base, inicial, mostrarNinos, vecinas, conteos, mo
   const alternarInsignia = (c: InsigniaFiltro) =>
     cambiar({ insignias: v.insignias.includes(c) ? v.insignias.filter((i) => i !== c) : [...v.insignias, c] });
   const alternarVecina = (s: string) => cambiar({ tambien: v.tambien.includes(s) ? v.tambien.filter((t) => t !== s) : [...v.tambien, s] });
-  const cambiarCal = (c: string) => cambiar({ cal: c as CalificacionFiltro });
 
   const aplicar = () => {
     router.push(`/proveedores?${paramsDesdeValores(v, new URLSearchParams(base))}`);
@@ -235,11 +231,9 @@ export function PanelFiltros({ base, inicial, mostrarNinos, vecinas, conteos, mo
       )}
       {modo === "superior" && (
         <section aria-label="Filtros" className="flex w-full flex-col gap-3 border-y border-borde-suave bg-white py-4 sm:flex-row sm:items-center">
-          <div className="flex min-w-0 flex-1 flex-wrap gap-2 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:pb-1 max-sm:pr-12 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <InsigniasSuperiores inicial={v.insignias} onAlternar={(clave) => alternarInsignia(clave as any)} conteos={conteos.insignias} />
+          {/* Barra secundaria limpia: solo «Precio visita» y «Disponibilidad», alineadas a la izquierda. */}
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:pb-1 max-sm:pr-12 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <PrecioVisitaSuperior inicial={v.visita} onCambiar={(v) => cambiar({ visita: v as any })} conteos={conteos.visita} />
-            {(mostrarCalificacion || v.cal !== "0") && <CalificacionSuperior inicial={v.cal} onCambiar={cambiarCal} conteos={{ cal4: conteos.cal4, cal45: conteos.cal45 }} />}
-            <LocalidadesVecinasSuperior vecinas={vecinas} inicial={v.tambien} onAlternar={alternarVecina} />
             <div className="relative shrink-0">
               <button type="button" onClick={() => setDisponibilidadAbierta((abierta) => !abierta)} className={`flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold ${v.hoy || v.h24 ? "border-verde bg-verde-suave text-verde-oscuro" : "border-borde text-tinta hover:bg-piedra"}`}>
                 Disponibilidad
