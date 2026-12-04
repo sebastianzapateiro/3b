@@ -5,7 +5,7 @@ import { Faq } from "@/components/Faq";
 import { BandaConfianza } from "@/components/BandaConfianza";
 import { AvisoWhatsApp } from "@/components/AvisoWhatsApp";
 import { HojaFiltros, PanelFiltros } from "@/components/PanelFiltros";
-import { CATEGORIAS, TODAS_LAS_SUBCATEGORIAS } from "@las3b/shared";
+import { TODAS_LAS_SUBCATEGORIAS } from "@las3b/shared";
 import { SelectorOrden } from "@/components/SelectorOrden";
 import { TarjetaResultado } from "@/components/TarjetaResultado";
 import { TarjetaServicio } from "@/components/TarjetaServicio";
@@ -205,9 +205,9 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
       )}
       {/* Solo en la lista completa: con búsqueda o filtros la persona ya sabe qué hace el sitio. */}
       {listaCompleta && <BandaConfianza />}
-      <main className="mx-auto flex max-w-[1280px] flex-col gap-4 px-4 pb-10 pt-3 sm:gap-5 sm:px-6 sm:pt-5">
+      <main className="mx-auto flex max-w-[1280px] flex-col gap-3 px-4 pb-10 pt-2 sm:gap-5 sm:px-6 sm:pt-5">
         {listaCompleta && (
-          <h1 className="font-display text-[28px] font-extrabold leading-[1.1] tracking-[-0.8px] text-tinta sm:text-[40px] sm:tracking-[-1.2px]">
+          <h1 className="font-display text-[24px] font-extrabold leading-[1.1] tracking-[-0.8px] text-tinta sm:text-[40px] sm:tracking-[-1.2px]">
             Encuentra personas que te ayudan <span className="text-ladrillo">en tu día a día</span>
           </h1>
         )}
@@ -234,26 +234,6 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
             {/* Móvil: botón + drawer; escritorio: panel fijo a la izquierda. */}
             <div className="lg:hidden"><HojaFiltros {...panel} activos={activos.length} /></div>
             <div className="hidden lg:block rounded-[18px] border border-borde-suave bg-white p-4">
-              <div className="mb-3 flex items-center justify-between"><b className="font-display text-lg text-tinta">Filtros</b>{(activos.length > 0 || categoria) && <Link href={borrarTodo} className="text-sm font-semibold text-verde hover:text-verde-oscuro">Limpiar</Link>}</div>
-
-              {/* Categorías y servicios */}
-              <div className="mb-3 border-b border-borde-suave pb-3">
-                <span className="mb-2 block text-[15px] font-bold text-tinta">Categorías y servicios</span>
-                <ul className="flex max-h-48 flex-col gap-0.5 overflow-y-auto pr-1 text-sm">
-                  <li><Link href={href({ categoria: null, mostrar: null })} aria-current={!categoria ? "page" : undefined} className={`block rounded-lg px-2.5 py-1.5 ${!categoria ? "bg-verde-claro font-semibold text-verde-oscuro" : "text-tinta hover:bg-piedra"}`}>Todos</Link></li>
-                  {CATEGORIAS.map((c) => (
-                    <li key={c.slug}>
-                      <Link href={href({ categoria: c.slug, mostrar: null })} className="block rounded-lg px-2.5 py-1.5 font-semibold text-tinta hover:bg-piedra">{c.nombre}</Link>
-                      <ul className="flex flex-col gap-0.5 pl-2">
-                        {c.subcategorias.slice(0, 8).map((s) => (
-                          <li key={s.slug}><Link href={href({ categoria: s.slug, mostrar: null })} aria-current={categoria === s.slug ? "page" : undefined} className={`block rounded-lg px-2.5 py-1.5 text-[13px] ${categoria === s.slug ? "bg-verde-claro font-semibold text-verde-oscuro" : "text-tinta-2 hover:bg-piedra"}`}>{s.nombre}</Link></li>
-                        ))}
-                      </ul>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
               <PanelFiltros {...panel} modo="escritorio" />
             </div>
           </aside>

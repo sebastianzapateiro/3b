@@ -58,18 +58,18 @@ export function TarjetaServicio({ s, telefono, origen = "busqueda" }: { s: Resul
         ) : (
           <span className={avatarClass(avatar.type, "md")} aria-hidden="true">{avatar.iniciales}</span>
         )}
-        <b className="truncate font-display text-base">{p?.nombre || ""}</b>
+        <b className="line-clamp-2 font-display text-base leading-tight">{p?.nombre || ""}</b>
       </div>
 
-      <p className="mt-3 self-start rounded-xl border border-borde-suave bg-gris-claro px-3 py-2 text-[15px] text-tinta">
+      <p className="mt-3 self-start rounded-xl border border-borde-suave bg-gris-claro px-3 py-2 text-[14px] text-tinta">
         {s.precioDesde != null ? (
           <>
             <span className="text-gris">Desde </span>
-            <b className="text-lg">{pesos.format(s.precioDesde)}</b>
+            <b className="text-lg font-bold">{pesos.format(s.precioDesde)}</b>
             <span className="text-gris"> {POR[s.unidad] ?? ""}</span>
           </>
         ) : (
-          <span className="text-gris">A convenir</span>
+          <span className="font-semibold text-tinta-2">A convenir</span>
         )}
       </p>
 

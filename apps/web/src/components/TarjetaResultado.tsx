@@ -77,7 +77,7 @@ export function TarjetaResultado({ r, telefono, origen = "busqueda" }: { r: Resu
         </Link>
         <div className="min-w-0 flex-1">
           {categoria && <span className="block truncate text-[11px] font-semibold uppercase tracking-wide text-[#0F6B5C]">{categoria}</span>}
-          <Link href={perfil} className="block truncate font-display text-lg font-bold leading-tight text-tinta">{r.nombre}</Link>
+          <Link href={perfil} className="block line-clamp-2 font-display text-lg font-bold leading-tight text-tinta">{r.nombre}</Link>
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-gris">
             {rating && <span className="inline-flex items-center gap-0.5 font-semibold text-amarillo-oscuro">★ {rating}</span>}
             {verificado && <span className="inline-flex items-center gap-0.5 font-semibold text-[#0F6B5C]">✓ Verificado</span>}
@@ -105,12 +105,12 @@ export function TarjetaResultado({ r, telefono, origen = "busqueda" }: { r: Resu
         </div>
       )}
 
-      {/* Tarifa */}
-      <p className="mt-2 text-[13px]">
+      {/* Tarifa con mayor protagonismo (sin colores ni decoración extra) */}
+      <p className="mt-2 text-[14px]">
         {textoPrecio ? (
-          <span className="font-semibold text-tinta">{textoPrecio}</span>
+          <span className="font-bold text-tinta">{textoPrecio}</span>
         ) : (
-          <span className="font-medium text-gris">A convenir</span>
+          <span className="font-semibold text-tinta-2">A convenir</span>
         )}
       </p>
 

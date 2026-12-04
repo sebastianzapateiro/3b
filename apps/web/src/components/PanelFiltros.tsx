@@ -7,6 +7,7 @@
  */
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { CATEGORIAS } from "@las3b/shared";
 import {
   EXPLICACION_INSIGNIA,
   ETIQUETA_INSIGNIA,
@@ -116,8 +117,21 @@ export function PanelFiltros({ base, inicial, mostrarNinos, vecinas, conteos, mo
     router.push(`/proveedores?${paramsDesdeValores(v, new URLSearchParams(base))}`);
     alAplicar?.();
   };
+  const categoriaActual = new URLSearchParams(base).get("categoria") ?? undefined;
+  const irCategoria = (slug: string | null) => {
+    const p = paramsDesdeValores(v, new URLSearchParams(base));
+    if (slug) p.set("categoria", slug); else p.delete("categoria");
+    p.delete("mostrar");
+    router.push(`/proveedores?${p}`);
+    alAplicar?.();
+  };
   const hayFiltros = v.insignias.length > 0 || v.cal !== "0" || v.visita !== "" || v.hoy || v.h24 || v.tambien.length > 0;
-  const limpiar = () => cambiar({ ...FILTROS_VACIOS, tambien: [] });
+  const limpiar = () => {
+    const p = paramsDesdeValores({ ...FILTROS_VACIOS, tambien: [] }, new URLSearchParams(base));
+    p.delete("categoria"); p.delete("mostrar");
+    setV({ ...FILTROS_VACIOS, tambien: [] });
+    router.push(`/proveedores?${p}`);
+  };
 
   const insigniasVisibles = INSIGNIAS_FILTRO.filter((i) => i !== "apto_menores" || mostrarNinos);
   const calificaciones: { v: CalificacionFiltro; t: string; n?: number }[] = [
@@ -150,15 +164,33 @@ export function PanelFiltros({ base, inicial, mostrarNinos, vecinas, conteos, mo
         <button
           type="button"
           onClick={limpiar}
-          aria-disabled={!hayFiltros || undefined}
-          className={`inline-flex min-h-11 items-center text-sm font-semibold ${hayFiltros ? "text-verde hover:text-verde-oscuro" : "cursor-not-allowed text-gris opacity-70"}`}
+          aria-disabled={(!hayFiltros && !categoriaActual) || undefined}
+          className={`inline-flex min-h-11 items-center text-sm font-semibold ${hayFiltros || categoriaActual ? "text-verde hover:text-verde-oscuro" : "cursor-not-allowed text-gris opacity-70"}`}
         >
           Limpiar
         </button>
       </div>
 
-      {/* Desplazamiento propio: ningún chip queda tapado por el botón fijo del celular. */}
+      {/* Desplazamiento propio: ningún chip queda tapado por el botón fijo del celular. Una sola jerarquía; sin doble «Filtros». */}
       <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pb-4 pr-1">
+        {/* Categorías y servicios (misma lógica en escritorio y drawer móvil). */}
+        <div role="group" aria-label="Categorías y servicios" className={grupo}>
+          <span className={legenda}><IconoGrupo d={D_ETIQUETA} />Categorías y servicios</span>
+          <ul className="flex flex-col gap-0.5 text-sm">
+            <li><button type="button" onClick={() => irCategoria(null)} aria-pressed={!categoriaActual} className={`w-full rounded-lg px-2.5 py-1.5 text-left ${!categoriaActual ? "bg-verde-claro font-semibold text-verde-oscuro" : "text-tinta hover:bg-piedra"}`}>Todos</button></li>
+            {CATEGORIAS.map((c) => (
+              <li key={c.slug}>
+                <button type="button" onClick={() => irCategoria(c.slug)} className="w-full rounded-lg px-2.5 py-1.5 text-left font-semibold text-tinta hover:bg-piedra">{c.nombre}</button>
+                <ul className="flex flex-col gap-0.5 pl-2">
+                  {c.subcategorias.map((s) => (
+                    <li key={s.slug}><button type="button" onClick={() => irCategoria(s.slug)} aria-pressed={categoriaActual === s.slug} className={`w-full rounded-lg px-2.5 py-1.5 text-left text-[13px] ${categoriaActual === s.slug ? "bg-verde-claro font-semibold text-verde-oscuro" : "text-tinta-2 hover:bg-piedra"}`}>{s.nombre}</button></li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        </div>
+
         <div role="group" aria-label="Quiero que el proveedor tenga" className={grupo}>
           <div className={`${legenda} flex-wrap justify-between gap-x-3`}>
             <span className="flex items-center gap-2"><IconoGrupo d={D_PERSONA} />Quiero que el proveedor tenga</span>
