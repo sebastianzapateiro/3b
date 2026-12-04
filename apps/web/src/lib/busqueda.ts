@@ -318,11 +318,15 @@ export async function buscarProveedores(f: FiltrosBusqueda): Promise<PaginaResul
   const total = await contarProveedores(f);
 
   const orden: SQL[] =
-    f.orden === "resenas"
-      ? [sql`${proveedores.totalResenas} DESC`, sql`${proveedores.promedio} DESC`]
-      : f.orden === "precio"
-        ? [sql`${precioMinimo} ASC NULLS LAST`, sql`${proveedores.promedio} DESC`]
-        : [sql`${proveedores.promedio} DESC`, sql`${proveedores.totalResenas} DESC`];
+    f.orden === "recientes"
+      ? [sql`${proveedores.createdAt} DESC`, sql`${proveedores.promedio} DESC`]
+      : f.orden === "resenas"
+        ? [sql`${proveedores.totalResenas} DESC`, sql`${proveedores.promedio} DESC`]
+        : f.orden === "precio"
+          ? [sql`${precioMinimo} ASC NULLS LAST`, sql`${proveedores.promedio} DESC`]
+          : f.orden === "calificacion"
+            ? [sql`${proveedores.promedio} DESC`, sql`${proveedores.totalResenas} DESC`]
+            : [sql`${proveedores.promedio} DESC`, sql`${proveedores.totalResenas} DESC`, sql`${proveedores.createdAt} DESC`];
 
   const columnas = {
     id: proveedores.id,
@@ -441,11 +445,13 @@ export async function buscarServicios(f: FiltrosBusqueda): Promise<PaginaServici
   const total = c?.total ?? 0;
 
   const orden: SQL[] =
-    f.orden === "precio"
-      ? [sql`${serviciosProveedor.precioDesde} ASC NULLS LAST`, sql`${proveedores.promedio} DESC`]
-      : f.orden === "resenas"
-        ? [sql`${proveedores.totalResenas} DESC`, sql`${proveedores.promedio} DESC`]
-        : [sql`${proveedores.promedio} DESC`, sql`${proveedores.totalResenas} DESC`];
+    f.orden === "recientes"
+      ? [sql`${serviciosProveedor.id} DESC`, sql`${proveedores.createdAt} DESC`]
+      : f.orden === "precio"
+        ? [sql`${serviciosProveedor.precioDesde} ASC NULLS LAST`, sql`${proveedores.promedio} DESC`]
+        : f.orden === "resenas"
+          ? [sql`${proveedores.totalResenas} DESC`, sql`${proveedores.promedio} DESC`]
+          : [sql`${proveedores.promedio} DESC`, sql`${proveedores.totalResenas} DESC`, sql`${proveedores.createdAt} DESC`];
 
   const filas = await db
     .select({

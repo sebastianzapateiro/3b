@@ -8,7 +8,8 @@ export const INSIGNIAS_FILTRO = ["verificado", "formalizado", "certificado", "ap
 export type InsigniaFiltro = (typeof INSIGNIAS_FILTRO)[number];
 
 /** `relevancia` es el orden por defecto (nivel del perfil y luego reseñas); `calificacion` solo se ofrece con proveedores de 3+ reseñas. */
-export const ORDENES = ["relevancia", "calificacion", "resenas", "precio"] as const;
+// `recientes` = más recientes (proveedores.createdAt / servicio más nuevo); solo se ofrecen `calificacion`/`resenas` con datos reales (`RESENAS_MINIMAS`).
+export const ORDENES = ["relevancia", "recientes", "calificacion", "resenas", "precio"] as const;
 export type Orden = (typeof ORDENES)[number];
 
 /** Topes del filtro «Precio de la visita» (COP). Para cambiarlos basta editar esta lista: la interfaz se arma sola. */

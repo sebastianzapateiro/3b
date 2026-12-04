@@ -69,7 +69,7 @@ export function TarjetaServicio({ s, telefono, origen = "busqueda" }: { s: Resul
             <span className="text-gris"> {POR[s.unidad] ?? ""}</span>
           </>
         ) : (
-          <span className="text-gris">Cotización sin costo</span>
+          <span className="text-gris">A convenir</span>
         )}
       </p>
 
@@ -89,7 +89,7 @@ export function TarjetaServicio({ s, telefono, origen = "busqueda" }: { s: Resul
         {telefono && (
           <a
             href={telefono}
-            className="flex h-[38px] min-w-[90px] flex-1 items-center justify-center gap-1.5 rounded-[12px] border-[1.5px] border-tinta bg-white px-2.5 text-[13px] font-semibold text-tinta hover:bg-piedra">
+            className="flex h-[38px] min-w-[90px] flex-1 items-center justify-center gap-1.5 rounded-[12px] border-[1.5px] border-borde-campo bg-white px-2.5 text-[13px] font-semibold text-gris hover:bg-piedra hover:text-tinta">
             <IconoTelefono />Llamar
           </a>
         )}

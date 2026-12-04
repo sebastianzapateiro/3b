@@ -31,7 +31,7 @@ function IconoTelefono() {
  * P2 · Tarjeta de proveedor (vista «Por proveedores»), compacta y de alta conversión.
  * Protagonismo: avatar + nombre + badge sutil `★4,9`/`✓ Verificado` + 📍 localidad/zona.
  * Categoría sutil (11px, mayúsculas, #0F6B5C); descripción real `line-clamp-2` sin `…` repetido;
- * servicios como chips (máx. 3 + `+N más`); tarifa `Visita desde $X` o `Cotización sin costo`;
+ * servicios como chips (máx. 3 + `+N más`); tarifa `Visita desde $X`, `Desde $X` o `A convenir`;
  * 3 CTAs alineados al fondo `h-[38px]`: `Ver perfil`, `WhatsApp` (principal), `Llamar`.
  */
 export function TarjetaResultado({ r, telefono, origen = "busqueda" }: { r: ResultadoBusqueda; telefono?: string; origen?: string }) {
@@ -110,7 +110,7 @@ export function TarjetaResultado({ r, telefono, origen = "busqueda" }: { r: Resu
         {textoPrecio ? (
           <span className="font-semibold text-tinta">{textoPrecio}</span>
         ) : (
-          <span className="font-medium text-gris">Cotización sin costo</span>
+          <span className="font-medium text-gris">A convenir</span>
         )}
       </p>
 
@@ -126,7 +126,7 @@ export function TarjetaResultado({ r, telefono, origen = "busqueda" }: { r: Resu
           <IconoWhatsApp />WhatsApp
         </a>
         {telefono && (
-          <a href={telefono} className={`${btn} border-[1.5px] border-tinta bg-white text-tinta hover:bg-piedra`}>
+          <a href={telefono} className={`${btn} border-[1.5px] border-borde-campo bg-white text-gris hover:bg-piedra hover:text-tinta`}>
             <IconoTelefono />Llamar
           </a>
         )}

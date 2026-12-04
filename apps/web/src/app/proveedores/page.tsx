@@ -4,7 +4,8 @@ import { CIUDADES, LOCALIDADES_BOGOTA, LOCALIDADES_VECINAS, ZONAS_CARTAGENA, typ
 import { Faq } from "@/components/Faq";
 import { BandaConfianza } from "@/components/BandaConfianza";
 import { AvisoWhatsApp } from "@/components/AvisoWhatsApp";
-import { PanelFiltros } from "@/components/PanelFiltros";
+import { HojaFiltros, PanelFiltros } from "@/components/PanelFiltros";
+import { CATEGORIAS, TODAS_LAS_SUBCATEGORIAS } from "@las3b/shared";
 import { SelectorOrden } from "@/components/SelectorOrden";
 import { TarjetaResultado } from "@/components/TarjetaResultado";
 import { TarjetaServicio } from "@/components/TarjetaServicio";
@@ -58,6 +59,7 @@ const varios = (v: string | string[] | undefined) => (v === undefined ? [] : Arr
 
 const ETIQUETA_ORDEN: Record<Orden, string> = {
   relevancia: "Relevancia",
+  recientes: "Más recientes",
   calificacion: "Mejor calificados",
   resenas: "Más reseñas",
   precio: "Menor precio",
@@ -146,6 +148,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
   const activos: { texto: string; quitar: string }[] = [
     // No se renderiza chip del término de búsqueda `q`: ya está en el input y en el H1. Solo filtros secundarios.
     ...(nombreLocalidad && !exacta ? [{ texto: `📍 ${nombreLocalidad}`, quitar: href({ localidad: null, tambien: null, mostrar: null }) }] : []),
+    ...(categoria ? [{ texto: resultado.categoriaNombre ?? TODAS_LAS_SUBCATEGORIAS.find((x) => x.sub.slug === categoria)?.sub.nombre ?? categoria, quitar: href({ categoria: null, mostrar: null }) }] : []),
     ...insignias.map((i) => ({ texto: ETIQUETA_INSIGNIA[i], quitar: href({ insignia: insignias.filter((x) => x !== i), mostrar: null }) })),
     ...(cal !== "0" ? [{ texto: `★ ${cal.replace(".", ",")}+`, quitar: href({ cal: null, mostrar: null }) }] : []),
     ...(visita ? [{ texto: visita === "convenir" ? "Visita a convenir" : `Visita ${etiquetaTope(Number(visita)).toLowerCase()}`, quitar: href({ visita: null, mostrar: null }) }] : []),
@@ -208,8 +211,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
             Encuentra personas que te ayudan <span className="text-ladrillo">en tu día a día</span>
           </h1>
         )}
-        <div className={resultado.items.length > 0 ? "lg:sticky lg:top-0 lg:z-40 lg:-mx-6 lg:bg-crema lg:px-6 lg:py-3 lg:shadow-[0_3px_10px_rgba(27,38,35,0.10)]" : ""}>
-        {/* Buscador con autocomplete / typeahead (P2): sugerencias reales + teclado + «Búsquedas populares». */}
+        {/* Barra de búsqueda arriba (autocomplete/typeahead real). */}
         <BuscadorProveedores
           inicialQ={q ?? ""}
           localidad={localidad ?? ""}
@@ -226,15 +228,37 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
           ]}
         />
 
-        <div className={`${resultado.items.length > 0 ? "sticky top-0 z-40 -mx-4 bg-crema px-4 py-2 shadow-[0_3px_10px_rgba(27,38,35,0.10)] lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:py-0 lg:shadow-none" : ""} border-b border-borde-suave pb-2.5 sm:pb-3`}>
-          {resultado.items.length > 0 && <a href="#buscar" aria-label="Volver al buscador" className="absolute right-4 top-2 flex size-11 items-center justify-center rounded-full border border-borde bg-white text-tinta shadow-sm lg:hidden">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-          </a>}
-          <PanelFiltros {...panel} modo="superior" />
-        </div>
-        </div>
+        {/* Layout Handypal adaptado: panel lateral izquierdo en escritorio; drawer en móvil. */}
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start">
+          <aside aria-label="Filtros" className="flex flex-col gap-3">
+            {/* Móvil: botón + drawer; escritorio: panel fijo a la izquierda. */}
+            <div className="lg:hidden"><HojaFiltros {...panel} activos={activos.length} /></div>
+            <div className="hidden lg:block rounded-[18px] border border-borde-suave bg-white p-4">
+              <div className="mb-3 flex items-center justify-between"><b className="font-display text-lg text-tinta">Filtros</b>{(activos.length > 0 || categoria) && <Link href={borrarTodo} className="text-sm font-semibold text-verde hover:text-verde-oscuro">Limpiar</Link>}</div>
 
-        <div className="flex min-w-0 flex-col gap-3">
+              {/* Categorías y servicios */}
+              <div className="mb-3 border-b border-borde-suave pb-3">
+                <span className="mb-2 block text-[15px] font-bold text-tinta">Categorías y servicios</span>
+                <ul className="flex max-h-48 flex-col gap-0.5 overflow-y-auto pr-1 text-sm">
+                  <li><Link href={href({ categoria: null, mostrar: null })} aria-current={!categoria ? "page" : undefined} className={`block rounded-lg px-2.5 py-1.5 ${!categoria ? "bg-verde-claro font-semibold text-verde-oscuro" : "text-tinta hover:bg-piedra"}`}>Todos</Link></li>
+                  {CATEGORIAS.map((c) => (
+                    <li key={c.slug}>
+                      <Link href={href({ categoria: c.slug, mostrar: null })} className="block rounded-lg px-2.5 py-1.5 font-semibold text-tinta hover:bg-piedra">{c.nombre}</Link>
+                      <ul className="flex flex-col gap-0.5 pl-2">
+                        {c.subcategorias.slice(0, 8).map((s) => (
+                          <li key={s.slug}><Link href={href({ categoria: s.slug, mostrar: null })} aria-current={categoria === s.slug ? "page" : undefined} className={`block rounded-lg px-2.5 py-1.5 text-[13px] ${categoria === s.slug ? "bg-verde-claro font-semibold text-verde-oscuro" : "text-tinta-2 hover:bg-piedra"}`}>{s.nombre}</Link></li>
+                        ))}
+                      </ul>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <PanelFiltros {...panel} modo="escritorio" />
+            </div>
+          </aside>
+
+          <div className="flex min-w-0 flex-col gap-3">
           {enDesarrollo && (
             <p className="rounded-xl bg-amarillo-suave px-3.5 py-2.5 text-sm text-amarillo-oscuro">
               Solo en desarrollo: {demo ? "estás viendo tarjetas de muestra. " : "datos reales. "}
@@ -277,7 +301,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
           </div>
 
           {resultado.items.length > 0 ? (
-            <section aria-label="Resultados" className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3 2xl:grid-cols-3">
+            <section aria-label="Resultados" className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
               {conPromocion}
             </section>
           ) : null}
@@ -324,6 +348,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
               </>
             )}
           </section>
+          </div>
         </div>
       </main>
       <Faq preguntas={FAQ_BUSCAR} />
