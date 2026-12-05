@@ -114,7 +114,7 @@ export function AyudaProveedor() {
     <>
       {!cerrado && (
         <div
-          className="ayuda-flotante fixed z-30 right-[max(1rem,env(safe-area-inset-right))]"
+          className="ayuda-flotante fixed z-30 right-[max(1rem,env(safe-area-inset-right))] max-sm:right-[max(0.75rem,env(safe-area-inset-right))]"
           style={{ bottom: `calc(max(1rem, env(safe-area-inset-bottom)) + ${sube}px)` }}
         >
           <button
@@ -123,12 +123,12 @@ export function AyudaProveedor() {
             onClick={() => abrir(enIngreso ? "ingreso_flotante" : "boton_flotante")}
             aria-label="Abrir ayuda por chat" title="Recibir ayuda por chat"
             aria-haspopup="dialog"
-            className={`ayuda-boton flex min-h-12 items-center justify-center rounded-full bg-verde font-semibold text-white shadow-[0_6px_20px_rgba(15,107,92,0.35)] hover:brightness-95 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-verde gap-2 pl-4 pr-11 ${enIngreso ? "lg:pr-4" : ""} ${conSesion ? "" : "ayuda-pulso"}`}
+            className={`ayuda-boton flex min-h-12 items-center justify-center rounded-full bg-verde font-semibold text-white shadow-[0_6px_20px_rgba(15,107,92,0.35)] hover:brightness-95 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-verde gap-2 pl-4 pr-11 max-sm:min-h-10 max-sm:gap-1.5 max-sm:pl-3 max-sm:pr-9 max-sm:shadow-[0_4px_14px_rgba(15,107,92,0.30)] ${enIngreso ? "lg:pr-4" : ""} ${conSesion ? "" : "ayuda-pulso"}`}
           >
             <IconoLlave />
-            <span className={`ayuda-texto text-sm leading-tight ${enIngreso ? "lg:hidden" : ""}`}>Recibir ayuda por chat</span>
+            <span className={`ayuda-texto text-sm leading-tight max-sm:text-[11px] ${enIngreso ? "lg:hidden" : ""}`}>Recibir ayuda por chat</span>
           </button>
-          <button type="button" onClick={cerrarX} aria-label="Cerrar botón de ayuda" className={`ayuda-cerrar absolute -right-3 -top-3 flex size-11 ${enIngreso ? "lg:hidden" : ""} items-center justify-center rounded-full focus-visible:outline-3 focus-visible:outline-tinta`}>
+          <button type="button" onClick={cerrarX} aria-label="Cerrar botón de ayuda" className={`ayuda-cerrar absolute -right-3 -top-3 flex size-11 max-sm:size-9 ${enIngreso ? "lg:hidden" : ""} items-center justify-center rounded-full focus-visible:outline-3 focus-visible:outline-tinta`}>
             <span aria-hidden="true" className="flex size-6 items-center justify-center rounded-full bg-tinta text-white">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
             </span>

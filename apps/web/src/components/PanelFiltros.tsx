@@ -7,6 +7,7 @@
  */
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { CATEGORIAS } from "@las3b/shared";
 import {
   EXPLICACION_INSIGNIA,
   ETIQUETA_INSIGNIA,
@@ -22,10 +23,7 @@ import {
   type VisitaFiltro,
 } from "@/lib/filtros";
 
-import { InsigniasSuperiores } from "@/components/InsigniasSuperiores";
 import { PrecioVisitaSuperior } from "@/components/PrecioVisitaSuperior";
-import { CalificacionSuperior } from "@/components/CalificacionSuperior";
-import { LocalidadesVecinasSuperior } from "@/components/LocalidadesVecinasSuperior";
 
 type Props = {
   /** Parámetros que no son del panel (q, localidad, categoria, orden), ya serializados. */
@@ -114,14 +112,26 @@ export function PanelFiltros({ base, inicial, mostrarNinos, vecinas, conteos, mo
   const alternarInsignia = (c: InsigniaFiltro) =>
     cambiar({ insignias: v.insignias.includes(c) ? v.insignias.filter((i) => i !== c) : [...v.insignias, c] });
   const alternarVecina = (s: string) => cambiar({ tambien: v.tambien.includes(s) ? v.tambien.filter((t) => t !== s) : [...v.tambien, s] });
-  const cambiarCal = (c: string) => cambiar({ cal: c as CalificacionFiltro });
 
   const aplicar = () => {
     router.push(`/proveedores?${paramsDesdeValores(v, new URLSearchParams(base))}`);
     alAplicar?.();
   };
+  const categoriaActual = new URLSearchParams(base).get("categoria") ?? undefined;
+  const irCategoria = (slug: string | null) => {
+    const p = paramsDesdeValores(v, new URLSearchParams(base));
+    if (slug) p.set("categoria", slug); else p.delete("categoria");
+    p.delete("mostrar");
+    router.push(`/proveedores?${p}`);
+    alAplicar?.();
+  };
   const hayFiltros = v.insignias.length > 0 || v.cal !== "0" || v.visita !== "" || v.hoy || v.h24 || v.tambien.length > 0;
-  const limpiar = () => cambiar({ ...FILTROS_VACIOS, tambien: [] });
+  const limpiar = () => {
+    const p = paramsDesdeValores({ ...FILTROS_VACIOS, tambien: [] }, new URLSearchParams(base));
+    p.delete("categoria"); p.delete("mostrar");
+    setV({ ...FILTROS_VACIOS, tambien: [] });
+    router.push(`/proveedores?${p}`);
+  };
 
   const insigniasVisibles = INSIGNIAS_FILTRO.filter((i) => i !== "apto_menores" || mostrarNinos);
   const calificaciones: { v: CalificacionFiltro; t: string; n?: number }[] = [
@@ -154,15 +164,33 @@ export function PanelFiltros({ base, inicial, mostrarNinos, vecinas, conteos, mo
         <button
           type="button"
           onClick={limpiar}
-          aria-disabled={!hayFiltros || undefined}
-          className={`inline-flex min-h-11 items-center text-sm font-semibold ${hayFiltros ? "text-verde hover:text-verde-oscuro" : "cursor-not-allowed text-gris opacity-70"}`}
+          aria-disabled={(!hayFiltros && !categoriaActual) || undefined}
+          className={`inline-flex min-h-11 items-center text-sm font-semibold ${hayFiltros || categoriaActual ? "text-verde hover:text-verde-oscuro" : "cursor-not-allowed text-gris opacity-70"}`}
         >
           Limpiar
         </button>
       </div>
 
-      {/* Desplazamiento propio: ningún chip queda tapado por el botón fijo del celular. */}
+      {/* Desplazamiento propio: ningún chip queda tapado por el botón fijo del celular. Una sola jerarquía; sin doble «Filtros». */}
       <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pb-4 pr-1">
+        {/* Categorías y servicios (misma lógica en escritorio y drawer móvil). */}
+        <div role="group" aria-label="Categorías y servicios" className={grupo}>
+          <span className={legenda}><IconoGrupo d={D_ETIQUETA} />Categorías y servicios</span>
+          <ul className="flex flex-col gap-0.5 text-sm">
+            <li><button type="button" onClick={() => irCategoria(null)} aria-pressed={!categoriaActual} className={`w-full rounded-lg px-2.5 py-1.5 text-left ${!categoriaActual ? "bg-verde-claro font-semibold text-verde-oscuro" : "text-tinta hover:bg-piedra"}`}>Todos</button></li>
+            {CATEGORIAS.map((c) => (
+              <li key={c.slug}>
+                <button type="button" onClick={() => irCategoria(c.slug)} className="w-full rounded-lg px-2.5 py-1.5 text-left font-semibold text-tinta hover:bg-piedra">{c.nombre}</button>
+                <ul className="flex flex-col gap-0.5 pl-2">
+                  {c.subcategorias.map((s) => (
+                    <li key={s.slug}><button type="button" onClick={() => irCategoria(s.slug)} aria-pressed={categoriaActual === s.slug} className={`w-full rounded-lg px-2.5 py-1.5 text-left text-[13px] ${categoriaActual === s.slug ? "bg-verde-claro font-semibold text-verde-oscuro" : "text-tinta-2 hover:bg-piedra"}`}>{s.nombre}</button></li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        </div>
+
         <div role="group" aria-label="Quiero que el proveedor tenga" className={grupo}>
           <div className={`${legenda} flex-wrap justify-between gap-x-3`}>
             <span className="flex items-center gap-2"><IconoGrupo d={D_PERSONA} />Quiero que el proveedor tenga</span>
@@ -234,12 +262,10 @@ export function PanelFiltros({ base, inicial, mostrarNinos, vecinas, conteos, mo
         </div>
       )}
       {modo === "superior" && (
-        <section aria-label="Filtros" className="flex w-full flex-col gap-3 border-y border-borde-suave bg-white py-4 sm:flex-row sm:items-center">
-          <div className="flex min-w-0 flex-1 flex-wrap gap-2 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:pb-1 max-sm:pr-12 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <InsigniasSuperiores inicial={v.insignias} onAlternar={(clave) => alternarInsignia(clave as any)} conteos={conteos.insignias} />
+        <section aria-label="Filtros" className="flex w-full flex-col gap-2 border-y border-borde-suave bg-white py-3 sm:flex-row sm:items-center">
+          {/* Barra secundaria limpia: solo «Precio visita» y «Disponibilidad», alineadas a la izquierda. */}
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:pb-1 max-sm:pr-12 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <PrecioVisitaSuperior inicial={v.visita} onCambiar={(v) => cambiar({ visita: v as any })} conteos={conteos.visita} />
-            {(mostrarCalificacion || v.cal !== "0") && <CalificacionSuperior inicial={v.cal} onCambiar={cambiarCal} conteos={{ cal4: conteos.cal4, cal45: conteos.cal45 }} />}
-            <LocalidadesVecinasSuperior vecinas={vecinas} inicial={v.tambien} onAlternar={alternarVecina} />
             <div className="relative shrink-0">
               <button type="button" onClick={() => setDisponibilidadAbierta((abierta) => !abierta)} className={`flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold ${v.hoy || v.h24 ? "border-verde bg-verde-suave text-verde-oscuro" : "border-borde text-tinta hover:bg-piedra"}`}>
                 Disponibilidad
