@@ -140,7 +140,7 @@ Todo lo anterior (SEO del 10 nov, Cómo funciona, alta de una página y tarjetas
 
 **Sigue pendiente, en este orden:**
 
-1. Probar `/panel/alta` en pantalla con una cuenta en borrador: autoguardado campo por campo, identidad (que no se borre), servicios, fotos y documentos, y el envío a revisión.
+1. ~~Probar `/panel/alta` en pantalla.~~ Hecho el 6 dic 2026 en una base desechable con Storage simulado; no probado: Google, móvil ni Supabase Storage real.
 2. SEO: revisar un proveedor real con varios oficios (canonical de las URL secundarias hacia la principal) y enviar el sitemap en Search Console y Bing.
 3. GA4: marcar `contacto_proveedor` y `registro_proveedor` como eventos clave y publicar el contenedor en Tag Manager.
 4. Decidir la revisión de los servicios «Otro servicio» (previa o posterior).
