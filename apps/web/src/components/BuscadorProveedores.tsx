@@ -149,7 +149,7 @@ export function BuscadorProveedores({ inicialQ = "", localidad = "", localidades
     }
   }
 
-  const campo = "h-12 w-full min-w-0 flex-1 bg-transparent text-base text-tinta outline-none focus:outline-none focus-visible:outline-none focus:ring-0 rounded-none";
+  const campo = "h-12 w-full min-w-0 flex-1 bg-transparent text-base text-tinta outline-none focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 focus:shadow-none focus-visible:shadow-none rounded-none appearance-none";
   const fila = "flex min-h-11 w-full items-center gap-2.5 px-3.5 py-2 text-left text-[15px] text-tinta transition-colors";
 
   return (

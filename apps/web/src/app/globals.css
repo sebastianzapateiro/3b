@@ -51,6 +51,15 @@ html {
   outline-offset: 2px;
 }
 
+/* Buscador /proveedores: quitar rectángulo nativo/amarillo del input; el foco vive en el contenedor con focus-within. */
+form#buscar input[name="q"]:focus,
+form#buscar input[name="q"]:focus-visible {
+  outline: none !important;
+  outline-offset: 0 !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+
 /* Tailwind 4 deja los botones con cursor por defecto: mano en todo lo que se puede pulsar. */
 @layer base {
   button:not(:disabled),
