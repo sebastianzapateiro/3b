@@ -184,7 +184,9 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
   // Una tarjeta promocional cada 9 fichas (CU-30). Solo aparece cuando hay al menos 9 resultados.
   const fichas = porServicios
     ? (resultado as PaginaServicios).items.map((s) => <TarjetaServicio key={s.id} s={s} telefono={telefonos[s.proveedor.slug]} origen="listado" />)
-    : (resultado as PaginaResultados).items.map((r) => <TarjetaResultado key={r.slug} r={r} telefono={telefonos[r.slug]} origen="listado" />);
+    : (resultado as PaginaResultados).items.map((r) => (
+        <TarjetaResultado key={r.slug} r={r} telefono={telefonos[r.slug]} origen="listado" contexto={{ q: q ?? null, categoria: categoria ?? null, categoriaNombre: resultado.categoriaNombre ?? null }} />
+      ));
   const conPromocion = intercalarPromocion(fichas, (i) => <PromoProveedores key={`promo-${i}`} />);
 
   return (

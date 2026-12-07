@@ -7,6 +7,7 @@ import { urlPublica } from "@/lib/almacenamiento";
 import { fotoGenericaPara } from "@/lib/foto-generica";
 import { and, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import { db, schema } from "@las3b/db";
+import { ordenarPorContexto } from "@/lib/contexto-proveedores";
 import { distanciaALocalidades, type Punto } from "@/lib/ubicacion";
 import { nivelDePerfil } from "@/lib/nivel";
 import type { NivelPerfil } from "@/lib/demo";
@@ -102,6 +103,8 @@ export type ResultadoBusqueda = {
   serviciosOfrecidos: string[];
   /** Servicios específicos publicados (`servicios_proveedor.visible`), máx. para chips en la tarjeta. */
   serviciosEspecificos: string[];
+  /** Servicio + descripción + oficio reales; permite descripción contextual match-first (no inventa contenido). */
+  serviciosDetallados: { nombre: string; descripcion: string | null; oficio: string | null }[];
   /** Oficio principal (`proveedor_categorias.principal`) o primero; badge sutil en la tarjeta. */
   oficioPrincipal: string | null;
   /** Presentación breve del proveedor (`proveedores.presentacion`), recortada en UI con line-clamp-2. */
@@ -383,8 +386,9 @@ export async function buscarProveedores(f: FiltrosBusqueda): Promise<PaginaResul
       .innerJoin(insignias, eq(insignias.id, proveedorInsignias.insigniaId))
       .where(inArray(proveedorInsignias.proveedorId, ids)),
     db
-      .select({ proveedorId: serviciosProveedor.proveedorId, nombre: serviciosProveedor.nombre })
+      .select({ proveedorId: serviciosProveedor.proveedorId, nombre: serviciosProveedor.nombre, descripcion: serviciosProveedor.descripcion, oficio: categorias.nombre })
       .from(serviciosProveedor)
+      .leftJoin(categorias, eq(categorias.id, serviciosProveedor.categoriaId))
       .where(and(eq(serviciosProveedor.visible, true), inArray(serviciosProveedor.proveedorId, ids)))
       .orderBy(serviciosProveedor.orden, serviciosProveedor.id),
   ]);
@@ -402,8 +406,7 @@ export async function buscarProveedores(f: FiltrosBusqueda): Promise<PaginaResul
     (d) => ({ clave: d.clave, nombre: d.nombre }),
   );
 
-  return {
-    items: filas.map((r) => ({
+  const items: ResultadoBusqueda[] = filas.map((r) => ({
       slug: r.slug,
       nombre: r.nombre,
       servicios: serviciosMapa.get(r.id) ?? [],
@@ -420,9 +423,21 @@ export async function buscarProveedores(f: FiltrosBusqueda): Promise<PaginaResul
       fotoPerfil: r.fotoPerfil ? urlPublica(r.fotoPerfil) : fotoGenericaPara(serviciosMapa.get(r.id) ?? []),
       serviciosOfrecidos: serviciosMapa.get(r.id) ?? [],
       serviciosEspecificos: serviciosEspecificos.filter((s) => s.proveedorId === r.id).map((s) => s.nombre),
+      serviciosDetallados: serviciosEspecificos.filter((s) => s.proveedorId === r.id).map((s) => ({ nombre: s.nombre, descripcion: s.descripcion ?? null, oficio: s.oficio ?? null })),
       oficioPrincipal: servicios.find((s) => s.proveedorId === r.id && s.principal)?.nombre ?? serviciosMapa.get(r.id)?.[0] ?? null,
       descripcion: (r.presentacion ?? null) as string | null,
-    })),
+    }));
+
+  // Contextual match-first + puntaje de especialización. `Relevancia`; no altera `precio`,`resenas`,`recientes`,`calificacion`.
+  const itemsConContexto = ordenarPorContexto(
+    items,
+    (p) => ({ servicios: p.servicios, serviciosEspecificos: p.serviciosEspecificos, serviciosDetallados: p.serviciosDetallados, oficioPrincipal: p.oficioPrincipal }),
+    { q: f.q ?? null, categoria: f.categoria ?? null, categoriaNombre: categoria?.nombre ?? null },
+    f.orden ?? "relevancia",
+  );
+
+  return {
+    items: itemsConContexto,
     total,
     pagina,
     porPagina: limite,
