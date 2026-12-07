@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { CasillasLocalidades } from "@/components/panel/CasillasLocalidades";
 import { redirect } from "next/navigation";
 import { AVISO_SERVICIOS_SALUD, esOficioConAvisoSalud, opcionesComoTrabaja, REDES, redesDesdeBase, serviciosSugeridos } from "@las3b/shared";
@@ -21,7 +21,7 @@ import { oficiosDelProveedor } from "@/lib/precios";
 import { actualizarServicio, agregarServicio, quitarFotoTrabajo, quitarFotoPerfilAccion, quitarServicio } from "../actions";
 
 /**
- * P8 Â· Alta del proveedor en una sola pÃ¡gina (CU-30): todo lo que se pide, en orden, sin pantallas separadas. Cada campo se guarda solo
+ * P8 · Alta del proveedor en una sola página (CU-30): todo lo que se pide, en orden, sin pantallas separadas. Cada campo se guarda solo
  * (AutoGuardadoAlta + /api/v1/yo/alta) y nada de lo ya escrito se pierde. Servicios, fotos y documentos se guardan al instante por su cuenta.
  * Solo en borrador: ya enviado, el perfil se edita en /panel/perfil, /panel/servicios y /panel/fotos.
  */
@@ -49,57 +49,57 @@ export default async function AltaPanel({ searchParams }: { searchParams: Promis
 
   return (
     <div className="flex flex-col gap-5">
-      {sp.bienvenida === "1" && <Aviso tono="exito">Â¡Listo, tu perfil ya existe! Llena lo que sigue: todo estÃ¡ en esta pÃ¡gina y se guarda solo.</Aviso>}
+      {sp.bienvenida === "1" && <Aviso tono="exito">¡Listo, tu perfil ya existe! Llena lo que sigue: todo está en esta página y se guarda solo.</Aviso>}
       {sp.ok && <Aviso tono="exito">{sp.ok}</Aviso>}
       {sp.error && <Aviso tono="error">{sp.error}</Aviso>}
 
       <AutoGuardadoAlta>
-        {/* 1 Â· Datos */}
+        {/* 1 · Datos */}
         <section id="contacto" data-alta className={tarjeta}>
           <h2 className={titulo}>1. Tus datos</h2>
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="nombrePublico" className="text-sm font-semibold">Nombre pÃºblico</label>
-            <input id="nombrePublico" name="nombrePublico" maxLength={80} defaultValue={p.nombre} placeholder="Ej: PlomerÃ­a Jairo" className={campo} />
-            <span className="text-xs text-gris">AsÃ­ te ven los clientes. Puede ser tu nombre o el de tu empresa.</span>
+            <label htmlFor="nombrePublico" className="text-sm font-semibold">Nombre público</label>
+            <input id="nombrePublico" name="nombrePublico" maxLength={80} defaultValue={p.nombre} placeholder="Ej: Plomería Jairo" className={campo} />
+            <span className="text-xs text-gris">Así te ven los clientes. Puede ser tu nombre o el de tu empresa.</span>
           </div>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="whatsapp" className="text-sm font-semibold">WhatsApp</label>
             <CampoWhatsapp id="whatsapp" defaultValue={p.whatsapp} className={`${campo} sm:max-w-64`} />
-            <span className="text-xs text-gris">AquÃ­ te escriben los clientes.</span>
+            <span className="text-xs text-gris">Aquí te escriben los clientes.</span>
           </div>
           <div className="flex flex-col gap-1.5">
             <span className="text-sm font-semibold">Correo</span>
             <span className="flex min-h-13 items-center rounded-campo bg-piedra px-4 text-base text-tinta-2">{usuario.email}</span>
-            <span className="text-xs text-gris">Es el de tu cuenta: ahÃ­ te avisamos de tu perfil.</span>
+            <span className="text-xs text-gris">Es el de tu cuenta: ahí te avisamos de tu perfil.</span>
           </div>
         </section>
 
-        {/* 2 Â· Oficios y negocio */}
+        {/* 2 · Oficios y negocio */}
         <section id="negocio" data-alta className={tarjeta}>
-          <h2 className={titulo}>2. Tus oficios y tu pÃ¡gina</h2>
+          <h2 className={titulo}>2. Tus oficios y tu página</h2>
           <fieldset className="flex flex-col gap-2 text-[15px]">
-            <legend className="mb-1 text-sm font-semibold">Â¿CÃ³mo trabajas?</legend>
-            <label className="flex min-h-11 items-center gap-2.5"><input type="radio" name="segmento" value="independiente_sin_rut" defaultChecked={p.segmento === "independiente_sin_rut"} className="size-5 accent-verde" />Independiente, todavÃ­a sin RUT</label>
+            <legend className="mb-1 text-sm font-semibold">¿Cómo trabajas?</legend>
+            <label className="flex min-h-11 items-center gap-2.5"><input type="radio" name="segmento" value="independiente_sin_rut" defaultChecked={p.segmento === "independiente_sin_rut"} className="size-5 accent-verde" />Independiente, todavía sin RUT</label>
             <label className="flex min-h-11 items-center gap-2.5"><input type="radio" name="segmento" value="independiente_con_rut" defaultChecked={p.segmento === "independiente_con_rut"} className="size-5 accent-verde" />Independiente con RUT</label>
             <label className="flex min-h-11 items-center gap-2.5"><input type="radio" name="segmento" value="empresa" defaultChecked={p.segmento === "empresa"} className="size-5 accent-verde" />Empresa</label>
           </fieldset>
           <SelectorOficios oficios={n.oficios} elegidos={[...n.elegidos]} />
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="slug" className="text-sm font-semibold">DirecciÃ³n de tu pÃ¡gina</label>
+            <label htmlFor="slug" className="text-sm font-semibold">Dirección de tu página</label>
             <div className="flex h-13 items-center rounded-campo border-[1.5px] border-borde-campo bg-white pl-4 sm:max-w-md">
               <span className="font-mono text-sm text-gris">lastresb.com.co/</span>
               <input id="slug" name="slug" maxLength={60} defaultValue={p.slug} className="h-full min-w-0 flex-1 rounded-r-campo pr-4 font-mono text-sm outline-none" />
             </div>
-            <span className="text-xs text-gris">MinÃºsculas, nÃºmeros y guiones. Ej: plomeria-jairo-suba.</span>
+            <span className="text-xs text-gris">Minúsculas, números y guiones. Ej: plomeria-jairo-suba.</span>
           </div>
         </section>
 
-        {/* 3 Â· Servicios: cada uno se guarda con su botÃ³n */}
+        {/* 3 · Servicios: cada uno se guarda con su botón */}
         <section id="servicios" className={tarjeta}>
           <div className="flex flex-col gap-1">
             <h2 className={titulo}>3. Tus servicios y precios</h2>
             <p className="text-sm leading-normal text-tinta-2">
-              {sinPrecio ? "En tu pÃ¡gina el precio aparece como Â«a convenir con el proveedorÂ»." : "Los precios son orientativos: el valor final lo acuerdas con cada cliente. Se muestran como Â«desdeÂ»."} Con uno ya puedes publicar.
+              {sinPrecio ? "En tu página el precio aparece como «a convenir con el proveedor»." : "Los precios son orientativos: el valor final lo acuerdas con cada cliente. Se muestran como «desde»."} Con uno ya puedes publicar.
             </p>
           </div>
           {oficios.length === 0 && <p className="rounded-[14px] bg-amarillo-suave px-4 py-3 text-sm text-amarillo-oscuro">Primero elige tus oficios arriba: cada servicio va dentro de uno de ellos.</p>}
@@ -125,49 +125,49 @@ export default async function AltaPanel({ searchParams }: { searchParams: Promis
           )}
         </section>
 
-        {/* 4 Â· Localidades */}
+        {/* 4 · Localidades */}
         <section id="localidades" data-alta className={tarjeta}>
-          <h2 className={titulo}>4. DÃ³nde trabajas</h2>
+          <h2 className={titulo}>4. Dónde trabajas</h2>
           <fieldset className="flex flex-col gap-2.5">
             <legend className="mb-1 text-sm font-semibold">Localidades o zonas en las que atiendes</legend>
             <CasillasLocalidades localidades={e.localidades} elegidas={e.localidadesElegidas} />
           </fieldset>
         </section>
 
-        {/* 5 Â· Sobre ti */}
+        {/* 5 · Sobre ti */}
         <section id="sobre" data-alta className={tarjeta}>
           <h2 className={titulo}>5. Sobre ti {opcional}</h2>
           {e.slugsOficios.some(esOficioConAvisoSalud) && <p role="note" className="rounded-[14px] border-2 border-amarillo-oscuro bg-amarillo-suave p-3 text-sm leading-snug text-amarillo-oscuro"><b>Aviso importante.</b> {AVISO_SERVICIOS_SALUD}</p>}
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="presentacion" className="text-sm font-semibold">CuÃ©ntales a tus clientes</label>
-            <textarea id="presentacion" name="presentacion" rows={5} maxLength={1000} defaultValue={p.presentacion ?? ""} placeholder="AÃ±os de experiencia, en quÃ© te especializas y cÃ³mo trabajas." className="rounded-xl border-[1.5px] border-borde-campo p-3 text-base leading-normal" />
+            <label htmlFor="presentacion" className="text-sm font-semibold">Cuéntales a tus clientes</label>
+            <textarea id="presentacion" name="presentacion" rows={5} maxLength={1000} defaultValue={p.presentacion ?? ""} placeholder="Años de experiencia, en qué te especializas y cómo trabajas." className="rounded-xl border-[1.5px] border-borde-campo p-3 text-base leading-normal" />
             <span className="text-xs text-gris">Hasta 1000 caracteres.</span>
           </div>
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="aniosExperiencia" className="text-sm font-semibold">AÃ±os de experiencia</label>
+            <label htmlFor="aniosExperiencia" className="text-sm font-semibold">Años de experiencia</label>
             <input id="aniosExperiencia" name="aniosExperiencia" type="number" min={0} max={80} defaultValue={p.aniosExperiencia ?? ""} className={`${campo} sm:max-w-40`} />
           </div>
           <fieldset className="flex flex-col gap-2 text-[15px]">
-            <legend className="mb-1 text-sm font-semibold">CÃ³mo trabajas</legend>
+            <legend className="mb-1 text-sm font-semibold">Cómo trabajas</legend>
             <input type="hidden" name="_como" value="1" />
-            {op.has("ofreceGarantia") && <label className="flex min-h-11 items-center gap-2.5"><input type="checkbox" name="ofreceGarantia" defaultChecked={Boolean(p.ofreceGarantia)} className="size-5 accent-verde" />Ofrezco garantÃ­a por mi trabajo</label>}
-            {op.has("atiendeUrgencias") && <label className="flex min-h-11 items-center gap-2.5"><input type="checkbox" name="atiendeUrgencias" defaultChecked={p.atiendeUrgencias} className="size-5 accent-verde" />Atiendo urgencias el mismo dÃ­a</label>}
+            {op.has("ofreceGarantia") && <label className="flex min-h-11 items-center gap-2.5"><input type="checkbox" name="ofreceGarantia" defaultChecked={Boolean(p.ofreceGarantia)} className="size-5 accent-verde" />Ofrezco garantía por mi trabajo</label>}
+            {op.has("atiendeUrgencias") && <label className="flex min-h-11 items-center gap-2.5"><input type="checkbox" name="atiendeUrgencias" defaultChecked={p.atiendeUrgencias} className="size-5 accent-verde" />Atiendo urgencias el mismo día</label>}
             {op.has("disponible24h") && <label className="flex min-h-11 items-center gap-2.5"><input type="checkbox" name="disponible24h" defaultChecked={p.disponible24h} className="size-5 accent-verde" />Atiendo 24 horas, incluidos fines de semana y festivos</label>}
             <label className="flex min-h-11 items-start gap-2.5 py-2"><input type="checkbox" name="visitaAConvenir" defaultChecked={p.visitaAConvenir} className="mt-0.5 size-5 flex-none accent-verde" /><span>Visita a convenir<span className="block text-sm text-gris">No publico precio de visita: lo acordamos por WhatsApp antes de ir.</span></span></label>
-            <p className="text-sm text-gris">Si no marcas nada, quedas como Â«Visita a convenirÂ». Estas etiquetas las declaras tÃº; LasTresB no presta el servicio ni garantiza tiempos de llegada.</p>
+            <p className="text-sm text-gris">Si no marcas nada, quedas como «Visita a convenir». Estas etiquetas las declaras tú; LasTresB no presta el servicio ni garantiza tiempos de llegada.</p>
           </fieldset>
         </section>
 
-        {/* 6 Â· Fotos */}
+        {/* 6 · Fotos */}
         <section id="foto" className={tarjeta}>
           <h2 className={titulo}>6. Tus fotos {opcional}</h2>
-          <p className="text-sm leading-normal text-tinta-2">Los clientes confÃ­an mÃ¡s en los perfiles con foto, y las fotos de tus trabajos son lo que mÃ¡s confianza da. Si no subes la tuya, mostramos una imagen segÃºn tu oficio.</p>
+          <p className="text-sm leading-normal text-tinta-2">Los clientes confían más en los perfiles con foto, y las fotos de tus trabajos son lo que más confianza da. Si no subes la tuya, mostramos una imagen según tu oficio.</p>
           <div className="flex flex-col gap-2">
             <h3 className="text-sm font-semibold">Tu foto de perfil</h3>
             <CargaFotoPerfil actual={p.fotoPerfil ? urlPublica(p.fotoPerfil) : null} iniciales={p.nombre.split(" ").map((x) => x[0]).join("").toUpperCase().slice(0, 2)} maxMb={maxMbFoto} quitar={quitarFotoPerfilAccion} />
           </div>
           <div id="fotos-trabajos" className="flex scroll-mt-24 flex-col gap-3">
-            <h3 className="text-sm font-semibold">Fotos de tus trabajos <span className="font-normal text-gris">({fotos.length < FOTOS_MINIMAS ? `sube al menos ${FOTOS_MINIMAS}` : "ya tienes las mÃ­nimas"})</span></h3>
+            <h3 className="text-sm font-semibold">Fotos de tus trabajos <span className="font-normal text-gris">({fotos.length < FOTOS_MINIMAS ? `sube al menos ${FOTOS_MINIMAS}` : "ya tienes las mínimas"})</span></h3>
             <CargaFotos maxMb={maxMbFoto} quedan={Math.max(0, maximoFotos - fotos.length)} />
             {fotos.length > 0 && (
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -188,10 +188,10 @@ export default async function AltaPanel({ searchParams }: { searchParams: Promis
           </div>
         </section>
 
-        {/* 7 Â· Redes */}
+        {/* 7 · Redes */}
         <section id="redes" data-alta className={tarjeta}>
           <h2 className={titulo}>7. Redes sociales {opcional}</h2>
-          <p className="text-sm text-gris">Si tienes redes o un sitio web, agrÃ©galos: se ven en tu pÃ¡gina. Escribe tu usuario (@tunegocio) o el enlace.</p>
+          <p className="text-sm text-gris">Si tienes redes o un sitio web, agrégalos: se ven en tu página. Escribe tu usuario (@tunegocio) o el enlace.</p>
           {REDES.map((r) => (
             <div key={r.clave} className="flex flex-col gap-1.5">
               <label htmlFor={`red_${r.clave}`} className="text-sm font-semibold">{r.nombre}</label>
@@ -200,25 +200,25 @@ export default async function AltaPanel({ searchParams }: { searchParams: Promis
           ))}
         </section>
 
-        {/* 8 Â· Identidad y documentos */}
+        {/* 8 · Identidad y documentos */}
         <section id="identidad" data-alta className={tarjeta}>
           <h2 className={titulo}>8. Tu identidad</h2>
           <p className="text-sm leading-normal text-gris">
-            {identidadGuardada ? "Ya guardaste tus datos de identidad. Por seguridad no se vuelven a mostrar: si necesitas corregirlos, escrÃ­belos de nuevo. " : ""}Los usa solo el equipo de verificaciÃ³n. No aparecen en tu pÃ¡gina ni se comparten.
+            {identidadGuardada ? "Ya guardaste tus datos de identidad. Por seguridad no se vuelven a mostrar: si necesitas corregirlos, escríbelos de nuevo. " : ""}Los usa solo el equipo de verificación. No aparecen en tu página ni se comparten.
           </p>
           <div className="flex flex-wrap gap-3">
             <div className="flex flex-[1_1_200px] flex-col gap-1.5">
               <label htmlFor="tipoDocumento" className="text-sm font-semibold">Tipo de documento</label>
-              {/* El tipo guardado sÃ­ se muestra (no es el nÃºmero): viaja junto con el nÃºmero y, si saliera siempre Â«ccÂ», lo pisarÃ­a al corregirlo. */}
+              {/* El tipo guardado sí se muestra (no es el número): viaja junto con el número y, si saliera siempre «cc», lo pisaría al corregirlo. */}
               <select id="tipoDocumento" name="tipoDocumento" defaultValue={p.tipoDocumento ?? "cc"} className={campo}>
-                <option value="cc">CÃ©dula de ciudadanÃ­a</option>
-                <option value="ce">CÃ©dula de extranjerÃ­a</option>
-                <option value="ppt">Permiso por protecciÃ³n temporal (PPT)</option>
+                <option value="cc">Cédula de ciudadanía</option>
+                <option value="ce">Cédula de extranjería</option>
+                <option value="ppt">Permiso por protección temporal (PPT)</option>
                 <option value="nit">NIT</option>
               </select>
             </div>
             <div className="flex flex-[1_1_200px] flex-col gap-1.5">
-              <label htmlFor="documento" className="text-sm font-semibold">NÃºmero</label>
+              <label htmlFor="documento" className="text-sm font-semibold">Número</label>
               <input id="documento" name="documento" inputMode="numeric" autoComplete="off" placeholder="Sin puntos ni espacios" className={campo} />
             </div>
           </div>
@@ -227,13 +227,13 @@ export default async function AltaPanel({ searchParams }: { searchParams: Promis
             <input id="fechaNacimiento" name="fechaNacimiento" type="date" autoComplete="bday" className={`${campo} sm:max-w-56`} />
           </div>
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="direccionNotificaciones" className="text-sm font-semibold">DirecciÃ³n de notificaciones {opcional}</label>
-            <input id="direccionNotificaciones" name="direccionNotificaciones" autoComplete="street-address" placeholder="Calle 123 # 45-67, BogotÃ¡" className={campo} />
+            <label htmlFor="direccionNotificaciones" className="text-sm font-semibold">Dirección de notificaciones {opcional}</label>
+            <input id="direccionNotificaciones" name="direccionNotificaciones" autoComplete="street-address" placeholder="Calle 123 # 45-67, Bogotá" className={campo} />
           </div>
           {pideMatricula && (
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="numeroMatricula" className="text-sm font-semibold">NÃºmero de matrÃ­cula o tarjeta profesional {opcional}</label>
-              <input id="numeroMatricula" name="numeroMatricula" maxLength={30} autoComplete="off" placeholder="Solo el nÃºmero, no hace falta subir foto" className={`${campo} sm:max-w-80`} />
+              <label htmlFor="numeroMatricula" className="text-sm font-semibold">Número de matrícula o tarjeta profesional {opcional}</label>
+              <input id="numeroMatricula" name="numeroMatricula" maxLength={30} autoComplete="off" placeholder="Solo el número, no hace falta subir foto" className={`${campo} sm:max-w-80`} />
               <span className="text-xs text-gris">Tu oficio la usa para verificar tu insignia. Solo la ve el equipo.</span>
             </div>
           )}
@@ -243,15 +243,15 @@ export default async function AltaPanel({ searchParams }: { searchParams: Promis
           <h2 className={titulo}>Tus documentos {opcional}</h2>
           <div className="flex flex-col gap-2.5">{docs.lista.map((d) => <CargaDocumento key={d.tipo} doc={d} />)}</div>
           <p className="rounded-[14px] bg-piedra p-4 text-sm leading-normal text-tinta-2">
-            Son privados: solo los ve el equipo de verificaciÃ³n y cada apertura queda registrada. Subirlos es opcional y nunca se publican. Si cambias un archivo, el nuevo reemplaza al anterior.
+            Son privados: solo los ve el equipo de verificación y cada apertura queda registrada. Subirlos es opcional y nunca se publican. Si cambias un archivo, el nuevo reemplaza al anterior.
           </p>
         </section>
       </AutoGuardadoAlta>
 
       <section className={`${tarjeta} items-start`}>
-        <h2 className={titulo}>{alta.listo ? "Â¡Todo listo!" : "Cuando termines"}</h2>
+        <h2 className={titulo}>{alta.listo ? "¡Todo listo!" : "Cuando termines"}</h2>
         <p className="text-sm leading-normal text-tinta-2">
-          {alta.listo ? "Ya tienes lo obligatorio. Revisa y publica tu perfil: aceptas los tÃ©rminos y el equipo lo revisa." : `Te falta: ${alta.tareas.filter((t) => !t.ok && !t.opcional).map((t) => t.titulo.toLowerCase()).join(", ")}.`}
+          {alta.listo ? "Ya tienes lo obligatorio. Revisa y publica tu perfil: aceptas los términos y el equipo lo revisa." : `Te falta: ${alta.tareas.filter((t) => !t.ok && !t.opcional).map((t) => t.titulo.toLowerCase()).join(", ")}.`}
         </p>
         <Link href="/panel/confirmar" aria-disabled={!alta.listo} className={`flex h-[54px] items-center justify-center rounded-campo bg-tinta px-8 text-[17px] font-semibold text-white ${alta.listo ? "" : "pointer-events-none opacity-50"}`}>Revisar y publicar</Link>
       </section>

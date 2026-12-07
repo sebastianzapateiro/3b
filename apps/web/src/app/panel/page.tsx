@@ -81,8 +81,8 @@ export default async function Resumen({ searchParams }: { searchParams: Promise<
     <div className="flex flex-col gap-5">
       {emailNoVerificado && (
         <div role="status" className="rounded-[18px] border border-amarillo/40 bg-amarillo-suave px-4 py-4 text-[15px] leading-normal text-tinta">
-          <p><b>Tu perfil ya fue creado en borrador.</b> Así es como se verá para tus clientes mientras lo completas.</p>
-          <p className="mt-1 text-tinta-2">Te enviamos un enlace a <b>{sesion?.user.email}</b> para verificar tu correo. Verificar tu correo y completar tu perfil mejora tu confianza y posicionamiento en LasTresB. Puedes seguir editando tu perfil sin esperar.</p>
+          {borrador && <p className="mb-1"><b>Tu perfil ya fue creado en borrador.</b> Así es como se verá para tus clientes mientras lo completas.</p>}
+          <p className="text-tinta-2">Te enviamos un enlace a <b>{sesion?.user.email}</b> para verificar tu correo. Verificar tu correo y completar tu perfil mejora tu confianza y posicionamiento en LasTresB. Puedes seguir editando tu perfil sin esperar.</p>
           <div className="mt-3"><ReenviarVerificacion correo={sesion?.user.email ?? ""} /></div>
         </div>
       )}
