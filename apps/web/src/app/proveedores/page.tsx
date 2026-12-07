@@ -247,6 +247,10 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
               <Link href={href({ demo: demo ? "0" : "1", mostrar: null })} className="font-semibold underline">{demo ? "Ver datos reales" : "Ver tarjetas de muestra"}</Link>
             </p>
           )}
+          {porServicios && resultado.items.length > 0 && (resultado as PaginaServicios).relacionadoCon && (
+            <p className="rounded-xl bg-verde-claro px-3.5 py-2.5 text-sm font-semibold text-verde-oscuro">Mostrando resultados relacionados con {(resultado as PaginaServicios).relacionadoCon}</p>
+          )}
+
           {activos.length > 0 && (
             <ul aria-label="Filtros activos" className="flex flex-wrap gap-2">
               {activos.map((a) => (
