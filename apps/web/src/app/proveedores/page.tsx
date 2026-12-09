@@ -184,7 +184,9 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
   // Una tarjeta promocional cada 9 fichas (CU-30). Solo aparece cuando hay al menos 9 resultados.
   const fichas = porServicios
     ? (resultado as PaginaServicios).items.map((s) => <TarjetaServicio key={s.id} s={s} telefono={telefonos[s.proveedor.slug]} origen="listado" />)
-    : (resultado as PaginaResultados).items.map((r) => <TarjetaResultado key={r.slug} r={r} telefono={telefonos[r.slug]} origen="listado" />);
+    : (resultado as PaginaResultados).items.map((r) => (
+        <TarjetaResultado key={r.slug} r={r} telefono={telefonos[r.slug]} origen="listado" contexto={{ q: q ?? null, categoria: categoria ?? null, categoriaNombre: resultado.categoriaNombre ?? null }} />
+      ));
   const conPromocion = intercalarPromocion(fichas, (i) => <PromoProveedores key={`promo-${i}`} />);
 
   return (
@@ -245,6 +247,10 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
               <Link href={href({ demo: demo ? "0" : "1", mostrar: null })} className="font-semibold underline">{demo ? "Ver datos reales" : "Ver tarjetas de muestra"}</Link>
             </p>
           )}
+          {porServicios && resultado.items.length > 0 && (resultado as PaginaServicios).relacionadoCon && (
+            <p className="rounded-xl bg-verde-claro px-3.5 py-2.5 text-sm font-semibold text-verde-oscuro">Mostrando resultados relacionados con {(resultado as PaginaServicios).relacionadoCon}</p>
+          )}
+
           {activos.length > 0 && (
             <ul aria-label="Filtros activos" className="flex flex-wrap gap-2">
               {activos.map((a) => (
@@ -299,35 +305,27 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
             <p className="rounded-xl bg-piedra px-3.5 py-3 text-sm text-tinta-2">No pudimos medir tu ubicación, así que los ordenamos por calificación. Igual compartimos tu dirección con el proveedor que contactes.</p>
           )}
 
-          <section className="flex flex-col gap-3 rounded-[18px] bg-amarillo-suave p-4 text-amarillo-oscuro">
-            {sinBase ? (
-              <b className="text-[15px]">No pudimos cargar los proveedores en este momento. Intenta de nuevo en un rato.</b>
-            ) : sinResultados ? (
-              <>
-                <b className="text-[15px]">
-                  {hayFiltros ? "No hay proveedores con estos filtros. Prueba quitar alguno." : `Aún no tenemos proveedores para ${tema ?? "esta búsqueda"}.`}
-                </b>
-                {hayFiltros && <Link href={limpiar} className="inline-flex min-h-11 items-center self-start rounded-campo bg-tinta px-5 text-sm font-semibold text-white">Quitar filtros</Link>}
-                {!prohibido && !hayFiltros && (oficio || enviada) && textoAviso && (
-                  <AvisoWhatsApp texto={textoAviso} localidadInicial={localidad && localidad !== "bogota" && localidad !== "cartagena" ? localidad : "suba"} lugar={exacta ? "direccion" : "localidad"} existente={enviada} />
-                )}
-                <div className="flex flex-wrap gap-x-4">
-                  {oficio && <Link href="/ingreso" className="inline-flex min-h-11 items-center text-sm font-semibold underline">¿Ofreces este servicio? Regístrate gratis</Link>}
-                  <Link href="/#categorias" className="inline-flex min-h-11 items-center text-sm font-semibold underline">Ver categorías</Link>
-                </div>
-              </>
-            ) : (
-              <>
-                <b className="text-[15px]">¿No encuentras lo que buscas?</b>
-                <p className="text-sm leading-[1.45]">Prueba localidades vecinas o quita filtros.</p>
-                <div className="flex flex-wrap gap-x-4">
-                  {hayFiltros && <Link href={limpiar} className="inline-flex min-h-11 items-center text-sm font-semibold underline">Quitar filtros</Link>}
-                  <Link href="/#categorias" className="inline-flex min-h-11 items-center text-sm font-semibold underline">Ver categorías</Link>
-                  <Link href="/ingreso" className="inline-flex min-h-11 items-center text-sm font-semibold underline">Registrar mi servicio</Link>
-                </div>
-              </>
-            )}
-          </section>
+          {(sinBase || sinResultados) && (
+            <section className="flex flex-col gap-3 rounded-[18px] bg-amarillo-suave p-4 text-amarillo-oscuro">
+              {sinBase ? (
+                <b className="text-[15px]">No pudimos cargar los proveedores en este momento. Intenta de nuevo en un rato.</b>
+              ) : (
+                <>
+                  <b className="text-[15px]">
+                    {hayFiltros || categoria || localidad ? "No hay proveedores con estos filtros. Prueba quitar alguno." : `Aún no tenemos proveedores para ${tema ?? "esta búsqueda"}.`}
+                  </b>
+                  {(hayFiltros || categoria || localidad) && <Link href={borrarTodo} className="inline-flex min-h-11 items-center self-start rounded-campo bg-tinta px-5 text-sm font-semibold text-white">Quitar filtros</Link>}
+                  {!prohibido && !hayFiltros && !categoria && !localidad && (oficio || enviada) && textoAviso && (
+                    <AvisoWhatsApp texto={textoAviso} localidadInicial={localidad && localidad !== "bogota" && localidad !== "cartagena" ? localidad : "suba"} lugar={exacta ? "direccion" : "localidad"} existente={enviada} />
+                  )}
+                  <div className="flex flex-wrap gap-x-4">
+                    {oficio && <Link href="/ingreso" className="inline-flex min-h-11 items-center text-sm font-semibold underline">¿Ofreces este servicio? Regístrate gratis</Link>}
+                    <Link href="/#categorias" className="inline-flex min-h-11 items-center text-sm font-semibold underline">Ver categorías</Link>
+                  </div>
+                </>
+              )}
+            </section>
+          )}
           </div>
         </div>
       </main>

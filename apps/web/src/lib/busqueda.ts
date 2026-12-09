@@ -7,6 +7,8 @@ import { urlPublica } from "@/lib/almacenamiento";
 import { fotoGenericaPara } from "@/lib/foto-generica";
 import { and, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import { db, schema } from "@las3b/db";
+import { ordenarPorContexto } from "@/lib/contexto-proveedores";
+import { expandirTokens, patronLike } from "@/lib/busqueda-texto";
 import { distanciaALocalidades, type Punto } from "@/lib/ubicacion";
 import { nivelDePerfil } from "@/lib/nivel";
 import type { NivelPerfil } from "@/lib/demo";
@@ -102,6 +104,8 @@ export type ResultadoBusqueda = {
   serviciosOfrecidos: string[];
   /** Servicios específicos publicados (`servicios_proveedor.visible`), máx. para chips en la tarjeta. */
   serviciosEspecificos: string[];
+  /** Servicio + descripción + oficio reales; permite descripción contextual match-first (no inventa contenido). */
+  serviciosDetallados: { nombre: string; descripcion: string | null; oficio: string | null }[];
   /** Oficio principal (`proveedor_categorias.principal`) o primero; badge sutil en la tarjeta. */
   oficioPrincipal: string | null;
   /** Presentación breve del proveedor (`proveedores.presentacion`), recortada en UI con line-clamp-2. */
@@ -127,6 +131,8 @@ export type PaginaServicios = {
   pagina: number;
   porPagina: number;
   categoriaNombre: string | null;
+  /** Fallback automático antes de pantalla vacía: no hay servicio match, pero sí proveedor/categoría relacionada. */
+  relacionadoCon?: string | null;
 };
 export type PaginaResultados = {
   items: ResultadoBusqueda[];
@@ -188,13 +194,89 @@ const precioMinimo = sql<string | null>`(SELECT MIN(s.precio_desde) FROM servici
 /** Precio «desde» más bajo entre los servicios visibles con unidad «visita»: el precio de la visita. */
 const precioVisitaSql = sql<string | null>`(SELECT MIN(s.precio_desde) FROM servicios_proveedor s WHERE s.proveedor_id = "proveedores"."id" AND s.visible AND s.unidad = 'visita' AND s.precio_desde IS NOT NULL)`;
 
+const patronDe = (token: string) => patronLike(token); // `%token%`, token ya normalizado
+const matchCampo = (col: SQL, token: string) => sql`${sinTildes(col)} like ${patronDe(token)}`;
+
+function matchServicioToken(token: string): SQL {
+  const p = patronDe(token);
+  return sql`EXISTS (SELECT 1 FROM servicios_proveedor s WHERE s.proveedor_id = ${proveedores.id} AND s.visible AND (
+      f_unaccent(lower(s.nombre)) like ${p}
+      OR f_unaccent(lower(coalesce(s.descripcion, ''))) like ${p}
+    ))`;
+}
+
+function matchServicioNombreToken(token: string): SQL {
+  const p = patronDe(token);
+  return sql`EXISTS (SELECT 1 FROM servicios_proveedor s WHERE s.proveedor_id = ${proveedores.id} AND s.visible AND f_unaccent(lower(s.nombre)) like ${p})`;
+}
+
+function matchServicioDescripcionToken(token: string): SQL {
+  const p = patronDe(token);
+  return sql`EXISTS (SELECT 1 FROM servicios_proveedor s WHERE s.proveedor_id = ${proveedores.id} AND s.visible AND f_unaccent(lower(coalesce(s.descripcion, ''))) like ${p})`;
+}
+
+function matchCategoriaToken(token: string): SQL {
+  const p = patronDe(token);
+  return sql`EXISTS (
+      SELECT 1 FROM proveedor_categorias pc
+      JOIN categorias c ON c.id = pc.categoria_id
+      LEFT JOIN categorias padre ON padre.id = c.padre_id
+      LEFT JOIN terminos_busqueda tb ON tb.categoria_id = c.id
+      WHERE pc.proveedor_id = ${proveedores.id} AND (
+        f_unaccent(lower(c.nombre)) like ${p}
+        OR f_unaccent(lower(coalesce(padre.nombre, ''))) like ${p}
+        OR f_unaccent(lower(coalesce(tb.termino, ''))) like ${p}
+      )
+    )`;
+}
+
+function condicionMatchToken(token: string): SQL {
+  return sql`(
+      ${matchCampo(sql`${proveedores.nombrePublico}`, token)}
+      OR ${matchCampo(sql`coalesce(${proveedores.presentacion}, '')`, token)}
+      OR ${matchServicioToken(token)}
+      OR ${matchCategoriaToken(token)}
+    )`;
+}
+
+function puntuacionToken(token: string): SQL {
+  return sql`(
+      CASE WHEN ${matchCampo(sql`${proveedores.nombrePublico}`, token)} THEN 4 ELSE 0 END
+      + CASE WHEN ${matchCampo(sql`coalesce(${proveedores.presentacion}, '')`, token)} THEN 1 ELSE 0 END
+      + CASE WHEN ${matchServicioNombreToken(token)} THEN 8 ELSE 0 END
+      + CASE WHEN ${matchServicioDescripcionToken(token)} THEN 3 ELSE 0 END
+      + CASE WHEN ${matchCategoriaToken(token)} THEN 5 ELSE 0 END
+    )`;
+}
+
+function puntuacionBusqueda(tokens: string[]): SQL {
+  if (tokens.length === 0) return sql`0`;
+  return sql.join(tokens.map(puntuacionToken), sql` + `);
+}
+
+function puntuacionServicioToken(token: string): SQL {
+  const p = patronDe(token);
+  return sql`(
+      CASE WHEN f_unaccent(lower(s.nombre)) like ${p} THEN 8 ELSE 0 END
+      + CASE WHEN f_unaccent(lower(coalesce(s.descripcion, ''))) like ${p} THEN 3 ELSE 0 END
+      + CASE WHEN ${matchCategoriaToken(token)} THEN 5 ELSE 0 END
+      + CASE WHEN ${matchCampo(sql`${proveedores.nombrePublico}`, token)} THEN 1 ELSE 0 END
+      + CASE WHEN ${matchCampo(sql`coalesce(${proveedores.presentacion}, '')`, token)} THEN 1 ELSE 0 END
+    )`;
+}
+
+function puntuacionServicio(tokens: string[]): SQL {
+  if (tokens.length === 0) return sql`0`;
+  return sql.join(tokens.map(puntuacionServicioToken), sql` + `);
+}
+
 async function condicionesDe(f: FiltrosBusqueda) {
   const q = f.q?.trim();
+  const terminosQ = q ? expandirTokens(q) : [];
 
   const categoria = await resolverCategoria(f.categoria);
   const slugsLocalidad = [f.localidad, ...(f.tambien ?? [])].filter((s): s is string => Boolean(s));
   const localidadIds = await resolverLocalidadIds(slugsLocalidad);
-  const porTermino = q && !categoria ? await categoriasPorTermino(q) : [];
 
   const condiciones: SQL[] = [inArray(proveedores.estado, [...ESTADOS_VISIBLES])];
 
@@ -209,12 +291,8 @@ async function condicionesDe(f: FiltrosBusqueda) {
       sql`${proveedores.id} IN (SELECT proveedor_id FROM ${proveedorCategorias} WHERE categoria_id IN (${lista(categoria.ids)}))`,
     );
   } else if (q) {
-    const porNombre = sql`${sinTildes(sql`${proveedores.nombrePublico}`)} LIKE '%' || ${sinTildes(sql`${q}`)} || '%'`;
-    condiciones.push(
-      porTermino.length > 0
-        ? sql`(${porNombre} OR ${proveedores.id} IN (SELECT proveedor_id FROM ${proveedorCategorias} WHERE categoria_id IN (${lista(porTermino)})))`
-        : porNombre,
-    );
+    // Búsqueda en lenguaje natural: tokens + sinónimos; OR entre tokens; match multi-campo; scoring en ORDER BY.
+    if (terminosQ.length > 0) condiciones.push(sql`(${sql.join(terminosQ.map(condicionMatchToken), sql` OR `)})`);
   }
 
   // Si hay filtro de localidad y no hay categoría ni término libre,
@@ -328,6 +406,9 @@ export async function buscarProveedores(f: FiltrosBusqueda): Promise<PaginaResul
             ? [sql`${proveedores.promedio} DESC`, sql`${proveedores.totalResenas} DESC`]
             : [sql`${proveedores.promedio} DESC`, sql`${proveedores.totalResenas} DESC`, sql`${proveedores.createdAt} DESC`];
 
+  const terminosQ = f.q?.trim() ? expandirTokens(f.q.trim()) : [];
+  if ((f.orden ?? "relevancia") === "relevancia" && terminosQ.length > 0) orden.unshift(sql`${puntuacionBusqueda(terminosQ)} DESC`);
+
   const columnas = {
     id: proveedores.id,
     slug: proveedores.slug,
@@ -383,8 +464,9 @@ export async function buscarProveedores(f: FiltrosBusqueda): Promise<PaginaResul
       .innerJoin(insignias, eq(insignias.id, proveedorInsignias.insigniaId))
       .where(inArray(proveedorInsignias.proveedorId, ids)),
     db
-      .select({ proveedorId: serviciosProveedor.proveedorId, nombre: serviciosProveedor.nombre })
+      .select({ proveedorId: serviciosProveedor.proveedorId, nombre: serviciosProveedor.nombre, descripcion: serviciosProveedor.descripcion, oficio: categorias.nombre })
       .from(serviciosProveedor)
+      .leftJoin(categorias, eq(categorias.id, serviciosProveedor.categoriaId))
       .where(and(eq(serviciosProveedor.visible, true), inArray(serviciosProveedor.proveedorId, ids)))
       .orderBy(serviciosProveedor.orden, serviciosProveedor.id),
   ]);
@@ -402,8 +484,7 @@ export async function buscarProveedores(f: FiltrosBusqueda): Promise<PaginaResul
     (d) => ({ clave: d.clave, nombre: d.nombre }),
   );
 
-  return {
-    items: filas.map((r) => ({
+  const items: ResultadoBusqueda[] = filas.map((r) => ({
       slug: r.slug,
       nombre: r.nombre,
       servicios: serviciosMapa.get(r.id) ?? [],
@@ -420,14 +501,41 @@ export async function buscarProveedores(f: FiltrosBusqueda): Promise<PaginaResul
       fotoPerfil: r.fotoPerfil ? urlPublica(r.fotoPerfil) : fotoGenericaPara(serviciosMapa.get(r.id) ?? []),
       serviciosOfrecidos: serviciosMapa.get(r.id) ?? [],
       serviciosEspecificos: serviciosEspecificos.filter((s) => s.proveedorId === r.id).map((s) => s.nombre),
+      serviciosDetallados: serviciosEspecificos.filter((s) => s.proveedorId === r.id).map((s) => ({ nombre: s.nombre, descripcion: s.descripcion ?? null, oficio: s.oficio ?? null })),
       oficioPrincipal: servicios.find((s) => s.proveedorId === r.id && s.principal)?.nombre ?? serviciosMapa.get(r.id)?.[0] ?? null,
       descripcion: (r.presentacion ?? null) as string | null,
-    })),
+    }));
+
+  // Contextual match-first + puntaje de especialización. `Relevancia`; no altera `precio`,`resenas`,`recientes`,`calificacion`.
+  const itemsConContexto = ordenarPorContexto(
+    items,
+    (p) => ({ servicios: p.servicios, serviciosEspecificos: p.serviciosEspecificos, serviciosDetallados: p.serviciosDetallados, oficioPrincipal: p.oficioPrincipal }),
+    { q: f.q ?? null, categoria: f.categoria ?? null, categoriaNombre: categoria?.nombre ?? null },
+    f.orden ?? "relevancia",
+  );
+
+  return {
+    items: itemsConContexto,
     total,
     pagina,
     porPagina: limite,
     categoriaNombre: categoria?.nombre ?? null,
   };
+}
+
+async function categoriaRelacionada(q: string): Promise<{ id: number; nombre: string; slug: string } | null> {
+  const tokens = expandirTokens(q);
+  if (tokens.length === 0) return null;
+  const idsPorTermino = [...new Set((await Promise.all(tokens.map((t) => categoriasPorTermino(t)))).flat())];
+  const porTermino = idsPorTermino.length ? inArray(categorias.id, idsPorTermino) : undefined;
+  const porNombre = sql`(${sql.join(tokens.map((t) => matchCampo(sql`${categorias.nombre}`, t)), sql` OR `)})`;
+  const [c] = await db
+    .select({ id: categorias.id, nombre: categorias.nombre, slug: categorias.slug })
+    .from(categorias)
+    .where(and(sql`${categorias.padreId} IS NOT NULL`, porTermino ? or(porTermino, porNombre)! : porNombre))
+    .orderBy(categorias.nombre)
+    .limit(1);
+  return c ?? null;
 }
 
 /**
@@ -444,6 +552,17 @@ export async function buscarServicios(f: FiltrosBusqueda): Promise<PaginaServici
   const [c] = await db.select({ total: sql<number>`count(*)::int` }).from(serviciosProveedor).innerJoin(proveedores, eq(proveedores.id, serviciosProveedor.proveedorId)).where(where);
   const total = c?.total ?? 0;
 
+  // Fallback automático antes de pantalla vacía: no hay servicio con ese match, pero sí categoría/oficio + proveedores/servicios asociados.
+  const qFallback = f.q?.trim();
+  const limiteFallback = f.mostrar ? Math.min(Math.max(1, Math.floor(f.mostrar)), 240) : POR_PAGINA;
+  if (total === 0 && qFallback && !f.categoria) {
+    const rel = await categoriaRelacionada(qFallback);
+    if (rel) {
+      const relacionados = await buscarServicios({ ...f, q: "", categoria: rel.slug, pagina: 1, mostrar: limiteFallback });
+      if (relacionados.items.length > 0 || relacionados.total > 0) return { ...relacionados, relacionadoCon: rel.nombre };
+    }
+  }
+
   const orden: SQL[] =
     f.orden === "recientes"
       ? [sql`${serviciosProveedor.id} DESC`, sql`${proveedores.createdAt} DESC`]
@@ -452,6 +571,9 @@ export async function buscarServicios(f: FiltrosBusqueda): Promise<PaginaServici
         : f.orden === "resenas"
           ? [sql`${proveedores.totalResenas} DESC`, sql`${proveedores.promedio} DESC`]
           : [sql`${proveedores.promedio} DESC`, sql`${proveedores.totalResenas} DESC`, sql`${proveedores.createdAt} DESC`];
+
+  const terminosQServicio = f.q?.trim() ? expandirTokens(f.q.trim()) : [];
+  if ((f.orden ?? "relevancia") === "relevancia" && terminosQServicio.length > 0) orden.unshift(sql`${puntuacionServicio(terminosQServicio)} DESC`);
 
   const filas = await db
     .select({

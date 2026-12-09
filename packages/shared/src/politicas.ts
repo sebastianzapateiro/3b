@@ -29,8 +29,8 @@ export const RESPONSABLE = {
 
 export const TRATAMIENTO_DATOS: TextoLegal = {
   tipo: "tratamiento_datos",
-  version: "2.3",
-  vigenteDesde: "2026-11-04",
+  version: "2.4",
+  vigenteDesde: "2026-12-08",
   titulo: "Política de tratamiento de datos personales",
   introduccion: "Esta política explica qué datos personales trata LasTresB, para qué, quién los recibe y cómo puedes ejercer tus derechos, conforme a la Ley 1581 de 2012 y sus normas reglamentarias.",
   pendientes: ["Razón social, NIT y correo de datos personales del responsable.", "Revisión de un abogado del tratamiento de la foto del documento y de la foto de perfil pública (plazo de conservación y eliminación).", "Revisión de un abogado (finalidades, transferencias y plazos de conservación).", "Definir si aplica la inscripción en el Registro Nacional de Bases de Datos (SIC)."],
@@ -58,7 +58,7 @@ export const TRATAMIENTO_DATOS: TextoLegal = {
         "Atender tu solicitud de servicio: mostrarte los proveedores más cercanos, escribirte por WhatsApp para enviarte proveedores calificados cuando no haya resultados, y entender qué servicios se piden para ampliar la oferta.",
         "Prevenir fraude, suplantación y abusos; mantener la seguridad y la auditoría del sistema.",
         "Atender reclamos, solicitudes de datos y requerimientos de autoridades.",
-        "Medir de forma agregada el uso del sitio, solo si aceptas las cookies de analítica.",
+        "Medir de forma agregada el uso del sitio con cookies de analítica, que puedes rechazar en cualquier momento.",
       ],
     },
     {

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ResultadoBusqueda } from "@/lib/busqueda";
 import { avatarClass, getAvatarInfo } from "@/lib/avatar-helper";
+import { categoriaCard, contextoActivo, matchingDescripcion, matchingServicios, normalizar, type ContextoCard } from "@/lib/contexto-proveedores";
 
 const pesos = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
 
@@ -31,17 +32,31 @@ function IconoTelefono() {
  * P2 · Tarjeta de proveedor (vista «Por proveedores»), compacta y de alta conversión.
  * Protagonismo: avatar + nombre + badge sutil `★4,9`/`✓ Verificado` + 📍 localidad/zona.
  * Categoría sutil (11px, mayúsculas, #0F6B5C); descripción real `line-clamp-2` sin `…` repetido;
- * servicios como chips (máx. 3 + `+N más`); tarifa `Visita desde $X`, `Desde $X` o `A convenir`;
+ * servicios match-first como chips (máx. 3 relevantes + `+N servicios más`); tarifa `Visita desde $X`, `Desde $X` o `A convenir`;
  * 3 CTAs alineados al fondo `h-[38px]`: `Ver perfil`, `WhatsApp` (principal), `Llamar`.
  */
-export function TarjetaResultado({ r, telefono, origen = "busqueda" }: { r: ResultadoBusqueda; telefono?: string; origen?: string }) {
+export function TarjetaResultado({ r, telefono, origen = "busqueda", contexto = {} }: { r: ResultadoBusqueda; telefono?: string; origen?: string; contexto?: ContextoCard }) {
   const perfil = `/${r.slug}`;
   const verificado = r.insignias.some((i) => i.clave === "verificado");
   const rating = r.promedio > 0 ? r.promedio.toLocaleString("es-CO", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : null;
-  const categoria = (r.oficioPrincipal ?? r.servicios[0] ?? null);
+  const activo = contextoActivo(contexto);
+
+  // Contextual match-first: servicios que hicieron match con `q`/`categoria`; nunca rellenar con oficios ajenos cuando hay match.
   const servicios = r.serviciosEspecificos?.length ? r.serviciosEspecificos : [];
-  const visibles = servicios.slice(0, 3);
+  const matching = matchingServicios(r, contexto);
+  const matchingSet = new Set(matching.map(normalizar));
+  const matchingCount = matching.length;
+  const listaServicios = activo && matchingCount > 0 ? matching : servicios;
+  const visibles = listaServicios.slice(0, 3);
   const extra = Math.max(0, servicios.length - visibles.length);
+
+  // Eyebrow superior: categoría/subcategoría que hizo match; sin contexto, categoría principal.
+  const categoriaPrincipal = r.oficioPrincipal ?? r.servicios[0] ?? null;
+  const categoria = categoriaCard(r, contexto, categoriaPrincipal);
+
+  // Descripción contextual: con búsqueda/filtro, solo descripción específica del servicio match; si no, NO ruido de otro oficio.
+  const descripcionCard = activo ? matchingDescripcion(r, contexto) : (r.descripcion ?? null);
+
   const localidades = r.localidades.slice(0, 2).join(" · ");
   const zonasExtra = r.localidades.length > 2 ? ` +${r.localidades.length - 2}` : "";
 
@@ -86,16 +101,19 @@ export function TarjetaResultado({ r, telefono, origen = "busqueda" }: { r: Resu
         </div>
       </div>
 
-      {/* Descripción breve real, sin `…` repetido de categoría */}
-      {r.descripcion && <p className="mt-2 line-clamp-2 text-[13px] leading-snug text-tinta-2">{r.descripcion}</p>}
+      {/* Descripción contextual, sin `…` repetido de categoría */}
+      {descripcionCard && <p className="mt-2 line-clamp-2 text-[13px] leading-snug text-tinta-2">{descripcionCard}</p>}
 
-      {/* Servicios como chips: máx. 3 + N más */}
+      {/* Servicios match-first como chips: máx. 3 relevantes + `+N servicios más`. */}
       {visibles.length > 0 && (
         <ul className="mt-2 flex flex-wrap gap-1.5">
-          {visibles.map((s) => (
-            <li key={s} className="max-w-full truncate rounded-full border border-borde-suave bg-[#FBF7F0] px-2 py-0.5 text-[11px] font-medium text-tinta-2">{s}</li>
-          ))}
-          {extra > 0 && <li className="rounded-full bg-piedra px-2 py-0.5 text-[11px] font-semibold text-gris">+{extra} más</li>}
+          {visibles.map((s) => {
+            const esMatch = matchingSet.has(normalizar(s));
+            return (
+              <li key={s} className={`max-w-full truncate rounded-full border px-2 py-0.5 text-[11px] font-medium ${activo && esMatch ? "border-[#0F6B5C]/30 bg-[#0F6B5C]/8 text-tinta-2" : "border-borde-suave bg-[#FBF7F0] text-tinta-2"}`}>{s}</li>
+            );
+          })}
+          {extra > 0 && <li className="rounded-full bg-piedra px-2 py-0.5 text-[11px] font-semibold text-gris">+{extra} servicios más</li>}
         </ul>
       )}
 

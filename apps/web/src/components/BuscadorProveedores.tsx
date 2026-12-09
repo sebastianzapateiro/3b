@@ -149,7 +149,7 @@ export function BuscadorProveedores({ inicialQ = "", localidad = "", localidades
     }
   }
 
-  const campo = "h-12 w-full min-w-0 flex-1 bg-transparent text-base text-tinta outline-none";
+  const campo = "h-12 w-full min-w-0 flex-1 bg-transparent text-base text-tinta outline-none focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 focus:shadow-none focus-visible:shadow-none rounded-none appearance-none";
   const fila = "flex min-h-11 w-full items-center gap-2.5 px-3.5 py-2 text-left text-[15px] text-tinta transition-colors";
 
   return (
@@ -161,7 +161,7 @@ export function BuscadorProveedores({ inicialQ = "", localidad = "", localidades
       className="relative flex w-full flex-col gap-2 sm:flex-row"
     >
       {/* Input + dropdown predictivo */}
-      <div className="relative flex h-12 min-w-0 items-center gap-2 rounded-[14px] border-[1.5px] border-borde-campo bg-white px-3 shadow-[0_2px_8px_rgba(27,38,35,0.05)] sm:flex-[2_1_200px] focus-within:border-[#0F6B5C]">
+      <div className="relative flex h-12 min-w-0 items-center gap-2 rounded-[14px] border-[1.5px] border-borde-campo bg-white px-3 shadow-[0_2px_8px_rgba(27,38,35,0.05)] sm:flex-[2_1_200px] focus-within:border-[#0F6B5C] focus-within:outline-none">
         <svg className="flex-none" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B6663" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
         <input
           name="q"

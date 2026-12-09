@@ -558,7 +558,7 @@
               {
                 "type": "TEMPLATE",
                 "key": "arg1",
-                "value": "^(menu_proveedores|home_buscar|menu_ingreso_proveedores)$"
+                "value": "^(menu_proveedores|home_buscar|menu_ingreso_proveedores|panel_[a-z_]+|perfil_red_[a-z_]+)$"
               }
             ]
           }
@@ -851,6 +851,30 @@
             "type": "TEMPLATE",
             "key": "name",
             "value": "metodo"
+          }
+        ]
+      },
+      {
+        "accountId": "0",
+        "containerId": "0",
+        "variableId": "8",
+        "name": "paso",
+        "type": "v",
+        "parameter": [
+          {
+            "type": "INTEGER",
+            "key": "dataLayerVersion",
+            "value": "2"
+          },
+          {
+            "type": "BOOLEAN",
+            "key": "setDefaultValue",
+            "value": "false"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "name",
+            "value": "paso"
           }
         ]
       }
