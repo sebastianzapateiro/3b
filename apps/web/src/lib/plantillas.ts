@@ -148,12 +148,12 @@ export function completaTuPagina(d: { nombre?: string | null; nombrePublico: str
   return armar({
     asunto: corto ? `${corto}, ${FINAL_ASUNTO_RECORDATORIO}` : `Recuerda: ${FINAL_ASUNTO_RECORDATORIO}`,
     nombre: d.nombre,
-    titulo: d.publicada ? "Recuerda que tienes una página web" : "Tu página web está a medio camino",
+    titulo: d.publicada ? "Recuerda que tienes una página web" : "¡Estás cerca de completar tu perfil!",
     cuerpo: [
       d.publicada ? "Tu página en LasTresB ya está en internet, gratis y sin comisiones. Complétala para que te escriban más clientes." : "Empezaste tu página en LasTresB, gratis y sin comisiones. Termina tu registro para publicarla.",
       "Te falta:",
       { lista: d.faltan },
-      "Así va hoy:",
+      "Mira cómo se ve tu página web hoy: entre más datos tenga, más completa se verá y más confianza genera.",
     ],
     extra: vistaPagina(d),
     boton: { texto: "Completar mis datos", url: `${sitio}/panel` },
