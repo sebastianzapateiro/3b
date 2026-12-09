@@ -25,12 +25,14 @@ type Bloque = string | { lista: string[] };
 /**
  * Arma el correo. `cuerpo`: párrafos y listas. `boton`: llamada a la acción principal; en el texto plano queda como «Texto: url».
  */
-function armar(d: { asunto: string; nombre?: string | null; titulo: string; cuerpo: Bloque[]; boton?: { texto: string; url: string }; pie?: string }): Mensaje {
+function armar(d: { asunto: string; nombre?: string | null; titulo: string; cuerpo: Bloque[]; boton?: { texto: string; url: string }; pie?: string; /** Bloque propio antes del botón (HTML ya escapado + su versión en texto). */ extra?: { html: string; texto: string }; /** Enlaces secundarios bajo el botón. */ enlaces?: { texto: string; url: string }[] }): Mensaje {
   const hola = saludo(d.nombre);
   const texto = [
     hola,
     ...d.cuerpo.map((b) => (typeof b === "string" ? b : b.lista.map((x) => `- ${x}`).join("\n"))),
+    ...(d.extra ? [d.extra.texto] : []),
     ...(d.boton ? [`${d.boton.texto}: ${d.boton.url}`] : []),
+    ...(d.enlaces ?? []).map((e) => `${e.texto}: ${e.url}`),
     ...(d.pie ? [d.pie] : []),
     "El equipo de LasTresB\nlastresb.com.co",
   ].join("\n\n");
@@ -46,6 +48,9 @@ function armar(d: { asunto: string; nombre?: string | null; titulo: string; cuer
   const botonHtml = d.boton
     ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 20px"><tr><td style="background:${C.tinta};border-radius:12px"><a href="${esc(d.boton.url)}" style="display:inline-block;padding:14px 26px;font-size:16px;font-weight:700;color:#FFFFFF;text-decoration:none">${esc(d.boton.texto)}</a></td></tr></table>`
     : "";
+  const enlacesHtml = d.enlaces?.length
+    ? `<p style="margin:0 0 20px;font-size:15px;line-height:2">${d.enlaces.map((e) => `<a href="${esc(e.url)}" style="color:${C.verde};font-weight:700">${esc(e.texto)}</a>`).join(" &nbsp;&middot;&nbsp; ")}</p>`
+    : "";
   const pieHtml = d.pie ? `<p style="margin:0;font-size:13px;line-height:1.5;color:${C.gris}">${conEnlaces(d.pie)}</p>` : "";
 
   const html = `<!doctype html>
@@ -56,7 +61,7 @@ function armar(d: { asunto: string; nombre?: string | null; titulo: string; cuer
 <tr><td style="padding:0 4px 20px;font-size:26px;font-weight:800;letter-spacing:-0.5px;color:${C.tinta}">LasTres<span style="color:${C.ladrillo}">B</span><span style="font-size:12px;letter-spacing:2px;padding-left:6px;vertical-align:6px"><span style="color:${C.verde}">&#9679;</span><span style="color:${C.ladrillo}">&#9679;</span><span style="color:${C.amarillo}">&#9679;</span></span></td></tr>
 <tr><td style="background:#FFFFFF;border:1px solid ${C.borde};border-radius:20px;padding:32px 28px">
 <h1 style="margin:0 0 18px;font-size:24px;line-height:1.2;letter-spacing:-0.4px;color:${C.tinta}">${esc(d.titulo)}</h1>
-${p(hola)}${cuerpoHtml}${botonHtml}${pieHtml}
+${p(hola)}${cuerpoHtml}${d.extra?.html ?? ""}${botonHtml}${enlacesHtml}${pieHtml}
 </td></tr>
 <tr><td style="padding:20px 4px 0;font-size:12px;line-height:1.5;color:${C.gris}">El equipo de LasTresB &middot; <a href="${sitio}" style="color:${C.gris}">lastresb.com.co</a><br>Gratis &middot; Sin comisiones &middot; Hecho en Bogot&aacute;</td></tr>
 </table></td></tr></table></body></html>`;
@@ -115,6 +120,50 @@ export function bienvenidaProveedor(d: { nombre?: string | null }): Mensaje {
       "Cuando envíes todo, el equipo lo revisa y te avisamos por correo.",
     ],
     boton: { texto: "Continuar mi registro", url: `${sitio}/proveedores/registro` },
+  });
+}
+
+/** Con este final reconocen el recordatorio el historial y la regla de no repetirlo. */
+export const FINAL_ASUNTO_RECORDATORIO = "tu página web te está esperando";
+
+/** Tarjeta que imita la página del proveedor, hecha con tablas para que se vea en cualquier correo. Solo datos públicos. */
+function vistaPagina(d: { nombrePublico: string; oficio: string | null; zonas: string[]; fotoPerfil: string | null }) {
+  const zonas = d.zonas.length > 3 ? `${d.zonas.slice(0, 3).join(", ")} y ${d.zonas.length - 3} más` : d.zonas.join(", ");
+  const linea = [d.oficio, zonas].filter(Boolean).join(" · ") || "Aún sin oficio ni localidades";
+  const inicial = d.nombrePublico.trim().charAt(0).toUpperCase() || "B";
+  const foto = d.fotoPerfil?.startsWith("https://")
+    ? `<img src="${esc(d.fotoPerfil)}" width="64" height="64" alt="" style="display:block;width:64px;height:64px;border-radius:32px;object-fit:cover">`
+    : `<div style="width:64px;height:64px;border-radius:32px;background:${C.verde};color:#FFFFFF;font-size:26px;font-weight:800;line-height:64px;text-align:center">${esc(inicial)}</div>`;
+  const html = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;border:1px solid ${C.borde};border-radius:16px;background:${C.fondo}"><tr>
+<td width="64" style="padding:16px">${foto}</td>
+<td style="padding:16px 16px 16px 0"><div style="font-size:18px;font-weight:800;color:${C.tinta}">${esc(d.nombrePublico)}</div><div style="font-size:14px;line-height:1.5;color:${C.gris}">${esc(linea)}</div></td>
+</tr></table>`;
+  return { html, texto: `${d.nombrePublico}\n${linea}` };
+}
+
+/** Proveedor: el equipo le recuerda que tiene una página y qué le falta. Sin publicar, no se enlaza ni se ofrece compartirla. */
+export function completaTuPagina(d: { nombre?: string | null; nombrePublico: string; slug: string; oficio: string | null; zonas: string[]; fotoPerfil: string | null; faltan: string[]; publicada: boolean }): Mensaje {
+  const pagina = `${sitio}/${d.slug}`;
+  const corto = d.nombre?.trim().split(/\s+/)[0];
+  return armar({
+    asunto: corto ? `${corto}, ${FINAL_ASUNTO_RECORDATORIO}` : `Recuerda: ${FINAL_ASUNTO_RECORDATORIO}`,
+    nombre: d.nombre,
+    titulo: d.publicada ? "Recuerda que tienes una página web" : "Tu página web está a medio camino",
+    cuerpo: [
+      d.publicada ? "Tu página en LasTresB ya está en internet, gratis y sin comisiones. Complétala para que te escriban más clientes." : "Empezaste tu página en LasTresB, gratis y sin comisiones. Termina tu registro para publicarla.",
+      "Te falta:",
+      { lista: d.faltan },
+      "Así va hoy:",
+    ],
+    extra: vistaPagina(d),
+    boton: { texto: "Completar mis datos", url: `${sitio}/panel` },
+    enlaces: d.publicada
+      ? [
+          { texto: "Ver mi página", url: pagina },
+          { texto: "Compartir por WhatsApp", url: `https://wa.me/?text=${encodeURIComponent(`Esta es mi página en LasTresB: ${pagina}`)}` },
+        ]
+      : undefined,
+    pie: `Si no recuerdas tu clave, pide un enlace de ingreso en ${sitio}/ingreso`,
   });
 }
 

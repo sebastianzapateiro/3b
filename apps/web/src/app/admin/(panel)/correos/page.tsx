@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { CATALOGO_CORREOS, entradaPorAsunto } from "@/lib/correos-catalogo";
 import { listarCorreosEnviados } from "@/lib/correos-historial";
-import { botonOscuro, campoAdmin, Encabezado, tarjeta } from "@/components/admin/Ui";
+import { enviarRecordatoriosAccion } from "./actions";
+import { BotonesRecordatorio } from "@/components/admin/BotonesRecordatorio";
+import { Aviso, botonOscuro, campoAdmin, Encabezado, tarjeta } from "@/components/admin/Ui";
+import { correoDe, listarPendientes } from "@/lib/recordatorios";
 import { exigirBackoffice } from "@/lib/verificacion";
 
-/** B1 · Correos del sistema: catálogo (a quién le llega cada uno y cómo se ve) e historial de envíos. Solo Admin (2FA). */
+/** B1 · Correos del sistema: catálogo (a quién le llega cada uno y cómo se ve), historial de envíos y recordatorios a proveedores incompletos. Solo Admin (2FA). */
 export const metadata = { title: "Correos del sistema" };
 
 const hora = (d: Date) => d.toLocaleString("es-CO", { timeZone: "America/Bogota", dateStyle: "short", timeStyle: "short" });
@@ -18,7 +21,10 @@ const GRUPOS = ["Cuenta", "Proveedor", "Cliente", "Reclamos y datos", "Equipo"] 
 export default async function Correos({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await exigirBackoffice(true);
   const sp = await searchParams;
-  const vista = sp.vista === "historial" ? "historial" : "catalogo";
+  const vista = sp.vista === "historial" || sp.vista === "recordatorios" ? sp.vista : "catalogo";
+  const pendientes = vista === "recordatorios" ? await listarPendientes() : null;
+  const elegido = pendientes?.lista.find((p) => p.id === sp.ver);
+  const muestra = elegido ? correoDe(elegido) : null;
   const { filas, resumen } = vista === "historial" ? await listarCorreosEnviados({ estado: sp.estado, texto: sp.q }) : { filas: [], resumen: {} as Record<string, number> };
 
   const pestana = (v: string, t: string) => (
@@ -29,9 +35,39 @@ export default async function Correos({ searchParams }: { searchParams: Promise<
     <>
       <Encabezado titulo="Correos del sistema" subtitulo="Qué correos salen, a quién le llegan y cuándo" />
       <main className="flex flex-col gap-5 px-5 pb-10 pt-6 lg:px-8">
-        <div className="flex gap-2">{pestana("catalogo", "Catálogo")}{pestana("historial", "Historial de envíos")}</div>
+        <div className="flex gap-2">{pestana("catalogo", "Catálogo")}{pestana("historial", "Historial de envíos")}{pestana("recordatorios", "Recordatorios")}</div>
 
-        {vista === "catalogo" ? (
+        {pendientes ? (
+          <>
+            <Aviso ok={sp.ok} error={sp.error} />
+            <p className="text-sm text-gris">
+              {pendientes.lista.length} proveedores con datos por completar. Máximo {pendientes.maximo} por envío; no se repite antes de {pendientes.dias} días.
+            </p>
+            {elegido && muestra && (
+              <section className={`${tarjeta} flex flex-col gap-2 p-4`}>
+                <p className="text-[15px]">Para <b>{elegido.correo}</b> · Asunto: <b>{muestra.asunto}</b></p>
+                <iframe title="Vista previa del recordatorio" srcDoc={muestra.html} sandbox="" className="h-[620px] w-full rounded-xl border border-borde-suave bg-white" />
+              </section>
+            )}
+            <form action={enviarRecordatoriosAccion} className="flex flex-col gap-3">
+              <BotonesRecordatorio maximo={pendientes.maximo} />
+              <ul className="flex flex-col gap-3">
+                {pendientes.lista.map((p) => (
+                  <li key={p.id} className={`${tarjeta} flex flex-wrap items-start gap-3 p-4`}>
+                    <input type="checkbox" name="id" value={p.id} id={`r-${p.id}`} disabled={p.reciente} className="mt-1 size-5" />
+                    <label htmlFor={`r-${p.id}`} className="flex min-w-0 flex-1 flex-col gap-1">
+                      <span className="text-[16px] font-bold">{p.nombrePublico} <span className="text-xs font-semibold text-gris">· {p.publicada ? "Publicado" : "Borrador"}</span></span>
+                      <span className="break-all text-sm text-gris">{p.correo}</span>
+                      <span className="text-sm">Falta: {p.faltan.join(" · ")}</span>
+                      {p.ultimoEnvio && <span className="text-xs text-ladrillo">Último recordatorio: {hora(new Date(p.ultimoEnvio))}</span>}
+                    </label>
+                    <Link href={`/admin/correos?vista=recordatorios&ver=${p.id}`} className="flex min-h-11 items-center text-sm font-semibold text-verde underline">Ver correo</Link>
+                  </li>
+                ))}
+              </ul>
+            </form>
+          </>
+        ) : vista === "catalogo" ? (
           GRUPOS.map((g) => (
             <section key={g} className="flex flex-col gap-3">
               <h2 className="font-display text-xl font-extrabold">{g}</h2>

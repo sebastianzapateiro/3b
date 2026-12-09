@@ -11,6 +11,8 @@ export const PARAMETROS: Parametro[] = [
   { clave: "documento_max_mb", etiqueta: "Tamaño máximo de documentos (MB, tope del bucket: 10)", grupo: "Verificación", defecto: 10 },
   { clave: "foto_max_mb", etiqueta: "Tamaño máximo de cada foto de trabajo (MB)", grupo: "Portafolio", defecto: 8 },
   { clave: "fotos_max", etiqueta: "Máximo de fotos de trabajos por proveedor", grupo: "Portafolio", defecto: 20 },
+  { clave: "recordatorio_perfil_dias", etiqueta: "No repetir el recordatorio de completar la página antes de (días)", grupo: "Portafolio", defecto: 7 },
+  { clave: "recordatorio_perfil_max", etiqueta: "Máximo de recordatorios por envío", grupo: "Portafolio", defecto: 25 },
   { clave: "url_firmada_min", etiqueta: "Vigencia del enlace para abrir un documento (min)", grupo: "Verificación", defecto: 5 },
   { clave: "sesion_backoffice_h", etiqueta: "Duración máxima de la sesión del equipo (h)", grupo: "Verificación", defecto: 8 },
   { clave: "invitacion_vigencia_h", etiqueta: "Vigencia de la invitación a una cuenta nueva (h)", grupo: "Verificación", defecto: 72 },
