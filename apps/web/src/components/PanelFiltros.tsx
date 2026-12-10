@@ -7,7 +7,7 @@
  */
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CATEGORIAS } from "@las3b/shared";
+import { CATEGORIAS, type Subcategoria } from "@las3b/shared";
 import {
   EXPLICACION_INSIGNIA,
   ETIQUETA_INSIGNIA,
@@ -42,6 +42,18 @@ export const chipBase = "inline-flex min-h-11 items-center gap-1.5 rounded-full 
 const chipOn = "border-verde bg-verde-suave font-semibold text-verde-oscuro";
 const chipOff = "border-borde bg-gris-claro text-tinta hover:border-tinta";
 const chipVacio = "cursor-not-allowed border-borde-suave bg-piedra text-gris";
+
+/** Máximo de oficios visibles por categoría antes de «Ver todos». */
+const OFICIOS_INICIALES = 5;
+
+/** Primeros oficios de la categoría; el oficio activo nunca queda escondido tras «Ver todos». */
+function primerosOficios(oficios: Subcategoria[], activoSlug: string | undefined): Subcategoria[] {
+  if (oficios.length <= OFICIOS_INICIALES) return oficios;
+  const iniciales = oficios.slice(0, OFICIOS_INICIALES);
+  if (!activoSlug || iniciales.some((o) => o.slug === activoSlug)) return iniciales;
+  const activo = oficios.find((o) => o.slug === activoSlug);
+  return activo ? [...iniciales.slice(0, OFICIOS_INICIALES - 1), activo] : iniciales;
+}
 
 /** Ícono sencillo para los títulos de grupo. */
 function IconoGrupo({ d }: { d: string }) {
@@ -79,6 +91,7 @@ export function Chip({ activo, onClick, cuenta, ajustar = false, children }: { a
 export function PanelFiltros({ base, inicial, mostrarNinos, vecinas, conteos, mostrarCalificacion, alAplicar, modo }: Props & { modo: "escritorio" | "hoja" | "superior" }) {
   const router = useRouter();
   const idDefiniciones = useId();
+  const idCategorias = useId();
   const [v, setV] = useState<ValoresFiltros>(inicial);
   const [total, setTotal] = useState<number | null>(null);
   const [definiciones, setDefiniciones] = useState(false);
@@ -175,28 +188,32 @@ export function PanelFiltros({ base, inicial, mostrarNinos, vecinas, conteos, mo
 
       {/* Desplazamiento propio: ningún chip queda tapado por el botón fijo del celular. Una sola jerarquía; sin doble «Filtros». */}
       <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pb-4 pr-1">
-        {/* Categorías y servicios: categorías colapsables; máx. 5 iniciales + «Ver todos». Sin lista infinita ni markup oculto. */}
+        {/* Categorías y servicios: acordeón por categoría; máximo de oficios iniciales + «Ver todos». Sin markup oculto ni duplicados. */}
         <div role="group" aria-label="Categorías y servicios" className={grupo}>
           <span className={legenda}><IconoGrupo d={D_ETIQUETA} />Categorías y servicios</span>
           <ul className="flex flex-col gap-0.5 text-sm">
             <li>
-              <button type="button" onClick={() => irCategoria(null)} aria-pressed={!categoriaActual} className={`w-full rounded-lg px-2.5 py-1.5 text-left ${!categoriaActual ? "bg-[#0F6B5C]/8 font-semibold text-[#0F6B5C]" : "text-[#1B2623] hover:bg-[#FBF7F0]"}`}>Todos</button>
+              <button type="button" onClick={() => irCategoria(null)} aria-pressed={!categoriaActual} className={`w-full rounded-lg px-2.5 py-1.5 text-left ${!categoriaActual ? "bg-verde-claro font-semibold text-verde-oscuro" : "text-tinta hover:bg-crema"}`}>Todos</button>
             </li>
             {CATEGORIAS.map((c) => {
               const subs = c.subcategorias;
-              const seleccionadaCat = categoriaActual === c.slug || subs.some((s) => s.slug === categoriaActual);
-              const seleccionadaSub = subs.some((s) => s.slug === categoriaActual);
+              const oficioActivoSlug = subs.find((s) => s.slug === categoriaActual)?.slug;
+              const seleccionadaSub = Boolean(oficioActivoSlug);
+              const seleccionadaCat = categoriaActual === c.slug || seleccionadaSub;
               const abierta = categoriasAbiertas[c.slug] ?? seleccionadaCat;
-              const expandida = oficiosExpandidos[c.slug] ?? seleccionadaSub;
-              const visibles = expandida ? subs : subs.slice(0, 5);
+              const verTodos = oficiosExpandidos[c.slug] ?? false;
+              const visibles = verTodos ? subs : primerosOficios(subs, oficioActivoSlug);
+              const hayMasOficios = subs.length > OFICIOS_INICIALES;
+              const idOficios = `${idCategorias}-oficios-${c.slug}`;
               return (
-                <li key={c.slug} className={`rounded-lg ${seleccionadaCat ? "bg-[#FBF7F0]" : ""}`}>
+                <li key={c.slug} className="rounded-lg">
                   <div className="flex items-center gap-1">
-                    <button type="button" onClick={() => irCategoria(c.slug)} aria-pressed={categoriaActual === c.slug} className={`min-w-0 flex-1 rounded-lg px-2.5 py-1.5 text-left font-semibold ${categoriaActual === c.slug ? "bg-[#0F6B5C]/8 text-[#0F6B5C]" : "text-[#1B2623] hover:bg-piedra"}`}>{c.nombre}</button>
+                    <button type="button" onClick={() => irCategoria(c.slug)} aria-pressed={categoriaActual === c.slug} className={`min-w-0 flex-1 rounded-lg px-2.5 py-1.5 text-left font-semibold ${categoriaActual === c.slug ? "bg-verde-claro text-verde-oscuro" : "text-tinta hover:bg-piedra"}`}>{c.nombre}</button>
                     <button
                       type="button"
                       onClick={() => setCategoriasAbiertas((a) => ({ ...a, [c.slug]: !(a[c.slug] ?? seleccionadaCat) }))}
                       aria-expanded={abierta}
+                      aria-controls={idOficios}
                       aria-label={abierta ? `Contraer ${c.nombre}` : `Expandir ${c.nombre}`}
                       className="flex size-8 flex-none items-center justify-center rounded-lg text-gris hover:bg-piedra hover:text-tinta"
                     >
@@ -204,16 +221,16 @@ export function PanelFiltros({ base, inicial, mostrarNinos, vecinas, conteos, mo
                     </button>
                   </div>
                   {abierta && (
-                    <ul className="mt-0.5 flex flex-col gap-0.5 border-l border-borde-suave pl-2">
+                    <ul id={idOficios} className="mt-0.5 flex flex-col gap-0.5 border-l border-borde-suave pl-2">
                       {visibles.map((s) => (
                         <li key={s.slug}>
-                          <button type="button" onClick={() => irCategoria(s.slug)} aria-pressed={categoriaActual === s.slug} className={`w-full rounded-lg px-2.5 py-1.5 text-left text-[13px] ${categoriaActual === s.slug ? "bg-[#0F6B5C]/8 font-semibold text-[#0F6B5C]" : "text-tinta-2 hover:bg-piedra"}`}>{s.nombre}</button>
+                          <button type="button" onClick={() => irCategoria(s.slug)} aria-pressed={categoriaActual === s.slug} className={`w-full rounded-lg px-2.5 py-1.5 text-left text-[13px] ${categoriaActual === s.slug ? "bg-verde-claro font-semibold text-verde-oscuro" : "text-tinta-2 hover:bg-piedra"}`}>{s.nombre}</button>
                         </li>
                       ))}
-                      {subs.length > 5 && (
+                      {hayMasOficios && (
                         <li>
-                          <button type="button" onClick={() => setOficiosExpandidos((a) => ({ ...a, [c.slug]: !expandida }))} aria-expanded={expandida} className="rounded-lg px-2.5 py-1.5 text-left text-[12px] font-semibold text-[#0F6B5C] hover:bg-[#0F6B5C]/8">
-                            {expandida ? "Ver menos" : "Ver todos"}{!expandida && ` (${subs.length - 5})`}
+                          <button type="button" onClick={() => setOficiosExpandidos((a) => ({ ...a, [c.slug]: !verTodos }))} aria-expanded={verTodos} className="w-full rounded-lg px-2.5 py-1.5 text-left text-[12px] font-semibold text-verde hover:bg-verde-claro hover:text-verde-oscuro">
+                            {verTodos ? "Ver menos" : "Ver todos"}
                           </button>
                         </li>
                       )}
