@@ -83,6 +83,8 @@ export function PanelFiltros({ base, inicial, mostrarNinos, vecinas, conteos, mo
   const [total, setTotal] = useState<number | null>(null);
   const [definiciones, setDefiniciones] = useState(false);
   const [disponibilidadAbierta, setDisponibilidadAbierta] = useState(false);
+  const [categoriasAbiertas, setCategoriasAbiertas] = useState<Record<string, boolean>>({});
+  const [oficiosExpandidos, setOficiosExpandidos] = useState<Record<string, boolean>>({});
 
   useEffect(() => setV(inicial), [inicial]);
 
@@ -173,21 +175,53 @@ export function PanelFiltros({ base, inicial, mostrarNinos, vecinas, conteos, mo
 
       {/* Desplazamiento propio: ningún chip queda tapado por el botón fijo del celular. Una sola jerarquía; sin doble «Filtros». */}
       <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pb-4 pr-1">
-        {/* Categorías y servicios (misma lógica en escritorio y drawer móvil). */}
+        {/* Categorías y servicios: categorías colapsables; máx. 5 iniciales + «Ver todos». Sin lista infinita ni markup oculto. */}
         <div role="group" aria-label="Categorías y servicios" className={grupo}>
           <span className={legenda}><IconoGrupo d={D_ETIQUETA} />Categorías y servicios</span>
           <ul className="flex flex-col gap-0.5 text-sm">
-            <li><button type="button" onClick={() => irCategoria(null)} aria-pressed={!categoriaActual} className={`w-full rounded-lg px-2.5 py-1.5 text-left ${!categoriaActual ? "bg-verde-claro font-semibold text-verde-oscuro" : "text-tinta hover:bg-piedra"}`}>Todos</button></li>
-            {CATEGORIAS.map((c) => (
-              <li key={c.slug}>
-                <button type="button" onClick={() => irCategoria(c.slug)} className="w-full rounded-lg px-2.5 py-1.5 text-left font-semibold text-tinta hover:bg-piedra">{c.nombre}</button>
-                <ul className="flex flex-col gap-0.5 pl-2">
-                  {c.subcategorias.map((s) => (
-                    <li key={s.slug}><button type="button" onClick={() => irCategoria(s.slug)} aria-pressed={categoriaActual === s.slug} className={`w-full rounded-lg px-2.5 py-1.5 text-left text-[13px] ${categoriaActual === s.slug ? "bg-verde-claro font-semibold text-verde-oscuro" : "text-tinta-2 hover:bg-piedra"}`}>{s.nombre}</button></li>
-                  ))}
-                </ul>
-              </li>
-            ))}
+            <li>
+              <button type="button" onClick={() => irCategoria(null)} aria-pressed={!categoriaActual} className={`w-full rounded-lg px-2.5 py-1.5 text-left ${!categoriaActual ? "bg-[#0F6B5C]/8 font-semibold text-[#0F6B5C]" : "text-[#1B2623] hover:bg-[#FBF7F0]"}`}>Todos</button>
+            </li>
+            {CATEGORIAS.map((c) => {
+              const subs = c.subcategorias;
+              const seleccionadaCat = categoriaActual === c.slug || subs.some((s) => s.slug === categoriaActual);
+              const seleccionadaSub = subs.some((s) => s.slug === categoriaActual);
+              const abierta = categoriasAbiertas[c.slug] ?? seleccionadaCat;
+              const expandida = oficiosExpandidos[c.slug] ?? seleccionadaSub;
+              const visibles = expandida ? subs : subs.slice(0, 5);
+              return (
+                <li key={c.slug} className={`rounded-lg ${seleccionadaCat ? "bg-[#FBF7F0]" : ""}`}>
+                  <div className="flex items-center gap-1">
+                    <button type="button" onClick={() => irCategoria(c.slug)} aria-pressed={categoriaActual === c.slug} className={`min-w-0 flex-1 rounded-lg px-2.5 py-1.5 text-left font-semibold ${categoriaActual === c.slug ? "bg-[#0F6B5C]/8 text-[#0F6B5C]" : "text-[#1B2623] hover:bg-piedra"}`}>{c.nombre}</button>
+                    <button
+                      type="button"
+                      onClick={() => setCategoriasAbiertas((a) => ({ ...a, [c.slug]: !(a[c.slug] ?? seleccionadaCat) }))}
+                      aria-expanded={abierta}
+                      aria-label={abierta ? `Contraer ${c.nombre}` : `Expandir ${c.nombre}`}
+                      className="flex size-8 flex-none items-center justify-center rounded-lg text-gris hover:bg-piedra hover:text-tinta"
+                    >
+                      <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" className={`size-4 transition ${abierta ? "rotate-180" : ""}`}><path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" /></svg>
+                    </button>
+                  </div>
+                  {abierta && (
+                    <ul className="mt-0.5 flex flex-col gap-0.5 border-l border-borde-suave pl-2">
+                      {visibles.map((s) => (
+                        <li key={s.slug}>
+                          <button type="button" onClick={() => irCategoria(s.slug)} aria-pressed={categoriaActual === s.slug} className={`w-full rounded-lg px-2.5 py-1.5 text-left text-[13px] ${categoriaActual === s.slug ? "bg-[#0F6B5C]/8 font-semibold text-[#0F6B5C]" : "text-tinta-2 hover:bg-piedra"}`}>{s.nombre}</button>
+                        </li>
+                      ))}
+                      {subs.length > 5 && (
+                        <li>
+                          <button type="button" onClick={() => setOficiosExpandidos((a) => ({ ...a, [c.slug]: !expandida }))} aria-expanded={expandida} className="rounded-lg px-2.5 py-1.5 text-left text-[12px] font-semibold text-[#0F6B5C] hover:bg-[#0F6B5C]/8">
+                            {expandida ? "Ver menos" : "Ver todos"}{!expandida && ` (${subs.length - 5})`}
+                          </button>
+                        </li>
+                      )}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </div>
 
