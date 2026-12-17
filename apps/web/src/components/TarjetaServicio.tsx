@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ResultadoServicio } from "@/lib/busqueda";
 import { avatarClass, getAvatarInfo } from "@/lib/avatar-helper";
+import { fotoGenericaPara } from "@/lib/foto-generica";
 
 const pesos = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
 const POR: Record<string, string> = {
@@ -31,10 +32,12 @@ function IconoTelefono() {
 export function TarjetaServicio({ s, telefono, origen = "busqueda" }: { s: ResultadoServicio; telefono?: string; origen?: string }) {
   const p = s.proveedor;
   const perfil = `/${p.slug}`;
-  // Misma cascada que el perfil y la tarjeta de proveedor: una sola regla en `getAvatarInfo`.
+  // Misma cascada que el perfil y la tarjeta de proveedor: una sola regla en `getAvatarInfo`
+  // (foto de perfil → trabajos → silueta del oficio → iniciales como último recurso).
   const avatar = getAvatarInfo({
     fotoPerfil: p.fotoPerfil,
     fotos_trabajos: (s as ResultadoServicio & { fotos_trabajos?: { url?: string; ruta?: string }[] }).fotos_trabajos,
+    fotoGenerica: fotoGenericaPara(s.oficio ? [s.oficio] : []),
     nombre: p.nombre || s.nombre,
   });
 

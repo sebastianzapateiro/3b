@@ -13,7 +13,7 @@ import { PromoProveedores } from "@/components/PromoProveedores";
 import { cookies } from "next/headers";
 import { contieneServicioProhibido } from "@las3b/shared";
 import { LOTE_LISTADO, buscarProveedores, buscarServicios, categoriaDeTexto, conteosDeFiltros, filtrosDesdeParams, type PaginaResultados, type PaginaServicios } from "@/lib/busqueda";
-import { TOTAL_DEMO, proveedoresDemo, serviciosDemo } from "@/lib/demo-listado";
+import { TOTAL_DEMO, modoDemo, proveedoresDemo, serviciosDemo, telefonosDemo } from "@/lib/demo-listado";
 import { COOKIE_SOLICITUD, obtenerSolicitud } from "@/lib/solicitudes";
 import { ETIQUETA_INSIGNIA, ORDENES, aplicaNinos, etiquetaTope, paramsDesdeValores, valoresDesdeParams, type ConteosFiltros, type Orden } from "@/lib/filtros";
 import { FAQ_BUSCAR } from "@/lib/faqs";
@@ -76,9 +76,9 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
   const { insignias, cal, visita, hoy, h24, tambien } = valoresDesdeParams(params);
   // De a 12; «Ver más» suma otros 12 (?mostrar=24, 36…).
   const mostrar = Math.min(240, Math.max(LOTE_LISTADO, Math.ceil((Number(uno(sp.mostrar)) || LOTE_LISTADO) / LOTE_LISTADO) * LOTE_LISTADO));
-  // Solo en desarrollo: ?demo=1 muestra tarjetas de muestra (no toca la base).
+  // Solo en desarrollo: ?demo=1 muestra tarjetas de muestra (no toca la base). En producción nunca.
   const enDesarrollo = process.env.NODE_ENV !== "production";
-  const demo = enDesarrollo && uno(sp.demo) !== "0" && (uno(sp.demo) === "1" || !process.env.DATABASE_URL);
+  const demo = modoDemo(uno(sp.demo), enDesarrollo, Boolean(process.env.DATABASE_URL));
 
   // Ubicación exacta (viene del buscador del inicio): se ordena del más cercano al más lejano, sin filtrar por localidad.
   const exacta = uno(sp.ubic) === "exacta";
@@ -122,11 +122,11 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
   const titulo = tema ? `${tema}${lugar}` : nombreLocalidad ? `${palabra} en ${nombreLocalidad}` : palabra;
   const hayMas = resultado.items.length < resultado.total;
   // Teléfonos públicos para el botón «Llamar»; nunca pasan por la API ni entran en el JSON-LD.
-  const telefonos = demo ? {} : await telefonosPorSlugs(
-    porServicios
-      ? (resultado as PaginaServicios).items.map((s) => s.proveedor.slug)
-      : (resultado as PaginaResultados).items.map((r) => r.slug),
-  ).catch((): Record<string, string> => ({}));
+  // En la vista de muestra se usa un número ficticio para que el botón también se pruebe.
+  const slugs = porServicios
+    ? (resultado as PaginaServicios).items.map((s) => s.proveedor.slug)
+    : (resultado as PaginaResultados).items.map((r) => r.slug);
+  const telefonos = demo ? telefonosDemo(slugs) : await telefonosPorSlugs(slugs).catch((): Record<string, string> => ({}));
 
   /** URL de /proveedores con los parámetros actuales y los cambios indicados (null = quitar). */
   const href = (cambios: Record<string, string | string[] | null>) => {
@@ -142,7 +142,6 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
     }
     return `/proveedores?${p}`;
   };
-  const limpiar = href({ insignia: null, cal: null, visita: null, hoy: null, h24: null, tambien: null, mostrar: null });
 
   // Filtros activos como chips con «x» para quitarlos de uno en uno.
   const activos: { texto: string; quitar: string }[] = [

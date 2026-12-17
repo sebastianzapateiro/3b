@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ResultadoBusqueda } from "@/lib/busqueda";
 import { avatarClass, getAvatarInfo } from "@/lib/avatar-helper";
 import { categoriaCard, contextoActivo, matchingDescripcion, matchingServicios, normalizar, type ContextoCard } from "@/lib/contexto-proveedores";
+import { fotoGenericaPara } from "@/lib/foto-generica";
 
 const pesos = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
 
@@ -74,7 +75,12 @@ export function TarjetaResultado({ r, telefono, origen = "busqueda", contexto = 
     ...r.insignias.map((i) => ({ k: i.clave, t: i.nombre, c: TONO_INSIGNIA[i.clave] ?? "bg-piedra text-tinta-2" })).filter((x) => x.k !== "verificado"),
   ];
 
-  const avatar = getAvatarInfo({ fotoPerfil: r.fotoPerfil, nombre: r.nombre });
+  // Misma cascada que la ficha: foto de perfil → trabajo → silueta del oficio → iniciales (último recurso).
+  const avatar = getAvatarInfo({
+    fotoPerfil: r.fotoPerfil,
+    fotoGenerica: fotoGenericaPara(r.oficioPrincipal ? [r.oficioPrincipal, ...r.servicios] : r.servicios),
+    nombre: r.nombre,
+  });
 
   const btn = "flex h-[38px] flex-1 items-center justify-center gap-1.5 rounded-[12px] px-2.5 text-[13px] font-semibold transition-colors";
 
