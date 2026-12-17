@@ -8,7 +8,8 @@ import { ClicsAnalitica } from "@/components/ClicsAnalitica";
 
 /**
  * Consentimiento de cookies (Ley 1581 de 2012). Las cookies necesarias (sesión, contacto) no requieren permiso;
- * las de analítica (Google Analytics 4) solo se cargan si la persona las acepta. La elección se guarda en el navegador.
+ * las de analítica (Google Analytics 4) vienen activas y la persona puede rechazarlas (decisión del dueño, 8 dic 2026;
+ * pendiente de revisión legal). La elección se guarda en el navegador.
  */
 const CLAVE = "cookies_analitica_v1";
 type Eleccion = "si" | "no" | null;
@@ -40,13 +41,16 @@ function useEleccion() {
   return eleccion;
 }
 
-/** Estado del modo de consentimiento de Google: la analítica solo usa cookies con permiso; publicidad, nunca. */
+/** Sin elección guardada la analítica queda activa; solo la apaga un rechazo expreso. */
+const permiteAnalitica = (eleccion: Eleccion) => eleccion !== "no";
+
+/** Estado del modo de consentimiento de Google: la analítica usa cookies salvo rechazo; publicidad, nunca. */
 const consentimiento = (analitica: boolean) =>
   JSON.stringify({ analytics_storage: analitica ? "granted" : "denied", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" });
 
 /**
  * Google Analytics en producción con el modo de consentimiento de Google (Consent Mode v2).
- * Sin permiso se carga sin cookies: Google recibe avisos anónimos y estima las visitas; al aceptar se activan las cookies `_ga`.
+ * Usa las cookies `_ga` desde la primera visita; si la persona las rechaza sigue sin cookies, con avisos anónimos.
  * Las rutas /admin se excluyen por completo para no contaminar métricas de usuarios reales.
  */
 export function AnaliticaConsentida({ id, activa, gtm }: { id: string; activa: boolean; gtm?: string }) {
@@ -57,7 +61,7 @@ export function AnaliticaConsentida({ id, activa, gtm }: { id: string; activa: b
   // Si la persona cambia de opinión, se avisa a Google sin recargar la página.
   useEffect(() => {
     const gtag = (window as unknown as { gtag?: (...a: unknown[]) => void }).gtag;
-    if (eleccion !== undefined) gtag?.("consent", "update", JSON.parse(consentimiento(eleccion === "si")));
+    if (eleccion !== undefined) gtag?.("consent", "update", JSON.parse(consentimiento(permiteAnalitica(eleccion))));
   }, [eleccion]);
 
   // En /admin se deshabilita GA4 para evitar page_view/eventos; al salir se restaura.
@@ -72,7 +76,7 @@ export function AnaliticaConsentida({ id, activa, gtm }: { id: string; activa: b
   // Espera a leer la elección guardada para arrancar con el estado correcto.
   if (!activa || eleccion === undefined) return null;
   if (esAdmin) return null;
-  const base = `window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments);};gtag('consent','default',${consentimiento(eleccion === "si")});gtag('set','ads_data_redaction',true);`;
+  const base = `window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments);};gtag('consent','default',${consentimiento(permiteAnalitica(eleccion))});gtag('set','ads_data_redaction',true);`;
   return (
     <>
       {gtm ? (
@@ -116,12 +120,12 @@ export function BannerCookies({ activa }: { activa: boolean }) {
       <div className="flex flex-1 flex-col gap-1">
         <b id="cookies-titulo" className="text-base">Cookies para mejorar LasTresB</b>
         <p className="text-sm leading-normal text-tinta-2">
-          Usamos cookies necesarias para que el sitio funcione y, si nos dejas, cookies de analítica para saber qué páginas sirven. Puedes cambiar tu decisión cuando quieras. <Link href="/cookies" className="font-semibold text-verde underline">Más información</Link>
+          Usamos cookies necesarias para que el sitio funcione y cookies de analítica para saber qué páginas sirven. Si no quieres las de analítica, recházalas; puedes cambiar tu decisión cuando quieras. <Link href="/cookies" className="font-semibold text-verde underline">Más información</Link>
         </p>
       </div>
       <div className="flex gap-2 sm:flex-none">
-        <button type="button" onClick={() => elegir("no")} className="h-11 flex-1 rounded-xl border-2 border-tinta px-4 text-sm font-semibold text-tinta sm:flex-none">Solo necesarias</button>
-        <button type="button" onClick={() => elegir("si")} className="h-11 flex-1 rounded-xl bg-tinta px-4 text-sm font-semibold text-white sm:flex-none">Aceptar analítica</button>
+        <button type="button" onClick={() => elegir("no")} className="h-11 flex-1 rounded-xl border-2 border-tinta px-4 text-sm font-semibold text-tinta sm:flex-none">Rechazar analítica</button>
+        <button type="button" onClick={() => elegir("si")} className="h-11 flex-1 rounded-xl bg-tinta px-4 text-sm font-semibold text-white sm:flex-none">Entendido</button>
       </div>
     </div>
   );
