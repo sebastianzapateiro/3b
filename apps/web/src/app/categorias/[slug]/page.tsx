@@ -36,7 +36,15 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const total = conFiltros ? 1 : ((await conteosPorCategoria().catch(() => [])).find((c) => c.categoria === categoria.slug)?.total ?? 0);
   return meta({
     titulo: `${categoria.nombre} en Bogotá: proveedores verificados`,
-    descripcion: `${categoria.descripcion}. Proveedores verificados en Bogotá: compara reseñas y escríbeles directo por WhatsApp.`,
+    // Cola de contacto: la versión más completa que quepa en la descripción (~160 caracteres).
+    descripcion: `${categoria.descripcion}.${
+      [
+        " Proveedores verificados en Bogotá: compara reseñas y contáctalos por WhatsApp o llamada, sin comisiones.",
+        " Proveedores verificados en Bogotá: contáctalos por WhatsApp o llamada, sin comisiones.",
+        " Proveedores verificados en Bogotá por WhatsApp, sin comisiones.",
+        " Proveedores verificados en Bogotá.",
+      ].find((cola) => `${categoria.descripcion}.${cola}`.length <= 160) ?? ""
+    }`,
     // Las variantes con ?localidad= (o cualquier filtro) no se indexan: canonical siempre a la ruta limpia.
     ruta: `/categorias/${categoria.slug}`,
     noindex: conFiltros || total === 0,

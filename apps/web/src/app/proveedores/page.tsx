@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { CIUDADES, LOCALIDADES_BOGOTA, LOCALIDADES_VECINAS, ZONAS_CARTAGENA, type LocalidadSlug } from "@las3b/shared";
+import { CIUDADES, LOCALIDADES_BOGOTA, LOCALIDADES_VECINAS, ZONAS_CARTAGENA, rutaPrincipalProveedor, rutaProveedor, type LocalidadSlug } from "@las3b/shared";
 import { Faq } from "@/components/Faq";
 import { BandaConfianza } from "@/components/BandaConfianza";
 import { AvisoWhatsApp } from "@/components/AvisoWhatsApp";
@@ -34,7 +34,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   if (Object.keys(sp).length === 0) {
     return meta({
       titulo: "Proveedores y servicios de confianza en Bogotá",
-      descripcion: "Plomeros, electricistas, profesores, instaladores y más: compara servicios, precios y reseñas reales, y escríbeles directo por WhatsApp. Sin comisiones.",
+      descripcion: "Plomeros, electricistas, profesores y más oficios en Bogotá: compara servicios, precios y reseñas, y contáctalos por WhatsApp o llamada. Sin comisiones.",
       ruta: "/proveedores",
     });
   }
@@ -179,6 +179,8 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
   const textoAviso = oficio ?? q ?? "";
   // Sin búsqueda ni filtros: se muestran los beneficios y el título del buscador.
   const listaCompleta = !["q", "localidad", "categoria", "ubic", "solicitud", "orden", "cal", "visita", "hoy", "h24", "insignia", "tambien"].some((k) => sp[k] !== undefined);
+  // Un solo h1 por página: con el título de portada visible, el de resultados baja a h2.
+  const TituloResultados = listaCompleta ? "h2" : "h1";
 
   // Una tarjeta promocional cada 9 fichas (CU-30). Solo aparece cuando hay al menos 9 resultados.
   const fichas = porServicios
@@ -198,8 +200,8 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
             datos={jsonLdLista(
               "Proveedores y servicios en Bogotá",
               porServicios
-                ? (resultado as PaginaServicios).items.map((s) => ({ nombre: `${s.nombre} · ${s.proveedor.nombre}`, ruta: `/${s.proveedor.slug}` }))
-                : (resultado as PaginaResultados).items.map((r) => ({ nombre: r.nombre, ruta: `/${r.slug}` })),
+                ? (resultado as PaginaServicios).items.map((s) => ({ nombre: `${s.nombre} · ${s.proveedor.nombre}`, ruta: rutaProveedor(s.proveedor.slug, s.oficio ?? undefined) }))
+                : (resultado as PaginaResultados).items.map((r) => ({ nombre: r.nombre, ruta: rutaPrincipalProveedor(r.slug, r.servicios, r.oficioPrincipal) })),
             )}
           />
         </>
@@ -268,7 +270,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
 
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="flex flex-col gap-1">
-              <h1 className="font-display text-[26px] font-extrabold leading-tight tracking-[-0.8px] sm:text-[34px] sm:tracking-[-1px]">{titulo}</h1>
+              <TituloResultados className="font-display text-[26px] font-extrabold leading-tight tracking-[-0.8px] sm:text-[34px] sm:tracking-[-1px]">{titulo}</TituloResultados>
               <span role="status" aria-live="polite" aria-atomic="true" className="text-[15px] text-gris">
                 {resultado.total} {porServicios ? (resultado.total === 1 ? "servicio" : "servicios") : resultado.total === 1 ? "proveedor" : "proveedores"}
               </span>

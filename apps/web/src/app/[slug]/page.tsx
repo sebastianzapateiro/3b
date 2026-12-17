@@ -23,7 +23,8 @@ const rutaEstandar = (slug: string, categorias: string[], oficio?: string) =>
   rutaProveedor(slug, oficio ? categorias.find((c) => segmentoOficio(c) === oficio) : oficioPrincipal(categorias, categorias[0]));
 
 const resolver = cache(async (slug: string) => {
-  const demo = RECOMENDADOS_DEMO.find((p) => p.slug === slug);
+  // Los perfiles de ejemplo solo existen fuera de producción, igual que las tarjetas de muestra: en producción dan 404.
+  const demo = process.env.NODE_ENV !== "production" ? RECOMENDADOS_DEMO.find((p) => p.slug === slug) : undefined;
   if (demo) return { tipo: "demo" as const, nombre: demo.nombre };
   return obtenerPortafolioCompleto(slug);
 });
