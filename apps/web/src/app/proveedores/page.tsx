@@ -9,7 +9,7 @@ import { TODAS_LAS_SUBCATEGORIAS } from "@las3b/shared";
 import { SelectorOrden } from "@/components/SelectorOrden";
 import { TarjetaResultado } from "@/components/TarjetaResultado";
 import { TarjetaServicio } from "@/components/TarjetaServicio";
-import { PromoProveedores } from "@/components/PromoProveedores";
+import { BannerProveedores } from "@/components/BannerProveedores";
 import { cookies } from "next/headers";
 import { contieneServicioProhibido } from "@las3b/shared";
 import { LOTE_LISTADO, buscarProveedores, buscarServicios, categoriaDeTexto, conteosDeFiltros, filtrosDesdeParams, type PaginaResultados, type PaginaServicios } from "@/lib/busqueda";
@@ -190,13 +190,14 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
   // Un solo h1 por página: con el título de portada visible, el de resultados baja a h2.
   const TituloResultados = listaCompleta ? "h2" : "h1";
 
-  // Una tarjeta promocional cada 9 fichas (CU-30). Solo aparece cuando hay al menos 9 resultados.
+  // Banner rotativo cada 9 fichas (CU-30), solo en la vista general: con búsqueda o filtros se oculta
+  // para dejar los resultados limpios. Solo aparece cuando hay al menos 9 resultados.
   const fichas = porServicios
     ? (resultado as PaginaServicios).items.map((s) => <TarjetaServicio key={s.id} s={s} telefono={telefonos[s.proveedor.slug]} origen="listado" />)
     : (resultado as PaginaResultados).items.map((r) => (
         <TarjetaResultado key={r.slug} r={r} telefono={telefonos[r.slug]} origen="listado" contexto={{ q: q ?? null, categoria: categoria ?? null, categoriaNombre: resultado.categoriaNombre ?? null, servicios }} />
       ));
-  const conPromocion = intercalarPromocion(fichas, (i) => <PromoProveedores key={`promo-${i}`} />);
+  const conPromocion = listaCompleta ? intercalarPromocion(fichas, (i) => <BannerProveedores key={`banner-${i}`} />) : fichas;
 
   return (
     <>
