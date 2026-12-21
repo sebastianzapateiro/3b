@@ -22,6 +22,7 @@ import { jsonLdLista, jsonLdMigas, meta } from "@/lib/seo";
 import { telefonosPorSlugs } from "@/lib/telefonos";
 import { intercalarPromocion } from "@/lib/promocion-listado";
 import { BuscadorProveedores } from "@/components/BuscadorProveedores";
+import { limpiarServicios } from "@/lib/buscador-params";
 
 
 /**
@@ -70,6 +71,8 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
   const q = uno(sp.q);
   const localidad = uno(sp.localidad);
   const categoria = uno(sp.categoria);
+  // Servicios u oficios marcados en el buscador (`servicio` repetido): se filtran con OR y se ordenan por coincidencia.
+  const servicios = limpiarServicios(varios(sp.servicio));
   const orden = ORDENES.find((o) => o === uno(sp.orden));
   const params = new URLSearchParams();
   for (const [k, val] of Object.entries(sp)) for (const x of varios(val)) params.append(k, x);
@@ -117,7 +120,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
 
   const nombreLocalidad = localidad === "bogota" || localidad === "cartagena" ? CIUDADES[localidad].todo : [...LOCALIDADES_BOGOTA, ...ZONAS_CARTAGENA].find((l) => l.slug === localidad)?.nombre;
   const lugar = nombreLocalidad ? ` en ${nombreLocalidad}` : exacta ? " cerca de ti" : "";
-  const tema = resultado.categoriaNombre ?? (q ? `«${q}»` : null);
+  const tema = resultado.categoriaNombre ?? (q ? `«${q}»` : servicios.length > 0 ? servicios.join(", ") : null);
   const palabra = porServicios ? "Servicios" : "Proveedores";
   const titulo = tema ? `${tema}${lugar}` : nombreLocalidad ? `${palabra} en ${nombreLocalidad}` : palabra;
   const hayMas = resultado.items.length < resultado.total;
@@ -133,6 +136,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
     const p = new URLSearchParams();
     const actual: Record<string, string | string[] | undefined> = {
       q, localidad, categoria, orden, vista: porServicios ? "servicios" : "proveedores", ubic: exacta ? "exacta" : undefined, solicitud: enviada ? "1" : undefined, cal: cal === "0" ? undefined : cal, visita: visita || undefined,
+      servicio: servicios,
       hoy: hoy ? "1" : undefined, h24: h24 ? "1" : undefined,
       insignia: insignias, tambien, demo: demo ? "1" : undefined, mostrar: mostrar > LOTE_LISTADO ? String(mostrar) : undefined,
     };
@@ -155,14 +159,18 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
     ...(h24 ? [{ texto: "24 horas", quitar: href({ h24: null, mostrar: null }) }] : []),
     ...tambien.map((t) => ({ texto: `También ${LOCALIDADES_BOGOTA.find((l) => l.slug === t)?.nombre ?? t}`, quitar: href({ tambien: tambien.filter((x) => x !== t), mostrar: null }) })),
   ];
-  // «hayFiltros» (los del panel) no cuenta la localidad ni el texto buscado, que sí se muestran como chips.
+  // «hayFiltros» (los del panel) no cuenta la localidad, el texto ni los servicios elegidos, que también filtran.
   const hayFiltros = insignias.length > 0 || cal !== "0" || !!visita || hoy || h24 || tambien.length > 0;
+  const conFiltros = hayFiltros || Boolean(categoria) || Boolean(localidad) || servicios.length > 0;
   /** Borra todo: filtros, localidad, texto y oficio. Deja solo la vista elegida. */
-  const borrarTodo = href({ q: null, localidad: null, categoria: null, ubic: null, solicitud: null, orden: null, insignia: null, cal: null, visita: null, hoy: null, h24: null, tambien: null, mostrar: null });
+  const borrarTodo = href({ q: null, localidad: null, categoria: null, ubic: null, solicitud: null, orden: null, servicio: null, insignia: null, cal: null, visita: null, hoy: null, h24: null, tambien: null, mostrar: null });
 
   // Parámetros ajenos al panel y datos que este necesita.
   const base = new URLSearchParams();
   for (const [k, x] of [["q", q], ["localidad", localidad], ["categoria", categoria], ["orden", orden], ["vista", porServicios ? "servicios" : "proveedores"], ["ubic", exacta ? "exacta" : undefined], ["solicitud", enviada ? "1" : undefined]] as const) if (x) base.set(k, x);
+  for (const s of servicios) base.append("servicio", s);
+  // La muestra solo existe en desarrollo: no se pierde al usar los filtros.
+  if (demo) base.set("demo", "1");
   const inicial = { insignias, cal, visita, hoy, h24, tambien };
   const vecinas = (localidad && localidad in LOCALIDADES_VECINAS ? LOCALIDADES_VECINAS[localidad as LocalidadSlug] : []).map((s) => ({
     slug: s,
@@ -178,7 +186,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
   const oficio = sinResultados && !prohibido ? (resultado.categoriaNombre ?? (q && !sinBase ? (await categoriaDeTexto(q))?.nombre : null) ?? null) : null;
   const textoAviso = oficio ?? q ?? "";
   // Sin búsqueda ni filtros: se muestran los beneficios y el título del buscador.
-  const listaCompleta = !["q", "localidad", "categoria", "ubic", "solicitud", "orden", "cal", "visita", "hoy", "h24", "insignia", "tambien"].some((k) => sp[k] !== undefined);
+  const listaCompleta = !["q", "localidad", "categoria", "servicio", "ubic", "solicitud", "orden", "cal", "visita", "hoy", "h24", "insignia", "tambien"].some((k) => sp[k] !== undefined);
   // Un solo h1 por página: con el título de portada visible, el de resultados baja a h2.
   const TituloResultados = listaCompleta ? "h2" : "h1";
 
@@ -186,7 +194,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
   const fichas = porServicios
     ? (resultado as PaginaServicios).items.map((s) => <TarjetaServicio key={s.id} s={s} telefono={telefonos[s.proveedor.slug]} origen="listado" />)
     : (resultado as PaginaResultados).items.map((r) => (
-        <TarjetaResultado key={r.slug} r={r} telefono={telefonos[r.slug]} origen="listado" contexto={{ q: q ?? null, categoria: categoria ?? null, categoriaNombre: resultado.categoriaNombre ?? null }} />
+        <TarjetaResultado key={r.slug} r={r} telefono={telefonos[r.slug]} origen="listado" contexto={{ q: q ?? null, categoria: categoria ?? null, categoriaNombre: resultado.categoriaNombre ?? null, servicios }} />
       ));
   const conPromocion = intercalarPromocion(fichas, (i) => <PromoProveedores key={`promo-${i}`} />);
 
@@ -218,6 +226,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
         <BuscadorProveedores
           inicialQ={q ?? ""}
           localidad={localidad ?? ""}
+          serviciosIniciales={servicios}
           localidades={LOCALIDADES_BOGOTA.map((l) => ({ slug: l.slug, nombre: l.nombre }))}
           localidadesCartagena={ZONAS_CARTAGENA.map((l) => ({ slug: l.slug, nombre: l.nombre }))}
           hidden={[
@@ -228,6 +237,8 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
             ...(inicial.h24 ? [{ name: "h24", value: "1" }] : []),
             ...inicial.tambien.map((vecina) => ({ name: "tambien", value: vecina })),
             ...(porServicios ? [{ name: "vista", value: "servicios" }] : [{ name: "vista", value: "proveedores" }]),
+            // La muestra solo existe en desarrollo: se conserva al usar el buscador para poder probar el diseño.
+            ...(demo ? [{ name: "demo", value: "1" }] : []),
           ]}
         />
 
@@ -313,9 +324,9 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
               ) : (
                 <>
                   <b className="text-[15px]">
-                    {hayFiltros || categoria || localidad ? "No hay proveedores con estos filtros. Prueba quitar alguno." : `Aún no tenemos proveedores para ${tema ?? "esta búsqueda"}.`}
+                    {conFiltros ? "No hay proveedores con estos filtros. Prueba quitar alguno." : `Aún no tenemos proveedores para ${tema ?? "esta búsqueda"}.`}
                   </b>
-                  {(hayFiltros || categoria || localidad) && <Link href={borrarTodo} className="inline-flex min-h-11 items-center self-start rounded-campo bg-tinta px-5 text-sm font-semibold text-white">Quitar filtros</Link>}
+                  {conFiltros && <Link href={borrarTodo} className="inline-flex min-h-11 items-center self-start rounded-campo bg-tinta px-5 text-sm font-semibold text-white">Quitar filtros</Link>}
                   {!prohibido && !hayFiltros && !categoria && !localidad && (oficio || enviada) && textoAviso && (
                     <AvisoWhatsApp texto={textoAviso} localidadInicial={localidad && localidad !== "bogota" && localidad !== "cartagena" ? localidad : "suba"} lugar={exacta ? "direccion" : "localidad"} existente={enviada} />
                   )}

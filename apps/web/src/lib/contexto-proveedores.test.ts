@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { categoriaCard, matchingDescripcion, matchingOficios, matchingServicios, ordenarPorContexto, type ProveedorMatch } from "./contexto-proveedores";
+import { categoriaCard, matchingDescripcion, matchingOficios, matchingServicios, ordenarPorContexto, serviciosCoincidentes, type ProveedorMatch } from "./contexto-proveedores";
 
 describe("contexto-proveedores match-first", () => {
   it("con query activa, los servicios que hicieron match van primero; el resto no se lista como relevante", () => {
@@ -45,5 +45,14 @@ describe("contexto-proveedores match-first", () => {
     const ordenado = ordenarPorContexto([multiproducto, especialista], (x) => x, ctx, "relevancia");
     expect(ordenado[0]).toBe(especialista);
     expect(ordenarPorContexto([multiproducto, especialista], (x) => x, ctx, "precio")).toEqual([multiproducto, especialista]);
+  });
+
+  it("varios servicios marcados: primero quien cumple más (3/3, 2/3, 1/3)", () => {
+    const dos: ProveedorMatch = { servicios: ["Plomería", "Electricidad"], serviciosEspecificos: ["Destape de cañerías"], oficioPrincipal: "Plomería" };
+    const uno: ProveedorMatch = { servicios: ["Plomería"], serviciosEspecificos: [], oficioPrincipal: "Plomería" };
+    const ctx = { servicios: ["Plomería", "Electricidad", "Aseo"] };
+    expect(serviciosCoincidentes(dos, ctx)).toEqual(["Plomería", "Electricidad"]);
+    expect(serviciosCoincidentes(uno, ctx)).toEqual(["Plomería"]);
+    expect(ordenarPorContexto([uno, dos], (x) => x, ctx, "relevancia")[0]).toBe(dos);
   });
 });

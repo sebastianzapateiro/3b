@@ -8,7 +8,8 @@ import { fotoGenericaPara } from "@/lib/foto-generica";
 import { and, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import { db, schema } from "@las3b/db";
 import { ordenarPorContexto } from "@/lib/contexto-proveedores";
-import { expandirTokens, patronLike } from "@/lib/busqueda-texto";
+import { expandirTokens, patronLike, tokensBase } from "@/lib/busqueda-texto";
+import { serviciosDesdeParams } from "@/lib/buscador-params";
 import { distanciaALocalidades, type Punto } from "@/lib/ubicacion";
 import { nivelDePerfil } from "@/lib/nivel";
 import type { NivelPerfil } from "@/lib/demo";
@@ -40,6 +41,7 @@ export function filtrosDesdeParams(p: URLSearchParams): FiltrosBusqueda {
     q: p.get("q") || undefined,
     localidad: p.get("localidad") || undefined,
     categoria: p.get("categoria") || undefined,
+    servicios: serviciosDesdeParams(p),
     tambien: v.tambien,
     insignias: v.insignias,
     calificacionMin: Number(v.cal) || undefined,
@@ -56,6 +58,11 @@ export type FiltrosBusqueda = {
   q?: string;
   localidad?: string;
   categoria?: string;
+  /**
+   * Servicios u oficios marcados en el buscador (`servicio` repetido). El cruce es OR (basta con uno) y el
+   * orden de relevancia muestra primero a quien cumple más: 3/3, 2/3, 1/3.
+   */
+  servicios?: string[];
   /** Localidades vecinas adicionales (slugs). */
   tambien?: string[];
   insignias?: InsigniaFiltro[];
@@ -254,6 +261,26 @@ function puntuacionBusqueda(tokens: string[]): SQL {
   return sql.join(tokens.map(puntuacionToken), sql` + `);
 }
 
+/**
+ * Servicios u oficios elegidos en el buscador: un solo concepto = TODAS sus palabras (AND dentro del mismo),
+ * varios elegidos = OR entre ellos, para no dejar la pantalla vacía. El orden los prioriza por coincidencia.
+ */
+function serviciosElegidos(f: FiltrosBusqueda): string[] {
+  return [...new Set((f.servicios ?? []).map((s) => s.trim()).filter(Boolean))].slice(0, 8);
+}
+
+function condicionServicioElegido(nombre: string): SQL {
+  const tokens = tokensBase(nombre);
+  if (tokens.length === 0) return sql`FALSE`;
+  return sql`(${sql.join(tokens.map(condicionMatchToken), sql` AND `)})`;
+}
+
+/** Cuántos de los servicios elegidos cumple el proveedor (3/3, 2/3, 1/3), para ordenar por coincidencia. */
+function puntuacionServiciosElegidos(nombres: string[]): SQL {
+  if (nombres.length === 0) return sql`0`;
+  return sql.join(nombres.map((n) => sql`(CASE WHEN ${condicionServicioElegido(n)} THEN 1 ELSE 0 END)`), sql` + `);
+}
+
 function puntuacionServicioToken(token: string): SQL {
   const p = patronDe(token);
   return sql`(
@@ -273,6 +300,7 @@ function puntuacionServicio(tokens: string[]): SQL {
 async function condicionesDe(f: FiltrosBusqueda) {
   const q = f.q?.trim();
   const terminosQ = q ? expandirTokens(q) : [];
+  const elegidos = serviciosElegidos(f);
 
   const categoria = await resolverCategoria(f.categoria);
   const slugsLocalidad = [f.localidad, ...(f.tambien ?? [])].filter((s): s is string => Boolean(s));
@@ -293,6 +321,11 @@ async function condicionesDe(f: FiltrosBusqueda) {
   } else if (q) {
     // Búsqueda en lenguaje natural: tokens + sinónimos; OR entre tokens; match multi-campo; scoring en ORDER BY.
     if (terminosQ.length > 0) condiciones.push(sql`(${sql.join(terminosQ.map(condicionMatchToken), sql` OR `)})`);
+  }
+
+  // Servicios marcados en el buscador: OR entre ellos (no deja la pantalla vacía) y el orden prioriza a quien más cumple.
+  if (elegidos.length > 0) {
+    condiciones.push(sql`(${sql.join(elegidos.map(condicionServicioElegido), sql` OR `)})`);
   }
 
   // Si hay filtro de localidad y no hay categoría ni término libre,
@@ -323,7 +356,7 @@ async function condicionesDe(f: FiltrosBusqueda) {
 
 /** Conteo por opción del panel dentro de la búsqueda (q, localidad, categoría, vecinas), en una sola consulta. */
 export async function conteosDeFiltros(f: FiltrosBusqueda): Promise<ConteosFiltros> {
-  const { donde } = await condicionesDe({ q: f.q, localidad: f.localidad, categoria: f.categoria, tambien: f.tambien });
+  const { donde } = await condicionesDe({ q: f.q, localidad: f.localidad, categoria: f.categoria, servicios: f.servicios, tambien: f.tambien });
   const conInsignia = (clave: InsigniaFiltro) =>
     sql`count(*) FILTER (WHERE ${proveedores.id} IN (SELECT pi.proveedor_id FROM ${proveedorInsignias} pi JOIN ${insignias} i ON i.id = pi.insignia_id WHERE i.clave = ${clave} AND (pi.vence IS NULL OR pi.vence >= CURRENT_DATE)))::int`;
   const [c] = await db
@@ -407,7 +440,12 @@ export async function buscarProveedores(f: FiltrosBusqueda): Promise<PaginaResul
             : [sql`${proveedores.promedio} DESC`, sql`${proveedores.totalResenas} DESC`, sql`${proveedores.createdAt} DESC`];
 
   const terminosQ = f.q?.trim() ? expandirTokens(f.q.trim()) : [];
-  if ((f.orden ?? "relevancia") === "relevancia" && terminosQ.length > 0) orden.unshift(sql`${puntuacionBusqueda(terminosQ)} DESC`);
+  const elegidosOrden = serviciosElegidos(f);
+  if ((f.orden ?? "relevancia") === "relevancia") {
+    if (terminosQ.length > 0) orden.unshift(sql`${puntuacionBusqueda(terminosQ)} DESC`);
+    // Al final queda primero: quien cumple más servicios elegidos (3/3, 2/3, 1/3).
+    if (elegidosOrden.length > 0) orden.unshift(sql`${puntuacionServiciosElegidos(elegidosOrden)} DESC`);
+  }
 
   const columnas = {
     id: proveedores.id,
@@ -510,7 +548,7 @@ export async function buscarProveedores(f: FiltrosBusqueda): Promise<PaginaResul
   const itemsConContexto = ordenarPorContexto(
     items,
     (p) => ({ servicios: p.servicios, serviciosEspecificos: p.serviciosEspecificos, serviciosDetallados: p.serviciosDetallados, oficioPrincipal: p.oficioPrincipal }),
-    { q: f.q ?? null, categoria: f.categoria ?? null, categoriaNombre: categoria?.nombre ?? null },
+    { q: f.q ?? null, categoria: f.categoria ?? null, categoriaNombre: categoria?.nombre ?? null, servicios: elegidosOrden },
     f.orden ?? "relevancia",
   );
 
@@ -573,7 +611,12 @@ export async function buscarServicios(f: FiltrosBusqueda): Promise<PaginaServici
           : [sql`${proveedores.promedio} DESC`, sql`${proveedores.totalResenas} DESC`, sql`${proveedores.createdAt} DESC`];
 
   const terminosQServicio = f.q?.trim() ? expandirTokens(f.q.trim()) : [];
-  if ((f.orden ?? "relevancia") === "relevancia" && terminosQServicio.length > 0) orden.unshift(sql`${puntuacionServicio(terminosQServicio)} DESC`);
+  const elegidosServicio = serviciosElegidos(f);
+  if ((f.orden ?? "relevancia") === "relevancia") {
+    if (terminosQServicio.length > 0) orden.unshift(sql`${puntuacionServicio(terminosQServicio)} DESC`);
+    // Primero quien cumple más servicios elegidos en el buscador (3/3, 2/3, 1/3).
+    if (elegidosServicio.length > 0) orden.unshift(sql`${puntuacionServiciosElegidos(elegidosServicio)} DESC`);
+  }
 
   const filas = await db
     .select({

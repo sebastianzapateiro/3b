@@ -133,6 +133,8 @@ export function PanelFiltros({ base, inicial, mostrarNinos, vecinas, conteos, mo
     alAplicar?.();
   };
   const categoriaActual = new URLSearchParams(base).get("categoria") ?? undefined;
+  // Servicios elegidos en el buscador: Limpiar también los quita (es lo que muestran los chips de la barra).
+  const serviciosActuales = new URLSearchParams(base).getAll("servicio");
   const irCategoria = (slug: string | null) => {
     const p = paramsDesdeValores(v, new URLSearchParams(base));
     if (slug) p.set("categoria", slug); else p.delete("categoria");
@@ -141,9 +143,11 @@ export function PanelFiltros({ base, inicial, mostrarNinos, vecinas, conteos, mo
     alAplicar?.();
   };
   const hayFiltros = v.insignias.length > 0 || v.cal !== "0" || v.visita !== "" || v.hoy || v.h24 || v.tambien.length > 0;
+  const hayAlgoQueLimpiar = hayFiltros || Boolean(categoriaActual) || serviciosActuales.length > 0;
   const limpiar = () => {
     const p = paramsDesdeValores({ ...FILTROS_VACIOS, tambien: [] }, new URLSearchParams(base));
-    p.delete("categoria"); p.delete("mostrar");
+    // Categoría, servicios del buscador y «Ver más» vuelven al listado amplio; q y localidad se conservan.
+    p.delete("categoria"); p.delete("servicio"); p.delete("mostrar");
     setV({ ...FILTROS_VACIOS, tambien: [] });
     router.push(`/proveedores?${p}`);
   };
@@ -179,8 +183,8 @@ export function PanelFiltros({ base, inicial, mostrarNinos, vecinas, conteos, mo
         <button
           type="button"
           onClick={limpiar}
-          aria-disabled={(!hayFiltros && !categoriaActual) || undefined}
-          className={`inline-flex min-h-11 items-center text-sm font-semibold ${hayFiltros || categoriaActual ? "text-verde hover:text-verde-oscuro" : "cursor-not-allowed text-gris opacity-70"}`}
+          aria-disabled={!hayAlgoQueLimpiar || undefined}
+          className={`inline-flex min-h-11 items-center text-sm font-semibold ${hayAlgoQueLimpiar ? "text-verde hover:text-verde-oscuro" : "cursor-not-allowed text-gris opacity-70"}`}
         >
           Limpiar
         </button>
@@ -328,7 +332,7 @@ export function PanelFiltros({ base, inicial, mostrarNinos, vecinas, conteos, mo
               </div>}
             </div>
           </div>
-          {hayFiltros && <button type="button" onClick={limpiar} className="min-h-11 shrink-0 px-2 text-sm font-semibold text-verde hover:text-verde-oscuro">Limpiar</button>}
+          {hayAlgoQueLimpiar && <button type="button" onClick={limpiar} className="min-h-11 shrink-0 px-2 text-sm font-semibold text-verde hover:text-verde-oscuro">Limpiar</button>}
         </section>
       )}
     </div>
