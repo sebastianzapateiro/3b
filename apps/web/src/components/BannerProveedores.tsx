@@ -6,7 +6,9 @@
  * - Rota cada 5 s con un fundido suave; se pausa al pasar el mouse (y con el foco del teclado).
  * - Con `prefers-reduced-motion` no rota solo ni anima: los puntos siguen cambiando a mano.
  * - Misma morfología que las tarjetas vecinas (`h-full`, radio 20, borde y sombra): nunca descuadra la fila ni provoca CLS.
- * - Las imágenes 4:3 van con `object-contain`: se ven completas, sin cortar texto ni logos.
+ * - Responsive medido (18 dic 2026, con iframes del tamaño real): 375 px en 1 columna = 333×250; 912 px en 2 columnas = 418×314
+ *   (igual que su vecina); 1280 px en 3 columnas = 373×280 (fila completa a 280). En los tres casos la caja queda en 4:3
+ *   y las imágenes van con `object-contain`: se ven completas, sin cortar texto ni logos, a cualquier ancho.
  * - Toda la tarjeta enlaza al ingreso/registro de proveedores; los puntos quedan por encima para elegir otro banner.
  */
 import Image from "next/image";
@@ -63,7 +65,6 @@ export function BannerProveedores({ banners = BANNERS_PROVEEDORES }: { banners?:
           fill
           sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
           className={`object-contain object-center ${reducido ? "" : "transition-opacity duration-[600ms]"} ${i === activo ? "opacity-100" : "opacity-0"}`}
-          priority={i === 0}
         />
       ))}
 
