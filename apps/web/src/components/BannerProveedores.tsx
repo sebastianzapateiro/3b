@@ -52,7 +52,7 @@ export function BannerProveedores({ banners = BANNERS_PROVEEDORES }: { banners?:
     <div
       role="group"
       aria-label="Banners de servicios en Bogotá"
-      className="group relative aspect-[4/3] h-full min-h-[250px] overflow-hidden rounded-[20px] border border-gray-100 bg-[#FBF7F0] shadow-sm transition-shadow duration-300 hover:shadow-md sm:min-h-[280px]"
+      className="group relative aspect-[4/3] h-full min-h-[250px] max-w-full overflow-hidden rounded-[20px] border border-gray-100 bg-[#FBF7F0] shadow-sm transition-shadow duration-300 hover:shadow-md sm:min-h-[280px] lg:aspect-auto"
       onMouseEnter={() => setPausado(true)}
       onMouseLeave={() => setPausado(false)}
       onFocus={() => setPausado(true)}
