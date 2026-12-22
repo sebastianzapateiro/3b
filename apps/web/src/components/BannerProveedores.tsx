@@ -7,22 +7,23 @@
  * - Con `prefers-reduced-motion` no rota solo ni anima: los puntos siguen cambiando a mano.
  * - Misma morfología que las tarjetas vecinas (`h-full`, radio 20, borde y sombra): nunca descuadra la fila ni provoca CLS.
  * - Responsive medido (18 dic 2026, con iframes del tamaño real): 375 px en 1 columna = 333×250; 912 px en 2 columnas = 418×314
- *   (igual que su vecina); 1280 px en 3 columnas = 373×280 (fila completa a 280). En los tres casos la caja queda en 4:3
- *   y las imágenes van con `object-contain`: se ven completas, sin cortar texto ni logos, a cualquier ancho.
+ *   (igual que su vecina); 1280 px en 3 columnas = 373×280 (fila completa a 280). En los tres casos la caja queda en 4:3.
+ * - Las imágenes llenan la tarjeta con `object-cover` y un encuadre a la izquierda (`objectPosition` por banner) que conserva
+ *   el bloque de texto (3B, titular y CTA) y recorta solo el borde de la foto.
  * - Toda la tarjeta enlaza al ingreso/registro de proveedores; los puntos quedan por encima para elegir otro banner.
  */
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-export type BannerProveedor = { src: string; alt: string };
+export type BannerProveedor = { src: string; alt: string; /** Encuadre de `object-cover`: por defecto conserva el bloque de texto de la izquierda. */ posicion?: string };
 
 /** Los 4 banners (public/images/banners). */
 export const BANNERS_PROVEEDORES: BannerProveedor[] = [
-  { src: "/images/banners/plomeria.webp", alt: "Proveedor de plomería en Bogotá arreglando una fuga bajo el lavaplatos" },
-  { src: "/images/banners/pintura.webp", alt: "Proveedor de pintura y acabados en Bogotá renovando un muro" },
-  { src: "/images/banners/aseo.webp", alt: "Proveedor de aseo y limpieza del hogar en Bogotá" },
-  { src: "/images/banners/compara-opciones.webp", alt: "Compara proveedores del hogar en Bogotá por zona, especialidad y precio" },
+  { src: "/images/banners/plomeria.webp", alt: "Proveedor de plomería en Bogotá arreglando una fuga bajo el lavaplatos", posicion: "left center" },
+  { src: "/images/banners/pintura.webp", alt: "Proveedor de pintura y acabados en Bogotá renovando un muro", posicion: "left center" },
+  { src: "/images/banners/aseo.webp", alt: "Proveedor de aseo y limpieza del hogar en Bogotá", posicion: "left center" },
+  { src: "/images/banners/compara-opciones.webp", alt: "Compara proveedores del hogar en Bogotá por zona, especialidad y precio", posicion: "left center" },
 ];
 
 export const INTERVALO_BANNER_MS = 5000;
@@ -64,7 +65,8 @@ export function BannerProveedores({ banners = BANNERS_PROVEEDORES }: { banners?:
           alt={i === activo ? b.alt : ""}
           fill
           sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-          className={`object-contain object-center ${reducido ? "" : "transition-opacity duration-[600ms]"} ${i === activo ? "opacity-100" : "opacity-0"}`}
+          className={`object-cover ${reducido ? "" : "transition-opacity duration-[600ms]"} ${i === activo ? "opacity-100" : "opacity-0"}`}
+          style={{ objectPosition: b.posicion ?? "left center" }}
         />
       ))}
 
