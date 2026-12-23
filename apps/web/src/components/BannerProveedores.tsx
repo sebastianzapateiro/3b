@@ -10,10 +10,9 @@
  *   (igual que su vecina); 1280 px en 3 columnas = 373×280 (fila completa a 280). En los tres casos la caja queda en 4:3.
  * - Las imágenes llenan la tarjeta con `object-cover` y un encuadre a la izquierda (`objectPosition` por banner) que conserva
  *   el bloque de texto (3B, titular y CTA) y recorta solo el borde de la foto.
- * - Toda la tarjeta enlaza al ingreso/registro de proveedores; los puntos quedan por encima para elegir otro banner.
+ * - Sin enlace: la tarjeta no navega a ninguna parte; solo los puntos cambian el banner.
  */
 import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 
 export type BannerProveedor = { src: string; alt: string; /** Encuadre de `object-cover`: por defecto conserva el bloque de texto de la izquierda. */ posicion?: string };
@@ -52,7 +51,7 @@ export function BannerProveedores({ banners = BANNERS_PROVEEDORES }: { banners?:
     <div
       role="group"
       aria-label="Banners de servicios en Bogotá"
-      className="group relative aspect-[4/3] h-full min-h-[250px] max-w-full overflow-hidden rounded-[20px] border border-gray-100 bg-[#FBF7F0] shadow-sm transition-shadow duration-300 hover:shadow-md sm:min-h-[280px] lg:aspect-auto"
+      className="relative aspect-[4/3] h-full min-h-[250px] max-w-full overflow-hidden rounded-[20px] border border-gray-100 bg-[#FBF7F0] shadow-sm sm:min-h-[280px] lg:aspect-auto"
       onMouseEnter={() => setPausado(true)}
       onMouseLeave={() => setPausado(false)}
       onFocus={() => setPausado(true)}
@@ -70,11 +69,8 @@ export function BannerProveedores({ banners = BANNERS_PROVEEDORES }: { banners?:
         />
       ))}
 
-      {/* Toda la tarjeta lleva al ingreso/registro de proveedores. */}
-      <Link href="/ingreso" aria-label="Inscribirme como proveedor en LasTresB" className="absolute inset-0 z-10" />
-
       {/* Puntos flotantes abajo al centro: eligen el banner a mano. */}
-      <div className="absolute inset-x-0 bottom-2 z-20 flex justify-center">
+      <div className="absolute inset-x-0 bottom-2 flex justify-center">
         <div className="flex items-center gap-0.5 rounded-full bg-white/85 px-1 shadow-sm backdrop-blur">
           {banners.map((b, i) => (
             <button
