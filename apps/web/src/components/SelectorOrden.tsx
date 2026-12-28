@@ -17,7 +17,7 @@ export function SelectorOrden({ actual, opciones, base }: { actual: string; opci
           p.set("orden", e.target.value);
           router.push(`/proveedores?${p}`, { scroll: false });
         }}
-        className="h-11 rounded-xl border-[1.5px] border-borde-campo bg-white px-2.5 text-sm font-semibold text-tinta"
+        className="h-9 rounded-xl border-[1.5px] border-borde-campo bg-white px-2 text-xs font-semibold text-tinta"
       >
         {opciones.map((o) => <option key={o.valor} value={o.valor}>{o.texto}</option>)}
       </select>

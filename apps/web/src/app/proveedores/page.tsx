@@ -217,10 +217,10 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
       )}
       {/* Solo en la lista completa: con búsqueda o filtros la persona ya sabe qué hace el sitio. */}
       {listaCompleta && <BandaConfianza />}
-      <main className="mx-auto flex max-w-[1280px] flex-col gap-3 px-4 pb-10 pt-2 sm:gap-5 sm:px-6 sm:pt-5">
+      <main className="mx-auto flex max-w-[1280px] flex-col gap-2 px-4 pb-8 pt-1 sm:gap-3 sm:px-6 sm:pt-3">
         {listaCompleta && (
-          <h1 className="font-display text-[24px] font-extrabold leading-[1.1] tracking-[-0.8px] text-tinta sm:text-[40px] sm:tracking-[-1.2px]">
-            Encuentra personas que te ayudan <span className="text-ladrillo">en tu día a día</span>
+          <h1 className="font-display text-[20px] font-extrabold leading-[1.2] tracking-[-0.4px] text-tinta sm:text-[32px] sm:tracking-[-0.6px]">
+            Encuentra el servicio que necesitas
           </h1>
         )}
         {/* Barra de búsqueda arriba (autocomplete/typeahead real). */}
@@ -244,7 +244,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
         />
 
         {/* Layout Handypal adaptado: panel lateral izquierdo en escritorio; drawer en móvil. */}
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start">
           <aside aria-label="Filtros" className="flex flex-col gap-3">
             {/* Móvil: botón + drawer; escritorio: panel fijo a la izquierda. */}
             <div className="lg:hidden"><HojaFiltros {...panel} activos={activos.length} /></div>
@@ -253,7 +253,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
             </div>
           </aside>
 
-          <div className="flex min-w-0 flex-col gap-3">
+          <div className="flex min-w-0 flex-col gap-2">
           {enDesarrollo && (
             <p className="rounded-xl bg-amarillo-suave px-3.5 py-2.5 text-sm text-amarillo-oscuro">
               Solo en desarrollo: {demo ? "estás viendo tarjetas de muestra. " : "datos reales. "}
@@ -291,7 +291,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
             <div className="flex flex-wrap items-center gap-3">
               <nav aria-label="Tipo de vista" className="flex rounded-xl bg-piedra p-1">
                 {([[true, "Por servicios", href({ vista: "servicios", mostrar: null })], [false, "Por proveedores", href({ vista: "proveedores", mostrar: null })]] as const).map(([activa, texto, destino]) => (
-                  <Link key={texto} href={destino} aria-current={porServicios === activa ? "page" : undefined} className={`flex h-9 items-center rounded-lg px-3.5 text-sm font-semibold ${porServicios === activa ? "bg-white text-tinta shadow-sm" : "text-tinta-2 hover:text-tinta"}`}>{texto}</Link>
+                  <Link key={texto} href={destino} aria-current={porServicios === activa ? "page" : undefined} className={`flex h-8 items-center rounded-lg px-3 text-xs font-semibold ${porServicios === activa ? "bg-white text-tinta shadow-sm" : "text-tinta-2 hover:text-tinta"}`}>{texto}</Link>
                 ))}
               </nav>
               <SelectorOrden actual={ordenActual} opciones={opcionesOrden} base={paramsDesdeValores(inicial, base).toString()} />
