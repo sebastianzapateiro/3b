@@ -130,9 +130,17 @@ export function TarjetaResultado({ r, telefono, origen = "busqueda", contexto = 
       )}
 
       {/* Tarifa con mayor protagonismo (sin colores ni decoración extra) */}
-      <p className="mt-2 text-[14px]">
+      <p className="mt-2 text-[14px] flex items-center gap-1.5">
         {textoPrecio ? (
-          <span className="font-bold text-tinta">{textoPrecio}</span>
+          <>
+            <span className="font-bold text-tinta">{textoPrecio}</span>
+            <span
+              className="ml-1 flex items-center cursor-help"
+              title="Precio orientativo: el valor final se acuerda por WhatsApp o llamada"
+            >
+              ⓘ
+            </span>
+          </>
         ) : (
           <span className="font-semibold text-tinta-2">A convenir</span>
         )}
