@@ -142,7 +142,9 @@ export function TarjetaResultado({ r, telefono, origen = "busqueda", contexto = 
             </span>
           </>
         ) : (
-          <span className="font-semibold text-tinta-2">A convenir</span>
+          <span className="font-semibold text-tinta-2">
+            Visita a convenir
+          </span>
         )}
       </p>
 
