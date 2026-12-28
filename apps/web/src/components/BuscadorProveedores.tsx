@@ -16,6 +16,9 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { alternarServicio, debeLimpiarTexto, limpiarServicios, paramsBuscador, quitarServicio } from "@/lib/buscador-params";
 
+/** Estilo común de los tres controles de la fila móvil: misma tipografía, altura y borde; solo «Buscar» lleva color. */
+export const CONTROL_FILA = "flex h-12 min-w-0 items-center justify-center whitespace-nowrap rounded-[14px] text-[15px] font-medium leading-none";
+
 const sinTildes = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 function resaltar(texto: string, consulta: string) {
@@ -284,7 +287,7 @@ export function BuscadorProveedores({ inicialQ = "", localidad = "", localidades
       <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
         {filtros}
         {ordenar}
-        <button type="submit" className="h-12 min-w-0 flex-1 whitespace-nowrap rounded-[14px] bg-ladrillo px-5 text-[15px] font-semibold text-white hover:bg-ladrillo-oscuro">Buscar</button>
+        <button type="submit" className={`${CONTROL_FILA} flex-1 border-[1.5px] border-transparent bg-ladrillo px-3 text-white hover:bg-ladrillo-oscuro`}>Buscar</button>
       </div>
     </form>
   );
