@@ -285,13 +285,13 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
               {titulo}
               {resultado.total > 0 && ` · ${resultado.total}`}
             </span>
-            <div>
-              <nav aria-label="Tipo de vista" className="flex rounded-xl bg-piedra p-1">
+            <div className="flex items-center gap-2">
+              <nav aria-label="Tipo de vista" className="flex rounded-xl bg-piedra p-1 flex-shrink-0">
                 {([[true, "Por servicios", href({ vista: "servicios", mostrar: null })], [false, "Por proveedores", href({ vista: "proveedores", mostrar: null })]] as const).map(([activa, texto, destino]) => (
                   <Link key={texto} href={destino} aria-current={porServicios === activa ? "page" : undefined} className={`flex h-8 items-center rounded-lg px-3 text-xs font-semibold ${porServicios === activa ? "bg-white text-tinta shadow-sm" : "text-tinta-2 hover:text-tinta"}`}>{texto}</Link>
                 ))}
               </nav>
-              <SelectorOrden actual={ordenActual} opciones={opcionesOrden} base={paramsDesdeValores(inicial, base).toString()} />
+              <SelectorOrden actual={ordenActual} opciones={opcionesOrden} base={paramsDesdeValores(inicial, base).toString()} flex-shrink-0 />
             </div>
           </div>
 
