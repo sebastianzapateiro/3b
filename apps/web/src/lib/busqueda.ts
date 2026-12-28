@@ -387,10 +387,18 @@ export async function conteosDeFiltros(f: FiltrosBusqueda): Promise<ConteosFiltr
   };
 }
 
-/** Cuántos proveedores cumplen los filtros (para «Ver N proveedores» en vivo). */
+/** Cuántos proveedores cumplen los filtros (para «Ver N proveedores» en vivo y «Proveedores · N»). */
 export async function contarProveedores(f: FiltrosBusqueda): Promise<number> {
   const { donde } = await condicionesDe(f);
   const [c] = await db.select({ total: sql<number>`count(*)::int` }).from(proveedores).where(donde);
+  return c?.total ?? 0;
+}
+
+/** Cuántos servicios visibles cumplen los filtros (para «Servicios · N»). */
+export async function contarServicios(f: FiltrosBusqueda): Promise<number> {
+  const { donde, categoria } = await condicionesDe(f);
+  const where = and(eq(serviciosProveedor.visible, true), donde, categoria ? inArray(serviciosProveedor.categoriaId, categoria.ids) : undefined);
+  const [c] = await db.select({ total: sql<number>`count(*)::int` }).from(serviciosProveedor).innerJoin(proveedores, eq(proveedores.id, serviciosProveedor.proveedorId)).where(where);
   return c?.total ?? 0;
 }
 

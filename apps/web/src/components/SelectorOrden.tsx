@@ -6,10 +6,9 @@ import { useRouter } from "next/navigation";
 export function SelectorOrden({ actual, opciones, base }: { actual: string; opciones: { valor: string; texto: string }[]; base: string }) {
   const router = useRouter();
   return (
-    <div className="flex items-center gap-2 text-sm text-tinta-2">
-      <label htmlFor="orden">Ordenar por</label>
+    <div className="flex min-w-0 shrink-0 items-center">
       <select
-        id="orden"
+        aria-label="Ordenar por"
         value={actual}
         onChange={(e) => {
           const p = new URLSearchParams(base);
@@ -17,7 +16,7 @@ export function SelectorOrden({ actual, opciones, base }: { actual: string; opci
           p.set("orden", e.target.value);
           router.push(`/proveedores?${p}`, { scroll: false });
         }}
-        className="h-9 rounded-xl border-[1.5px] border-borde-campo bg-white px-2 text-xs font-semibold text-tinta"
+        className="h-9 min-w-0 rounded-xl border-[1.5px] border-borde-campo bg-white px-2 text-xs font-semibold text-tinta"
       >
         {opciones.map((o) => <option key={o.valor} value={o.valor}>{o.texto}</option>)}
       </select>

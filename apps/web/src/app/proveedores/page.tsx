@@ -12,7 +12,7 @@ import { TarjetaServicio } from "@/components/TarjetaServicio";
 import { BannerProveedores } from "@/components/BannerProveedores";
 import { cookies } from "next/headers";
 import { contieneServicioProhibido } from "@las3b/shared";
-import { LOTE_LISTADO, buscarProveedores, buscarServicios, categoriaDeTexto, conteosDeFiltros, filtrosDesdeParams, type PaginaResultados, type PaginaServicios } from "@/lib/busqueda";
+import { LOTE_LISTADO, buscarProveedores, buscarServicios, categoriaDeTexto, contarProveedores, contarServicios, conteosDeFiltros, filtrosDesdeParams, type PaginaResultados, type PaginaServicios } from "@/lib/busqueda";
 import { TOTAL_DEMO, modoDemo, proveedoresDemo, serviciosDemo, telefonosDemo } from "@/lib/demo-listado";
 import { COOKIE_SOLICITUD, obtenerSolicitud } from "@/lib/solicitudes";
 import { ETIQUETA_INSIGNIA, ORDENES, aplicaNinos, etiquetaTope, paramsDesdeValores, valoresDesdeParams, type ConteosFiltros, type Orden } from "@/lib/filtros";
@@ -115,6 +115,23 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
     const vacio: PaginaResultados = { items: [], total: 0, pagina: 1, porPagina: LOTE_LISTADO, categoriaNombre: null };
     return [vacio, CONTEOS_VACIOS] as const;
   });
+  // Conteos de las dos vistas para la navegación directa «Servicios · n» / «Proveedores · m».
+  // La vista activa reusa el total ya calculado; la otra se cuenta sin traer filas.
+  let conteoServicios = 0;
+  let conteoProveedores = 0;
+  if (demo) {
+    conteoServicios = TOTAL_DEMO;
+    conteoProveedores = TOTAL_DEMO;
+  } else if (!sinBase) {
+    const filtros = filtrosDesdeParams(params);
+    if (porServicios) {
+      conteoServicios = resultado.total;
+      conteoProveedores = await contarProveedores(filtros).catch(() => 0);
+    } else {
+      conteoProveedores = resultado.total;
+      conteoServicios = await contarServicios(filtros).catch(() => 0);
+    }
+  }
   // «Calificación» y «Mejor calificados» solo existen cuando hay proveedores con reseñas suficientes.
   const hayCalificados = conteos.conResenas > 0;
 
@@ -217,7 +234,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
       )}
       {/* Solo en la lista completa: con búsqueda o filtros la persona ya sabe qué hace el sitio. */}
       {listaCompleta && <BandaConfianza />}
-      <main className="mx-auto flex max-w-[1280px] flex-col gap-2 px-4 pb-24 pt-1 sm:gap-3 sm:px-6 sm:pt-3">
+      <main className="mx-auto flex min-w-0 max-w-[1280px] flex-col gap-2 overflow-x-clip px-4 pb-24 pt-1 sm:gap-3 sm:px-6 sm:pt-3">
         {listaCompleta && (
           <h1 className="font-display text-[20px] font-extrabold leading-[1.2] tracking-[-0.4px] text-tinta sm:text-[32px] sm:tracking-[-0.6px]">
             Encuentra el servicio que necesitas
@@ -241,19 +258,23 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
             // La muestra solo existe en desarrollo: se conserva al usar el buscador para poder probar el diseño.
             ...(demo ? [{ name: "demo", value: "1" }] : []),
           ]}
+          filtros={
+            <div className="shrink-0 whitespace-nowrap lg:hidden">
+              <HojaFiltros {...panel} activos={activos.length} />
+            </div>
+          }
         />
 
         {/* Layout Handypal adaptado: panel lateral izquierdo en escritorio; drawer en móvil. */}
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start">
-          <aside aria-label="Filtros" className="flex flex-col gap-3">
-            {/* Móvil: botón + drawer; escritorio: panel fijo a la izquierda. */}
-            <div className="lg:hidden"><HojaFiltros {...panel} activos={activos.length} /></div>
+        <div className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start">
+          <aside aria-label="Filtros" className="flex min-w-0 flex-col gap-3">
+            {/* Móvil: «Filtros» va junto a «Buscar» en el formulario; escritorio: panel fijo a la izquierda. */}
             <div className="hidden lg:block rounded-[18px] border border-borde-suave bg-white p-4">
               <PanelFiltros {...panel} modo="escritorio" />
             </div>
           </aside>
 
-          <div className="flex min-w-0 flex-col items-start gap-2 whitespace-nowrap">
+          <div className="flex min-w-0 flex-col items-start gap-2">
           {enDesarrollo && (
             <p className="rounded-xl bg-amarillo-suave px-3.5 py-2.5 text-sm text-amarillo-oscuro">
               Solo en desarrollo: {demo ? "estás viendo tarjetas de muestra. " : "datos reales. "}
@@ -279,19 +300,32 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
             </ul>
           )}
 
-          <div className="flex flex-col sm:flex-row items-center gap-2 whitespace-nowrap">
-            <span className="font-display text-[20px] font-extrabold tracking-[-0.4px] text-tinta sm:text-[32px]">
+          {/* Con búsqueda o filtros se conserva el título de resultados, sin el conteo (ya va en cada vista). */}
+          {!listaCompleta && (
+            <TituloResultados className="max-w-full font-display text-[20px] font-extrabold leading-[1.2] tracking-[-0.4px] text-tinta sm:text-[32px] sm:tracking-[-0.6px]">
               {titulo}
-              {resultado.total > 0 && ` · ${resultado.total}`}
-            </span>
-            <div className="flex items-center gap-2">
-              <nav aria-label="Tipo de vista" className="flex rounded-xl bg-piedra p-1 flex-shrink-0">
-                {([[true, "Por servicios", href({ vista: "servicios", mostrar: null })], [false, "Por proveedores", href({ vista: "proveedores", mostrar: null })]] as const).map(([activa, texto, destino]) => (
-                  <Link key={texto} href={destino} aria-current={porServicios === activa ? "page" : undefined} className={`flex h-8 items-center rounded-lg px-3 text-xs font-semibold ${porServicios === activa ? "bg-white text-tinta shadow-sm" : "text-tinta-2 hover:text-tinta"}`}>{texto}</Link>
-                ))}
-              </nav>
-              <SelectorOrden actual={ordenActual} opciones={opcionesOrden} base={paramsDesdeValores(inicial, base).toString()} flex-shrink-0 />
-            </div>
+            </TituloResultados>
+          )}
+
+          {/* Navegación directa con conteo por vista + selector de orden compacto. */}
+          <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2">
+            <nav aria-label="Tipo de vista" className="flex min-w-0 items-center gap-1 whitespace-nowrap">
+              <Link
+                href={href({ vista: "servicios", mostrar: null })}
+                aria-current={porServicios ? "page" : undefined}
+                className={`inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl px-3 text-[13px] font-semibold ${porServicios ? "bg-tinta text-white" : "bg-piedra text-tinta-2 hover:text-tinta"}`}
+              >
+                Servicios · {conteoServicios}
+              </Link>
+              <Link
+                href={href({ vista: "proveedores", mostrar: null })}
+                aria-current={!porServicios ? "page" : undefined}
+                className={`inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl px-3 text-[13px] font-semibold ${!porServicios ? "bg-tinta text-white" : "bg-piedra text-tinta-2 hover:text-tinta"}`}
+              >
+                Proveedores · {conteoProveedores}
+              </Link>
+            </nav>
+            <SelectorOrden actual={ordenActual} opciones={opcionesOrden} base={paramsDesdeValores(inicial, base).toString()} />
           </div>
 
           {resultado.items.length > 0 ? (

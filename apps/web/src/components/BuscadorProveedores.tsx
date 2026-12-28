@@ -49,9 +49,11 @@ type Props = {
   base?: string;
   /** Servicios u oficios ya elegidos (`servicio` repetido). */
   serviciosIniciales?: string[];
+  /** Acción previa al botón «Buscar» en la misma fila (p. ej. «Filtros» en móvil). */
+  filtros?: React.ReactNode;
 };
 
-export function BuscadorProveedores({ inicialQ = "", localidad = "", localidades = [], localidadesCartagena = [], hidden = [], base = "", serviciosIniciales = [] }: Props) {
+export function BuscadorProveedores({ inicialQ = "", localidad = "", localidades = [], localidadesCartagena = [], hidden = [], base = "", serviciosIniciales = [], filtros }: Props) {
   const router = useRouter();
   const id = useId();
   const [texto, setTexto] = useState(inicialQ);
@@ -277,7 +279,11 @@ export function BuscadorProveedores({ inicialQ = "", localidad = "", localidades
       {hidden.map((h) => <input key={h.name + h.value} type="hidden" name={h.name} value={h.value} />)}
       {seleccion.map((s) => <input key={`servicio-${s}`} type="hidden" name="servicio" value={s} />)}
 
-      <button type="submit" className="h-12 rounded-[14px] bg-ladrillo px-6 text-[15px] font-semibold text-white hover:bg-ladrillo-oscuro">Buscar</button>
+      {/* Móvil: «Filtros» y «Buscar» comparten una sola fila; escritorio: solo «Buscar» junto al resto del formulario. */}
+      <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
+        {filtros}
+        <button type="submit" className="h-12 min-w-0 flex-1 rounded-[14px] bg-ladrillo px-6 text-[15px] font-semibold text-white hover:bg-ladrillo-oscuro">Buscar</button>
+      </div>
     </form>
   );
 }
