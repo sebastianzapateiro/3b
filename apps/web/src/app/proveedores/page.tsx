@@ -211,8 +211,8 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
   const textoAviso = oficio ?? q ?? "";
   // Sin búsqueda ni filtros: se muestran los beneficios y el título del buscador.
   const listaCompleta = !["q", "localidad", "categoria", "servicio", "ubic", "solicitud", "orden", "cal", "visita", "hoy", "h24", "insignia", "tambien"].some((k) => sp[k] !== undefined);
-  // Un solo h1 por página: con el título de portada visible, el de resultados baja a h2.
-  const TituloResultados = listaCompleta ? "h2" : "h1";
+  // Un solo h1 siempre visible: cambia con la búsqueda/categoría/zona y vuelve al título base sin contexto.
+  const tituloEncabezado = !listaCompleta && (tema || nombreLocalidad || exacta) ? titulo : "Encuentra el servicio que necesitas";
 
   // Banner rotativo cada 9 fichas (CU-30), solo en la vista general: con búsqueda o filtros se oculta
   // para dejar los resultados limpios. Solo aparece cuando hay al menos 9 resultados.
@@ -242,11 +242,9 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
       {/* Solo en la lista completa: con búsqueda o filtros la persona ya sabe qué hace el sitio. */}
       {listaCompleta && <BandaConfianza />}
       <main className="mx-auto flex min-w-0 max-w-[1280px] flex-col gap-2 overflow-x-clip px-4 pb-24 pt-1 sm:gap-3 sm:px-6 sm:pt-3">
-        {listaCompleta && (
-          <h1 className="font-display text-[20px] font-extrabold leading-[1.2] tracking-[-0.4px] text-tinta sm:text-[32px] sm:tracking-[-0.6px]">
-            Encuentra el servicio que necesitas
-          </h1>
-        )}
+        <h1 className="font-display text-[20px] font-extrabold leading-[1.2] tracking-[-0.4px] text-tinta sm:text-[32px] sm:tracking-[-0.6px]">
+          {tituloEncabezado}
+        </h1>
         {/* Barra de búsqueda arriba (autocomplete/typeahead real). */}
         <BuscadorProveedores
           inicialQ={q ?? ""}
@@ -266,12 +264,12 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
             ...(demo ? [{ name: "demo", value: "1" }] : []),
           ]}
           filtros={
-            <div className="shrink-0 whitespace-nowrap lg:hidden">
+            <div className="min-w-0 w-full shrink-0 whitespace-nowrap sm:w-auto lg:hidden">
               <HojaFiltros {...panel} activos={activos.length} />
             </div>
           }
           ordenar={
-            <div className="shrink-0 whitespace-nowrap lg:hidden">
+            <div className="min-w-0 w-full shrink-0 whitespace-nowrap sm:w-auto lg:hidden">
               <SelectorOrden actual={valorSelector} opciones={opcionesSelector} base={paramsSelector} compacta />
             </div>
           }
@@ -310,13 +308,6 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
                 <Link href={borrarTodo} className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-ladrillo-oscuro underline">Borrar filtros</Link>
               </li>
             </ul>
-          )}
-
-          {/* Con búsqueda o filtros se conserva el título de resultados, sin el conteo (ya va en cada vista). */}
-          {!listaCompleta && (
-            <TituloResultados className="max-w-full font-display text-[20px] font-extrabold leading-[1.2] tracking-[-0.4px] text-tinta sm:text-[32px] sm:tracking-[-0.6px]">
-              {titulo}
-            </TituloResultados>
           )}
 
           {/* Encabezado único con el conteo de la vista activa; el cambio de vista y el orden van en «Ordenar». */}

@@ -18,7 +18,7 @@ export function SelectorOrden({ actual, opciones, base, compacta = false }: { ac
         value={valor}
         onChange={(e) => router.push(`/proveedores?${paramsSelectorOrden(base, e.target.value)}`, { scroll: false })}
         className={compacta
-          ? `${CONTROL_FILA} w-[112px] shrink-0 border-[1.5px] border-borde-campo bg-white pl-3 pr-7 text-tinta`
+          ? `${CONTROL_FILA} shrink-0 appearance-none border-[1.5px] border-borde-campo bg-white px-3 text-tinta`
           : "h-9 min-w-0 rounded-xl border-[1.5px] border-borde-campo bg-white px-2 text-xs font-semibold text-tinta"}
       >
         {compacta && <option value="" disabled hidden>Ordenar</option>}

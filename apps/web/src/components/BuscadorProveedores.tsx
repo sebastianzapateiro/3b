@@ -17,7 +17,7 @@ import { useRouter } from "next/navigation";
 import { alternarServicio, debeLimpiarTexto, limpiarServicios, paramsBuscador, quitarServicio } from "@/lib/buscador-params";
 
 /** Estilo común de los tres controles de la fila móvil: misma tipografía, altura y borde; solo «Buscar» lleva color. */
-export const CONTROL_FILA = "flex h-12 min-w-0 items-center justify-center whitespace-nowrap rounded-[14px] text-[15px] font-medium leading-none";
+export const CONTROL_FILA = "flex h-12 w-full min-w-0 items-center justify-center whitespace-nowrap rounded-[14px] text-center text-[15px] font-medium leading-none";
 
 const sinTildes = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
@@ -283,8 +283,8 @@ export function BuscadorProveedores({ inicialQ = "", localidad = "", localidades
       {hidden.map((h) => <input key={h.name + h.value} type="hidden" name={h.name} value={h.value} />)}
       {seleccion.map((s) => <input key={`servicio-${s}`} type="hidden" name="servicio" value={s} />)}
 
-      {/* Móvil: «Filtros» + «Ordenar» + «Buscar» en una sola fila; escritorio: solo «Buscar» junto al resto del formulario. */}
-      <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
+      {/* Móvil: «Filtros» + «Ordenar» + «Buscar» en una fila 30/30/40; escritorio: solo «Buscar» junto al resto del formulario. */}
+      <div className="grid w-full min-w-0 grid-cols-[minmax(0,3fr)_minmax(0,3fr)_minmax(0,4fr)] items-center gap-2 sm:flex sm:w-auto">
         {filtros}
         {ordenar}
         <button type="submit" className={`${CONTROL_FILA} flex-1 border-[1.5px] border-transparent bg-ladrillo px-3 text-white hover:bg-ladrillo-oscuro`}>Buscar</button>
