@@ -49,11 +49,12 @@ type Props = {
   base?: string;
   /** Servicios u oficios ya elegidos (`servicio` repetido). */
   serviciosIniciales?: string[];
-  /** Acción previa al botón «Buscar» en la misma fila (p. ej. «Filtros» en móvil). */
+  /** Acciones previas al botón «Buscar» en la misma fila (p. ej. «Filtros» y «Ordenar» en móvil). */
   filtros?: React.ReactNode;
+  ordenar?: React.ReactNode;
 };
 
-export function BuscadorProveedores({ inicialQ = "", localidad = "", localidades = [], localidadesCartagena = [], hidden = [], base = "", serviciosIniciales = [], filtros }: Props) {
+export function BuscadorProveedores({ inicialQ = "", localidad = "", localidades = [], localidadesCartagena = [], hidden = [], base = "", serviciosIniciales = [], filtros, ordenar }: Props) {
   const router = useRouter();
   const id = useId();
   const [texto, setTexto] = useState(inicialQ);
@@ -261,8 +262,8 @@ export function BuscadorProveedores({ inicialQ = "", localidad = "", localidades
         )}
       </div>
 
-      {/* Localidad */}
-      <select name="localidad" aria-label="Localidad" value={zona} onChange={(e) => setZona(e.target.value)} className="h-12 min-w-0 flex-none rounded-[14px] border-[1.5px] border-borde-campo bg-white px-3 text-base shadow-[0_2px_8px_rgba(27,38,35,0.05)] sm:flex-[1_1_140px]">
+      {/* Localidad: solo en escritorio; en móvil vive dentro del modal «Filtros» (el valor se conserva igual). */}
+      <select name="localidad" aria-label="Localidad" value={zona} onChange={(e) => setZona(e.target.value)} className="hidden h-12 min-w-0 flex-none rounded-[14px] border-[1.5px] border-borde-campo bg-white px-3 text-base shadow-[0_2px_8px_rgba(27,38,35,0.05)] sm:block sm:flex-[1_1_140px]">
         <option value="">Todas las zonas</option>
         <optgroup label="Bogotá">
           <option value="bogota">Toda Bogotá</option>
@@ -279,10 +280,11 @@ export function BuscadorProveedores({ inicialQ = "", localidad = "", localidades
       {hidden.map((h) => <input key={h.name + h.value} type="hidden" name={h.name} value={h.value} />)}
       {seleccion.map((s) => <input key={`servicio-${s}`} type="hidden" name="servicio" value={s} />)}
 
-      {/* Móvil: «Filtros» y «Buscar» comparten una sola fila; escritorio: solo «Buscar» junto al resto del formulario. */}
+      {/* Móvil: «Filtros» + «Ordenar» + «Buscar» en una sola fila; escritorio: solo «Buscar» junto al resto del formulario. */}
       <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
         {filtros}
-        <button type="submit" className="h-12 min-w-0 flex-1 rounded-[14px] bg-ladrillo px-6 text-[15px] font-semibold text-white hover:bg-ladrillo-oscuro">Buscar</button>
+        {ordenar}
+        <button type="submit" className="h-12 min-w-0 flex-1 whitespace-nowrap rounded-[14px] bg-ladrillo px-5 text-[15px] font-semibold text-white hover:bg-ladrillo-oscuro">Buscar</button>
       </div>
     </form>
   );

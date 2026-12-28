@@ -15,7 +15,7 @@ import { contieneServicioProhibido } from "@las3b/shared";
 import { LOTE_LISTADO, buscarProveedores, buscarServicios, categoriaDeTexto, contarProveedores, contarServicios, conteosDeFiltros, filtrosDesdeParams, type PaginaResultados, type PaginaServicios } from "@/lib/busqueda";
 import { TOTAL_DEMO, modoDemo, proveedoresDemo, serviciosDemo, telefonosDemo } from "@/lib/demo-listado";
 import { COOKIE_SOLICITUD, obtenerSolicitud } from "@/lib/solicitudes";
-import { ETIQUETA_INSIGNIA, ORDENES, aplicaNinos, etiquetaTope, paramsDesdeValores, valoresDesdeParams, type ConteosFiltros, type Orden } from "@/lib/filtros";
+import { ETIQUETA_INSIGNIA, ORDENES, VISTA_PROVEEDORES, VISTA_SERVICIOS, aplicaNinos, etiquetaTope, paramsDesdeValores, valoresDesdeParams, type ConteosFiltros, type Orden } from "@/lib/filtros";
 import { FAQ_BUSCAR } from "@/lib/faqs";
 import { JsonLd } from "@/components/JsonLd";
 import { jsonLdLista, jsonLdMigas, meta } from "@/lib/seo";
@@ -89,11 +89,9 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
   const solicitud = idSolicitud && UUID.test(idSolicitud) ? await obtenerSolicitud(idSolicitud) : null;
   const punto = solicitud?.punto ?? undefined;
   const enviada = uno(sp.solicitud) === "1";
-  // Dos vistas del mismo listado: por proveedores (por defecto) o por servicios.
-  // Con ubicación exacta se ordena por cercanía al proveedor: solo la vista por proveedores lo hace.
-  // Vista por defecto: «Por proveedores» (evita tarjetas repetidas del mismo profesional).
-  // «Por servicios» solo con toggle explícito (`vista=servicios`) o búsqueda puntual de un servicio; nunca con `ubic=exacta`.
-  const porServicios = uno(sp.vista) === "servicios" && uno(sp.ubic) !== "exacta";
+  // Dos vistas del mismo listado: por servicios (por defecto) o por proveedores (`vista=proveedores`).
+  // Con ubicación exacta se ordena por cercanía al proveedor: siempre la vista por proveedores.
+  const porServicios = uno(sp.ubic) !== "exacta" && uno(sp.vista) !== "proveedores";
 
   // Si la base no responde (p. ej. en local sin el túnel) la página se muestra vacía en vez de caerse.
   let sinBase = false;
@@ -193,9 +191,18 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
     slug: s,
     nombre: LOCALIDADES_BOGOTA.find((l) => l.slug === s)?.nombre ?? s,
   }));
-  const panel = { base: base.toString(), inicial, mostrarNinos: aplicaNinos(categoria), vecinas, conteos, mostrarCalificacion: hayCalificados, modo: "superior" };
+  const localidades = LOCALIDADES_BOGOTA.map((l) => ({ slug: l.slug, nombre: l.nombre }));
+  const localidadesCartagena = ZONAS_CARTAGENA.map((l) => ({ slug: l.slug, nombre: l.nombre }));
+  const panel = { base: base.toString(), inicial, mostrarNinos: aplicaNinos(categoria), vecinas, conteos, mostrarCalificacion: hayCalificados, localidades, localidadesCartagena };
   const ordenActual: Orden = orden === "calificacion" && !hayCalificados ? "relevancia" : (orden ?? "relevancia");
-  const opcionesOrden = ORDENES.filter((o) => o !== "calificacion" || hayCalificados).map((o) => ({ valor: o, texto: ETIQUETA_ORDEN[o] }));
+  // Selector combinado: las dos vistas + los criterios de orden de servicios.
+  const opcionesSelector = [
+    { valor: VISTA_SERVICIOS, texto: "Servicios" },
+    { valor: VISTA_PROVEEDORES, texto: "Proveedores" },
+    ...ORDENES.filter((o) => o !== "calificacion" || hayCalificados).map((o) => ({ valor: o, texto: ETIQUETA_ORDEN[o] })),
+  ];
+  const valorSelector = !porServicios ? VISTA_PROVEEDORES : orden ? ordenActual : VISTA_SERVICIOS;
+  const paramsSelector = paramsDesdeValores(inicial, base).toString();
 
   // Sin resultados: ¿el texto corresponde a un oficio del catálogo? Si menciona un servicio no permitido no se ofrece el aviso.
   const sinResultados = resultado.items.length === 0;
@@ -245,8 +252,8 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
           inicialQ={q ?? ""}
           localidad={localidad ?? ""}
           serviciosIniciales={servicios}
-          localidades={LOCALIDADES_BOGOTA.map((l) => ({ slug: l.slug, nombre: l.nombre }))}
-          localidadesCartagena={ZONAS_CARTAGENA.map((l) => ({ slug: l.slug, nombre: l.nombre }))}
+          localidades={localidades}
+          localidadesCartagena={localidadesCartagena}
           hidden={[
             ...inicial.insignias.map((insignia) => ({ name: "insignia", value: insignia })),
             ...(inicial.cal !== "0" ? [{ name: "cal", value: inicial.cal }] : []),
@@ -254,13 +261,18 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
             ...(inicial.hoy ? [{ name: "hoy", value: "1" }] : []),
             ...(inicial.h24 ? [{ name: "h24", value: "1" }] : []),
             ...inicial.tambien.map((vecina) => ({ name: "tambien", value: vecina })),
-            ...(porServicios ? [{ name: "vista", value: "servicios" }] : [{ name: "vista", value: "proveedores" }]),
+            ...(!porServicios ? [{ name: "vista", value: "proveedores" }] : []),
             // La muestra solo existe en desarrollo: se conserva al usar el buscador para poder probar el diseño.
             ...(demo ? [{ name: "demo", value: "1" }] : []),
           ]}
           filtros={
             <div className="shrink-0 whitespace-nowrap lg:hidden">
               <HojaFiltros {...panel} activos={activos.length} />
+            </div>
+          }
+          ordenar={
+            <div className="shrink-0 whitespace-nowrap lg:hidden">
+              <SelectorOrden actual={valorSelector} opciones={opcionesSelector} base={paramsSelector} compacta />
             </div>
           }
         />
@@ -307,25 +319,14 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
             </TituloResultados>
           )}
 
-          {/* Navegación directa con conteo por vista + selector de orden compacto. */}
-          <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2">
-            <nav aria-label="Tipo de vista" className="flex min-w-0 items-center gap-1 whitespace-nowrap">
-              <Link
-                href={href({ vista: "servicios", mostrar: null })}
-                aria-current={porServicios ? "page" : undefined}
-                className={`inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl px-3 text-[13px] font-semibold ${porServicios ? "bg-tinta text-white" : "bg-piedra text-tinta-2 hover:text-tinta"}`}
-              >
-                Servicios · {conteoServicios}
-              </Link>
-              <Link
-                href={href({ vista: "proveedores", mostrar: null })}
-                aria-current={!porServicios ? "page" : undefined}
-                className={`inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl px-3 text-[13px] font-semibold ${!porServicios ? "bg-tinta text-white" : "bg-piedra text-tinta-2 hover:text-tinta"}`}
-              >
-                Proveedores · {conteoProveedores}
-              </Link>
-            </nav>
-            <SelectorOrden actual={ordenActual} opciones={opcionesOrden} base={paramsDesdeValores(inicial, base).toString()} />
+          {/* Encabezado único con el conteo de la vista activa; el cambio de vista y el orden van en «Ordenar». */}
+          <div className="flex w-full min-w-0 items-center justify-between gap-2">
+            <h2 className="min-w-0 font-display text-[17px] font-bold leading-tight text-tinta sm:text-xl">
+              {porServicios ? "Servicios" : "Proveedores"} disponibles ({porServicios ? conteoServicios : conteoProveedores})
+            </h2>
+            <div className="hidden lg:flex">
+              <SelectorOrden actual={valorSelector} opciones={opcionesSelector} base={paramsSelector} />
+            </div>
           </div>
 
           {resultado.items.length > 0 ? (

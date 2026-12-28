@@ -15,6 +15,7 @@ import {
   INSIGNIAS_FILTRO,
   TOPES_VISITA,
   etiquetaTope,
+  paramsConLocalidad,
   paramsDesdeValores,
   type CalificacionFiltro,
   type ConteosFiltros,
@@ -36,6 +37,9 @@ type Props = {
   mostrarCalificacion: boolean;
   /** Se llama al aplicar (la hoja se cierra). */
   alAplicar?: () => void;
+  /** Zonas para el selector de ubicación de la hoja móvil (en escritorio va en la barra de búsqueda). */
+  localidades?: { slug: string; nombre: string }[];
+  localidadesCartagena?: { slug: string; nombre: string }[];
 };
 
 export const chipBase = "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tinta";
@@ -88,11 +92,12 @@ export function Chip({ activo, onClick, cuenta, ajustar = false, children }: { a
   );
 }
 
-export function PanelFiltros({ base, inicial, mostrarNinos, vecinas, conteos, mostrarCalificacion, alAplicar, modo }: Props & { modo: "escritorio" | "hoja" | "superior" }) {
+export function PanelFiltros({ base, inicial, mostrarNinos, vecinas, conteos, mostrarCalificacion, alAplicar, localidades = [], localidadesCartagena = [], modo }: Props & { modo: "escritorio" | "hoja" | "superior" }) {
   const router = useRouter();
   const idDefiniciones = useId();
   const idCategorias = useId();
   const [v, setV] = useState<ValoresFiltros>(inicial);
+  const [zona, setZona] = useState(() => new URLSearchParams(base).get("localidad") ?? "");
   const [total, setTotal] = useState<number | null>(null);
   const [definiciones, setDefiniciones] = useState(false);
   const [disponibilidadAbierta, setDisponibilidadAbierta] = useState(false);
@@ -100,13 +105,14 @@ export function PanelFiltros({ base, inicial, mostrarNinos, vecinas, conteos, mo
   const [oficiosExpandidos, setOficiosExpandidos] = useState<Record<string, boolean>>({});
 
   useEffect(() => setV(inicial), [inicial]);
+  useEffect(() => setZona(new URLSearchParams(base).get("localidad") ?? ""), [base]);
 
   // Conteo en vivo (solo en la hoja del celular, donde alimenta el botón).
   useEffect(() => {
     if (modo !== "hoja") return;
     const control = new AbortController();
     const espera = setTimeout(() => {
-      const p = paramsDesdeValores(v, new URLSearchParams(base));
+      const p = paramsConLocalidad(v, base, zona);
       fetch(`/api/v1/buscar/conteo?${p}`, { signal: control.signal })
         .then((r) => r.json())
         .then((d: { total: number }) => setTotal(d.total))
@@ -116,38 +122,37 @@ export function PanelFiltros({ base, inicial, mostrarNinos, vecinas, conteos, mo
       clearTimeout(espera);
       control.abort();
     };
-  }, [v, base, modo]);
+  }, [v, zona, base, modo]);
 
   /** En la hoja el cambio es un borrador; en las barras visibles se aplica al instante. */
   const cambiar = (parcial: Partial<ValoresFiltros>) => {
     const nuevo = { ...v, ...parcial };
     setV(nuevo);
-    if (modo !== "hoja") router.push(`/proveedores?${paramsDesdeValores(nuevo, new URLSearchParams(base))}`, { scroll: false });
+    if (modo !== "hoja") router.push(`/proveedores?${paramsConLocalidad(nuevo, base, zona)}`, { scroll: false });
   };
   const alternarInsignia = (c: InsigniaFiltro) =>
     cambiar({ insignias: v.insignias.includes(c) ? v.insignias.filter((i) => i !== c) : [...v.insignias, c] });
   const alternarVecina = (s: string) => cambiar({ tambien: v.tambien.includes(s) ? v.tambien.filter((t) => t !== s) : [...v.tambien, s] });
 
   const aplicar = () => {
-    router.push(`/proveedores?${paramsDesdeValores(v, new URLSearchParams(base))}`);
+    router.push(`/proveedores?${paramsConLocalidad(v, base, zona)}`);
     alAplicar?.();
   };
   const categoriaActual = new URLSearchParams(base).get("categoria") ?? undefined;
   // Servicios elegidos en el buscador: Limpiar también los quita (es lo que muestran los chips de la barra).
   const serviciosActuales = new URLSearchParams(base).getAll("servicio");
   const irCategoria = (slug: string | null) => {
-    const p = paramsDesdeValores(v, new URLSearchParams(base));
+    const p = paramsConLocalidad(v, base, zona);
     if (slug) p.set("categoria", slug); else p.delete("categoria");
-    p.delete("mostrar");
     router.push(`/proveedores?${p}`);
     alAplicar?.();
   };
   const hayFiltros = v.insignias.length > 0 || v.cal !== "0" || v.visita !== "" || v.hoy || v.h24 || v.tambien.length > 0;
   const hayAlgoQueLimpiar = hayFiltros || Boolean(categoriaActual) || serviciosActuales.length > 0;
   const limpiar = () => {
-    const p = paramsDesdeValores({ ...FILTROS_VACIOS, tambien: [] }, new URLSearchParams(base));
-    // Categoría, servicios del buscador y «Ver más» vuelven al listado amplio; q y localidad se conservan.
-    p.delete("categoria"); p.delete("servicio"); p.delete("mostrar");
+    const p = paramsConLocalidad({ ...FILTROS_VACIOS, tambien: [] }, base, zona);
+    // Categoría y servicios del buscador vuelven al listado amplio; q y la zona elegida se conservan.
+    p.delete("categoria"); p.delete("servicio");
     setV({ ...FILTROS_VACIOS, tambien: [] });
     router.push(`/proveedores?${p}`);
   };
@@ -192,6 +197,31 @@ export function PanelFiltros({ base, inicial, mostrarNinos, vecinas, conteos, mo
 
       {/* Desplazamiento propio: ningún chip queda tapado por el botón fijo del celular. Una sola jerarquía; sin doble «Filtros». */}
       <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pb-4 pr-1">
+        {/* En móvil la ubicación vive aquí (la barra de búsqueda solo tiene el campo de texto). */}
+        {modo === "hoja" && localidades.length > 0 && (
+          <div role="group" aria-label="Ubicación" className={grupo}>
+            <span className={legenda}><IconoGrupo d={D_PIN} />Ubicación</span>
+            <select
+              aria-label="Zona"
+              value={zona}
+              onChange={(e) => setZona(e.target.value)}
+              className="h-12 w-full min-w-0 rounded-campo border-[1.5px] border-borde-campo bg-white px-3 text-[15px] font-medium text-tinta"
+            >
+              <option value="">Todas las zonas</option>
+              <optgroup label="Bogotá">
+                <option value="bogota">Toda Bogotá</option>
+                {localidades.map((l) => <option key={l.slug} value={l.slug}>{l.nombre}</option>)}
+              </optgroup>
+              {localidadesCartagena.length > 0 && (
+                <optgroup label="Cartagena">
+                  <option value="cartagena">Toda Cartagena</option>
+                  {localidadesCartagena.map((l) => <option key={l.slug} value={l.slug}>{l.nombre}</option>)}
+                </optgroup>
+              )}
+            </select>
+          </div>
+        )}
+
         {/* Categorías y servicios: acordeón por categoría; máximo de oficios iniciales + «Ver todos». Sin markup oculto ni duplicados. */}
         <div role="group" aria-label="Categorías y servicios" className={grupo}>
           <span className={legenda}><IconoGrupo d={D_ETIQUETA} />Categorías y servicios</span>
