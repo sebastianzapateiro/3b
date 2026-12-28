@@ -9,6 +9,21 @@ const NIVELES: NivelPerfil[] = ["verificado", "completo", "destacado"];
 const nivelDe = (n: number): NivelPerfil => NIVELES[n % 3] ?? "completo";
 const de = (lista: readonly string[], n: number) => lista[n % lista.length] ?? "";
 
+/**
+ * ¿Se muestran las tarjetas de muestra? `?demo=1` solo fuera de producción; en producción nunca,
+ * ni con el parámetro. En desarrollo sin base de datos se activa sola para no dejar la página vacía.
+ */
+export function modoDemo(param: string | undefined, enDesarrollo: boolean, hayBase: boolean): boolean {
+  return enDesarrollo && param !== "0" && (param === "1" || !hayBase);
+}
+
+/** Teléfono ficticio de la vista de muestra: el botón «Llamar» también se prueba en `?demo=1`. */
+export const TELEFONO_DEMO = "tel:+573000000000";
+
+/** `tel:` por slug para las tarjetas de muestra; nunca son números reales. */
+export const telefonosDemo = (slugs: string[]): Record<string, string> =>
+  Object.fromEntries([...new Set(slugs)].map((slug) => [slug, TELEFONO_DEMO]));
+
 const MUESTRA = [
   { oficio: "Plomería", servicio: "Reparación de fugas", detalle: "Incluye revisión de tuberías y llaves", precio: 60000, unidad: "visita" },
   { oficio: "Electricidad", servicio: "Instalación de tomacorrientes", detalle: "Certificada, con garantía de 3 meses", precio: 45000, unidad: "trabajo" },

@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ResultadoBusqueda } from "@/lib/busqueda";
 import { avatarClass, getAvatarInfo } from "@/lib/avatar-helper";
 import { categoriaCard, contextoActivo, matchingDescripcion, matchingServicios, normalizar, type ContextoCard } from "@/lib/contexto-proveedores";
+import { fotoGenericaPara } from "@/lib/foto-generica";
 
 const pesos = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
 
@@ -74,9 +75,14 @@ export function TarjetaResultado({ r, telefono, origen = "busqueda", contexto = 
     ...r.insignias.map((i) => ({ k: i.clave, t: i.nombre, c: TONO_INSIGNIA[i.clave] ?? "bg-piedra text-tinta-2" })).filter((x) => x.k !== "verificado"),
   ];
 
-  const avatar = getAvatarInfo({ fotoPerfil: r.fotoPerfil, nombre: r.nombre });
+  // Misma cascada que la ficha: foto de perfil → trabajo → silueta del oficio → iniciales (último recurso).
+  const avatar = getAvatarInfo({
+    fotoPerfil: r.fotoPerfil,
+    fotoGenerica: fotoGenericaPara(r.oficioPrincipal ? [r.oficioPrincipal, ...r.servicios] : r.servicios),
+    nombre: r.nombre,
+  });
 
-  const btn = "flex h-[38px] flex-1 items-center justify-center gap-1.5 rounded-[12px] px-2.5 text-[13px] font-semibold transition-colors";
+  const btn = "flex h-[38px] flex-1 items-center justify-center gap-1.5 rounded-[12px] px-2.5 text-[13px] font-semibold transition-colors max-sm:min-w-0 max-sm:px-1";
 
   return (
     <article className="flex h-full flex-col rounded-[20px] border border-borde-suave bg-white p-4 shadow-[0_2px_10px_rgba(27,38,35,0.05)]">
@@ -124,22 +130,32 @@ export function TarjetaResultado({ r, telefono, origen = "busqueda", contexto = 
       )}
 
       {/* Tarifa con mayor protagonismo (sin colores ni decoración extra) */}
-      <p className="mt-2 text-[14px]">
+      <p className="mt-2 text-[14px] flex items-center gap-1.5">
         {textoPrecio ? (
-          <span className="font-bold text-tinta">{textoPrecio}</span>
+          <>
+            <span className="font-bold text-tinta">{textoPrecio}</span>
+            <span
+              className="ml-1 flex items-center cursor-help"
+              title="Precio orientativo: el valor final se acuerda por WhatsApp o llamada"
+            >
+              ⓘ
+            </span>
+          </>
         ) : (
-          <span className="font-semibold text-tinta-2">A convenir</span>
+          <span className="font-semibold text-tinta-2">
+            Visita a convenir
+          </span>
         )}
       </p>
 
-      {/* 3 CTAs alineados al fondo, h-38; WhatsApp principal */}
-      <div className="mt-auto flex gap-2 pt-3">
+      {/* 3 CTAs alineados al fondo, h-38; WhatsApp principal. En móvil se reserva la franja derecha para el botón de ayuda. */}
+      <div className="mt-auto flex gap-2 pt-3 max-sm:gap-1.5 max-sm:pr-5">
         <Link href={perfil} className={`${btn} border-[1.5px] border-borde-campo bg-white text-tinta hover:bg-piedra`}>Ver perfil</Link>
         <a
           href={`/api/v1/contactos/ir?p=${r.slug}&origen=${origen}`}
           target="_blank"
           rel="noopener noreferrer"
-          className={`${btn} bg-[#0F6B5C] text-white hover:bg-[#0B5247]`}
+          className={`${btn} bg-[#0F6B5C] text-white hover:bg-[#0B5247] max-sm:flex-[1.2]`}
         >
           <IconoWhatsApp />WhatsApp
         </a>

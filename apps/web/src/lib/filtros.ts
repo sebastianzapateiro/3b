@@ -104,3 +104,39 @@ export function paramsDesdeValores(v: ValoresFiltros, base?: URLSearchParams): U
   for (const t of v.tambien) p.append("tambien", t);
   return p;
 }
+
+/** Parámetros del panel con la ubicación elegida en la hoja móvil (sin perder búsqueda ni filtros). */
+export function paramsConLocalidad(v: ValoresFiltros, base: URLSearchParams | string, localidad: string): URLSearchParams {
+  const p = paramsDesdeValores(v, new URLSearchParams(base));
+  p.delete("mostrar");
+  if (localidad) p.set("localidad", localidad);
+  else p.delete("localidad");
+  return p;
+}
+
+/** Valores especiales del selector combinado «Ordenar» de `/proveedores` para cambiar de vista. */
+export const VISTA_SERVICIOS = "vista:servicios";
+export const VISTA_PROVEEDORES = "vista:proveedores";
+
+/**
+ * Aplica una elección del selector «Ordenar» conservando los filtros actuales:
+ * `Proveedores` cambia la vista; `Servicios` o cualquier criterio de orden vuelven a la vista de servicios.
+ */
+export function paramsSelectorOrden(base: URLSearchParams | string, valor: string): URLSearchParams {
+  const p = new URLSearchParams(base);
+  p.delete("pagina");
+  p.delete("mostrar");
+  if (valor === VISTA_PROVEEDORES) {
+    p.set("vista", "proveedores");
+    p.delete("orden");
+  } else if (valor === VISTA_SERVICIOS) {
+    p.delete("vista");
+    p.delete("orden");
+  } else {
+    // Un criterio de orden de servicios restaura esa vista sin romper los filtros.
+    p.delete("vista");
+    if (valor === "relevancia") p.delete("orden");
+    else p.set("orden", valor);
+  }
+  return p;
+}

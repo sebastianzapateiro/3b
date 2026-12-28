@@ -24,7 +24,7 @@ describe("descripcionFicha", () => {
   it("con nombre y oficios largos no corta la frase generada", () => {
     const d = descripcionFicha({ ...base, nombre: "Gabriel David Diaz Castro", presentacion: "https://www.compucampin.com/" });
     expect(d.length).toBeLessThanOrEqual(155);
-    expect(d.endsWith("por WhatsApp.")).toBe(true);
+    expect(d.endsWith("por WhatsApp o llámalo.")).toBe(true);
   });
 
   it("no pasa de 155 caracteres", () => {

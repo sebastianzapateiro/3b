@@ -102,13 +102,15 @@ describe("robots.txt", () => {
     vi.unstubAllEnvs();
   });
 
-  it("en producción bloquea solo backoffice, API y zonas con sesión; no bloquea páginas noindex ni el sitemap", async () => {
+  it("en producción bloquea solo backoffice, API, zonas con sesión y la muestra ?demo=1; no bloquea páginas noindex ni el sitemap", async () => {
     vi.stubEnv("SITIO_INDEXABLE", "true");
     vi.resetModules();
     const { default: robots, RUTAS_BLOQUEADAS } = await import("@/app/robots");
     const r = robots();
     const regla = Array.isArray(r.rules) ? r.rules[0]! : r.rules;
     expect(regla.disallow).toEqual(RUTAS_BLOQUEADAS);
+    // La vista de muestra nunca se rastrea (y su página, además, lleva noindex).
+    expect(RUTAS_BLOQUEADAS).toContain("/*?demo=1");
     // Páginas con noindex: Google debe poder rastrearlas para leer esa directiva.
     for (const p of ["/ingreso", "/contactar", "/reportar", "/proveedores", "/proveedores/registro", "/recuperar", "/nueva-clave", "/consentimiento"]) {
       expect(RUTAS_BLOQUEADAS.some((b) => p.startsWith(b))).toBe(false);

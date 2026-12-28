@@ -4,7 +4,7 @@
  */
 import { SINONIMOS_POR_OFICIO, subcategoriaPorSlug } from "@las3b/shared";
 
-export type ContextoCard = { q?: string | null; categoria?: string | null; categoriaNombre?: string | null };
+export type ContextoCard = { q?: string | null; categoria?: string | null; categoriaNombre?: string | null; /** Servicios u oficios marcados en el buscador (selección múltiple). */ servicios?: string[] | null };
 export type ServicioDetallado = { nombre: string; descripcion?: string | null; oficio?: string | null };
 
 export type ProveedorMatch = {
@@ -19,7 +19,7 @@ export function normalizar(texto: string): string {
 }
 
 export function contextoActivo(ctx: ContextoCard): boolean {
-  return Boolean((ctx.q ?? "").trim() || (ctx.categoria ?? "").trim());
+  return Boolean((ctx.q ?? "").trim() || (ctx.categoria ?? "").trim() || (ctx.servicios ?? []).some((s) => s.trim()));
 }
 
 function palabras(texto: string): string[] { return normalizar(texto).split(/\s+/).filter(Boolean); }
@@ -42,6 +42,10 @@ function queryTerms(ctx: ContextoCard): string[] {
   const out: string[] = [];
   const q = normalizar((ctx.q ?? "").trim());
   if (q) out.push(q);
+  for (const s of ctx.servicios ?? []) {
+    const t = normalizar(s.trim());
+    if (t) out.push(t);
+  }
   if (ctx.categoriaNombre) out.push(normalizar(ctx.categoriaNombre));
   const slug = (ctx.categoria ?? "").trim();
   if (slug) out.push(normalizar(slug.replace(/-/g, " ")));
@@ -60,6 +64,21 @@ function queryTerms(ctx: ContextoCard): string[] {
 function matchCatalogo(texto: string, ctx: ContextoCard): boolean {
   if (!contextoActivo(ctx)) return false;
   return queryTerms(ctx).some((q) => matchTexto(texto, q));
+}
+
+/**
+ * Servicios u oficios marcados en el buscador que este proveedor cumple. El WHERE ya deja pasar a quien
+ * cumple al menos uno (OR); esto cuenta cuántos para ordenar 3/3, 2/3, 1/3 y resaltar los chips.
+ */
+export function serviciosCoincidentes(proveedor: ProveedorMatch, ctx: ContextoCard): string[] {
+  const elegidos = (ctx.servicios ?? []).map((s) => s.trim()).filter(Boolean);
+  if (elegidos.length === 0) return [];
+  const textos = [...new Set([
+    ...(proveedor.servicios ?? []),
+    ...(proveedor.oficioPrincipal ? [proveedor.oficioPrincipal] : []),
+    ...proveedor.serviciosEspecificos,
+  ].filter(Boolean))];
+  return elegidos.filter((e) => textos.some((t) => matchTexto(t, e) || matchTexto(e, t)));
 }
 
 export function matchingOficios(proveedor: ProveedorMatch, ctx: ContextoCard): string[] {
@@ -125,7 +144,8 @@ export function matchScore(proveedor: ProveedorMatch, ctx: ContextoCard): number
   const proporcionTotal = matchCount / Math.max(volumen, 1);
   const proporcionServicios = matchingS / Math.max(totalS, 1);
   const especialista = matchingO <= 1 && totalO <= 1 ? 12 : proporcionTotal >= 0.5 ? 8 : proporcionTotal >= 0.25 ? 4 : 0;
-  return (matchingOficioPrincipal(proveedor, ctx) ? 40 : 0) + (matchingO > 0 ? 20 : 0) + matchingS * 8 + proporcionTotal * 30 + proporcionServicios * 20 + especialista;
+  // Cada servicio marcado en el buscador que cumple pesa más que el resto: ordena 3/3, 2/3, 1/3.
+  return (matchingOficioPrincipal(proveedor, ctx) ? 40 : 0) + (matchingO > 0 ? 20 : 0) + matchingS * 8 + proporcionTotal * 30 + proporcionServicios * 20 + especialista + serviciosCoincidentes(proveedor, ctx).length * 100;
 }
 
 export function ordenarPorContexto<T>(items: T[], proveedorDe: (x: T) => ProveedorMatch, ctx: ContextoCard, orden?: string | null): T[] {

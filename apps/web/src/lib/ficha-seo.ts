@@ -29,7 +29,7 @@ export function descripcionFicha(p: Pick<PortafolioCompleto, "nombre" | "present
   const zona = zonaYCiudad(p);
   const propia = (p.presentacion ?? "").replace(/\s+/g, " ").trim();
   const sinEnlaces = propia.replace(/(https?:\/\/|www\.)\S+/gi, "").trim();
-  const frase = (o: string) => `${p.nombre} ofrece ${o.toLowerCase()} en ${zona}. Mira sus reseñas y escríbele por WhatsApp.`;
+  const frase = (o: string) => `${p.nombre} ofrece ${o.toLowerCase()} en ${zona}. Mira sus reseñas y escríbele por WhatsApp o llámalo.`;
   // Si con dos oficios se pasa de 155, se nombra solo el primero para no cortar la frase.
   const generada = frase(oficios).length <= 155 ? frase(oficios) : frase(p.categorias[0] ?? "servicios");
   const texto = sinEnlaces.length >= 40 ? propia : generada;

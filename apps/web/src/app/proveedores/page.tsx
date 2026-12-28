@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { CIUDADES, LOCALIDADES_BOGOTA, LOCALIDADES_VECINAS, ZONAS_CARTAGENA, type LocalidadSlug } from "@las3b/shared";
+import { CIUDADES, LOCALIDADES_BOGOTA, LOCALIDADES_VECINAS, ZONAS_CARTAGENA, rutaPrincipalProveedor, rutaProveedor, type LocalidadSlug } from "@las3b/shared";
 import { Faq } from "@/components/Faq";
 import { BandaConfianza } from "@/components/BandaConfianza";
 import { AvisoWhatsApp } from "@/components/AvisoWhatsApp";
@@ -9,19 +9,20 @@ import { TODAS_LAS_SUBCATEGORIAS } from "@las3b/shared";
 import { SelectorOrden } from "@/components/SelectorOrden";
 import { TarjetaResultado } from "@/components/TarjetaResultado";
 import { TarjetaServicio } from "@/components/TarjetaServicio";
-import { PromoProveedores } from "@/components/PromoProveedores";
+import { BannerProveedores } from "@/components/BannerProveedores";
 import { cookies } from "next/headers";
 import { contieneServicioProhibido } from "@las3b/shared";
-import { LOTE_LISTADO, buscarProveedores, buscarServicios, categoriaDeTexto, conteosDeFiltros, filtrosDesdeParams, type PaginaResultados, type PaginaServicios } from "@/lib/busqueda";
-import { TOTAL_DEMO, proveedoresDemo, serviciosDemo } from "@/lib/demo-listado";
+import { LOTE_LISTADO, buscarProveedores, buscarServicios, categoriaDeTexto, contarProveedores, contarServicios, conteosDeFiltros, filtrosDesdeParams, type PaginaResultados, type PaginaServicios } from "@/lib/busqueda";
+import { TOTAL_DEMO, modoDemo, proveedoresDemo, serviciosDemo, telefonosDemo } from "@/lib/demo-listado";
 import { COOKIE_SOLICITUD, obtenerSolicitud } from "@/lib/solicitudes";
-import { ETIQUETA_INSIGNIA, ORDENES, aplicaNinos, etiquetaTope, paramsDesdeValores, valoresDesdeParams, type ConteosFiltros, type Orden } from "@/lib/filtros";
+import { ETIQUETA_INSIGNIA, ORDENES, VISTA_PROVEEDORES, VISTA_SERVICIOS, aplicaNinos, etiquetaTope, paramsDesdeValores, valoresDesdeParams, type ConteosFiltros, type Orden } from "@/lib/filtros";
 import { FAQ_BUSCAR } from "@/lib/faqs";
 import { JsonLd } from "@/components/JsonLd";
 import { jsonLdLista, jsonLdMigas, meta } from "@/lib/seo";
 import { telefonosPorSlugs } from "@/lib/telefonos";
 import { intercalarPromocion } from "@/lib/promocion-listado";
 import { BuscadorProveedores } from "@/components/BuscadorProveedores";
+import { limpiarServicios } from "@/lib/buscador-params";
 
 
 /**
@@ -34,7 +35,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   if (Object.keys(sp).length === 0) {
     return meta({
       titulo: "Proveedores y servicios de confianza en Bogotá",
-      descripcion: "Plomeros, electricistas, profesores, instaladores y más: compara servicios, precios y reseñas reales, y escríbeles directo por WhatsApp. Sin comisiones.",
+      descripcion: "Plomeros, electricistas, profesores y más oficios en Bogotá: compara servicios, precios y reseñas, y contáctalos por WhatsApp o llamada. Sin comisiones.",
       ruta: "/proveedores",
     });
   }
@@ -70,15 +71,17 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
   const q = uno(sp.q);
   const localidad = uno(sp.localidad);
   const categoria = uno(sp.categoria);
+  // Servicios u oficios marcados en el buscador (`servicio` repetido): se filtran con OR y se ordenan por coincidencia.
+  const servicios = limpiarServicios(varios(sp.servicio));
   const orden = ORDENES.find((o) => o === uno(sp.orden));
   const params = new URLSearchParams();
   for (const [k, val] of Object.entries(sp)) for (const x of varios(val)) params.append(k, x);
   const { insignias, cal, visita, hoy, h24, tambien } = valoresDesdeParams(params);
   // De a 12; «Ver más» suma otros 12 (?mostrar=24, 36…).
   const mostrar = Math.min(240, Math.max(LOTE_LISTADO, Math.ceil((Number(uno(sp.mostrar)) || LOTE_LISTADO) / LOTE_LISTADO) * LOTE_LISTADO));
-  // Solo en desarrollo: ?demo=1 muestra tarjetas de muestra (no toca la base).
+  // Solo en desarrollo: ?demo=1 muestra tarjetas de muestra (no toca la base). En producción nunca.
   const enDesarrollo = process.env.NODE_ENV !== "production";
-  const demo = enDesarrollo && uno(sp.demo) !== "0" && (uno(sp.demo) === "1" || !process.env.DATABASE_URL);
+  const demo = modoDemo(uno(sp.demo), enDesarrollo, Boolean(process.env.DATABASE_URL));
 
   // Ubicación exacta (viene del buscador del inicio): se ordena del más cercano al más lejano, sin filtrar por localidad.
   const exacta = uno(sp.ubic) === "exacta";
@@ -86,11 +89,9 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
   const solicitud = idSolicitud && UUID.test(idSolicitud) ? await obtenerSolicitud(idSolicitud) : null;
   const punto = solicitud?.punto ?? undefined;
   const enviada = uno(sp.solicitud) === "1";
-  // Dos vistas del mismo listado: por proveedores (por defecto) o por servicios.
-  // Con ubicación exacta se ordena por cercanía al proveedor: solo la vista por proveedores lo hace.
-  // Vista por defecto: «Por proveedores» (evita tarjetas repetidas del mismo profesional).
-  // «Por servicios» solo con toggle explícito (`vista=servicios`) o búsqueda puntual de un servicio; nunca con `ubic=exacta`.
-  const porServicios = uno(sp.vista) === "servicios" && uno(sp.ubic) !== "exacta";
+  // Dos vistas del mismo listado: por servicios (por defecto) o por proveedores (`vista=proveedores`).
+  // Con ubicación exacta se ordena por cercanía al proveedor: siempre la vista por proveedores.
+  const porServicios = uno(sp.ubic) !== "exacta" && uno(sp.vista) !== "proveedores";
 
   // Si la base no responde (p. ej. en local sin el túnel) la página se muestra vacía en vez de caerse.
   let sinBase = false;
@@ -112,27 +113,45 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
     const vacio: PaginaResultados = { items: [], total: 0, pagina: 1, porPagina: LOTE_LISTADO, categoriaNombre: null };
     return [vacio, CONTEOS_VACIOS] as const;
   });
+  // Conteos de las dos vistas para la navegación directa «Servicios · n» / «Proveedores · m».
+  // La vista activa reusa el total ya calculado; la otra se cuenta sin traer filas.
+  let conteoServicios = 0;
+  let conteoProveedores = 0;
+  if (demo) {
+    conteoServicios = TOTAL_DEMO;
+    conteoProveedores = TOTAL_DEMO;
+  } else if (!sinBase) {
+    const filtros = filtrosDesdeParams(params);
+    if (porServicios) {
+      conteoServicios = resultado.total;
+      conteoProveedores = await contarProveedores(filtros).catch(() => 0);
+    } else {
+      conteoProveedores = resultado.total;
+      conteoServicios = await contarServicios(filtros).catch(() => 0);
+    }
+  }
   // «Calificación» y «Mejor calificados» solo existen cuando hay proveedores con reseñas suficientes.
   const hayCalificados = conteos.conResenas > 0;
 
   const nombreLocalidad = localidad === "bogota" || localidad === "cartagena" ? CIUDADES[localidad].todo : [...LOCALIDADES_BOGOTA, ...ZONAS_CARTAGENA].find((l) => l.slug === localidad)?.nombre;
   const lugar = nombreLocalidad ? ` en ${nombreLocalidad}` : exacta ? " cerca de ti" : "";
-  const tema = resultado.categoriaNombre ?? (q ? `«${q}»` : null);
+  const tema = resultado.categoriaNombre ?? (q ? `«${q}»` : servicios.length > 0 ? servicios.join(", ") : null);
   const palabra = porServicios ? "Servicios" : "Proveedores";
   const titulo = tema ? `${tema}${lugar}` : nombreLocalidad ? `${palabra} en ${nombreLocalidad}` : palabra;
   const hayMas = resultado.items.length < resultado.total;
   // Teléfonos públicos para el botón «Llamar»; nunca pasan por la API ni entran en el JSON-LD.
-  const telefonos = demo ? {} : await telefonosPorSlugs(
-    porServicios
-      ? (resultado as PaginaServicios).items.map((s) => s.proveedor.slug)
-      : (resultado as PaginaResultados).items.map((r) => r.slug),
-  ).catch((): Record<string, string> => ({}));
+  // En la vista de muestra se usa un número ficticio para que el botón también se pruebe.
+  const slugs = porServicios
+    ? (resultado as PaginaServicios).items.map((s) => s.proveedor.slug)
+    : (resultado as PaginaResultados).items.map((r) => r.slug);
+  const telefonos = demo ? telefonosDemo(slugs) : await telefonosPorSlugs(slugs).catch((): Record<string, string> => ({}));
 
   /** URL de /proveedores con los parámetros actuales y los cambios indicados (null = quitar). */
   const href = (cambios: Record<string, string | string[] | null>) => {
     const p = new URLSearchParams();
     const actual: Record<string, string | string[] | undefined> = {
       q, localidad, categoria, orden, vista: porServicios ? "servicios" : "proveedores", ubic: exacta ? "exacta" : undefined, solicitud: enviada ? "1" : undefined, cal: cal === "0" ? undefined : cal, visita: visita || undefined,
+      servicio: servicios,
       hoy: hoy ? "1" : undefined, h24: h24 ? "1" : undefined,
       insignia: insignias, tambien, demo: demo ? "1" : undefined, mostrar: mostrar > LOTE_LISTADO ? String(mostrar) : undefined,
     };
@@ -142,7 +161,6 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
     }
     return `/proveedores?${p}`;
   };
-  const limpiar = href({ insignia: null, cal: null, visita: null, hoy: null, h24: null, tambien: null, mostrar: null });
 
   // Filtros activos como chips con «x» para quitarlos de uno en uno.
   const activos: { texto: string; quitar: string }[] = [
@@ -156,22 +174,35 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
     ...(h24 ? [{ texto: "24 horas", quitar: href({ h24: null, mostrar: null }) }] : []),
     ...tambien.map((t) => ({ texto: `También ${LOCALIDADES_BOGOTA.find((l) => l.slug === t)?.nombre ?? t}`, quitar: href({ tambien: tambien.filter((x) => x !== t), mostrar: null }) })),
   ];
-  // «hayFiltros» (los del panel) no cuenta la localidad ni el texto buscado, que sí se muestran como chips.
+  // «hayFiltros» (los del panel) no cuenta la localidad, el texto ni los servicios elegidos, que también filtran.
   const hayFiltros = insignias.length > 0 || cal !== "0" || !!visita || hoy || h24 || tambien.length > 0;
+  const conFiltros = hayFiltros || Boolean(categoria) || Boolean(localidad) || servicios.length > 0;
   /** Borra todo: filtros, localidad, texto y oficio. Deja solo la vista elegida. */
-  const borrarTodo = href({ q: null, localidad: null, categoria: null, ubic: null, solicitud: null, orden: null, insignia: null, cal: null, visita: null, hoy: null, h24: null, tambien: null, mostrar: null });
+  const borrarTodo = href({ q: null, localidad: null, categoria: null, ubic: null, solicitud: null, orden: null, servicio: null, insignia: null, cal: null, visita: null, hoy: null, h24: null, tambien: null, mostrar: null });
 
   // Parámetros ajenos al panel y datos que este necesita.
   const base = new URLSearchParams();
   for (const [k, x] of [["q", q], ["localidad", localidad], ["categoria", categoria], ["orden", orden], ["vista", porServicios ? "servicios" : "proveedores"], ["ubic", exacta ? "exacta" : undefined], ["solicitud", enviada ? "1" : undefined]] as const) if (x) base.set(k, x);
+  for (const s of servicios) base.append("servicio", s);
+  // La muestra solo existe en desarrollo: no se pierde al usar los filtros.
+  if (demo) base.set("demo", "1");
   const inicial = { insignias, cal, visita, hoy, h24, tambien };
   const vecinas = (localidad && localidad in LOCALIDADES_VECINAS ? LOCALIDADES_VECINAS[localidad as LocalidadSlug] : []).map((s) => ({
     slug: s,
     nombre: LOCALIDADES_BOGOTA.find((l) => l.slug === s)?.nombre ?? s,
   }));
-  const panel = { base: base.toString(), inicial, mostrarNinos: aplicaNinos(categoria), vecinas, conteos, mostrarCalificacion: hayCalificados, modo: "superior" };
+  const localidades = LOCALIDADES_BOGOTA.map((l) => ({ slug: l.slug, nombre: l.nombre }));
+  const localidadesCartagena = ZONAS_CARTAGENA.map((l) => ({ slug: l.slug, nombre: l.nombre }));
+  const panel = { base: base.toString(), inicial, mostrarNinos: aplicaNinos(categoria), vecinas, conteos, mostrarCalificacion: hayCalificados, localidades, localidadesCartagena };
   const ordenActual: Orden = orden === "calificacion" && !hayCalificados ? "relevancia" : (orden ?? "relevancia");
-  const opcionesOrden = ORDENES.filter((o) => o !== "calificacion" || hayCalificados).map((o) => ({ valor: o, texto: ETIQUETA_ORDEN[o] }));
+  // Selector combinado: las dos vistas + los criterios de orden de servicios.
+  const opcionesSelector = [
+    { valor: VISTA_SERVICIOS, texto: "Servicios" },
+    { valor: VISTA_PROVEEDORES, texto: "Proveedores" },
+    ...ORDENES.filter((o) => o !== "calificacion" || hayCalificados).map((o) => ({ valor: o, texto: ETIQUETA_ORDEN[o] })),
+  ];
+  const valorSelector = !porServicios ? VISTA_PROVEEDORES : orden ? ordenActual : VISTA_SERVICIOS;
+  const paramsSelector = paramsDesdeValores(inicial, base).toString();
 
   // Sin resultados: ¿el texto corresponde a un oficio del catálogo? Si menciona un servicio no permitido no se ofrece el aviso.
   const sinResultados = resultado.items.length === 0;
@@ -179,15 +210,18 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
   const oficio = sinResultados && !prohibido ? (resultado.categoriaNombre ?? (q && !sinBase ? (await categoriaDeTexto(q))?.nombre : null) ?? null) : null;
   const textoAviso = oficio ?? q ?? "";
   // Sin búsqueda ni filtros: se muestran los beneficios y el título del buscador.
-  const listaCompleta = !["q", "localidad", "categoria", "ubic", "solicitud", "orden", "cal", "visita", "hoy", "h24", "insignia", "tambien"].some((k) => sp[k] !== undefined);
+  const listaCompleta = !["q", "localidad", "categoria", "servicio", "ubic", "solicitud", "orden", "cal", "visita", "hoy", "h24", "insignia", "tambien"].some((k) => sp[k] !== undefined);
+  // Un solo h1 siempre visible: cambia con la búsqueda/categoría/zona y vuelve al título base sin contexto.
+  const tituloEncabezado = !listaCompleta && (tema || nombreLocalidad || exacta) ? titulo : "Encuentra el servicio que necesitas";
 
-  // Una tarjeta promocional cada 9 fichas (CU-30). Solo aparece cuando hay al menos 9 resultados.
+  // Banner rotativo cada 9 fichas (CU-30), solo en la vista general: con búsqueda o filtros se oculta
+  // para dejar los resultados limpios. Solo aparece cuando hay al menos 9 resultados.
   const fichas = porServicios
     ? (resultado as PaginaServicios).items.map((s) => <TarjetaServicio key={s.id} s={s} telefono={telefonos[s.proveedor.slug]} origen="listado" />)
     : (resultado as PaginaResultados).items.map((r) => (
-        <TarjetaResultado key={r.slug} r={r} telefono={telefonos[r.slug]} origen="listado" contexto={{ q: q ?? null, categoria: categoria ?? null, categoriaNombre: resultado.categoriaNombre ?? null }} />
+        <TarjetaResultado key={r.slug} r={r} telefono={telefonos[r.slug]} origen="listado" contexto={{ q: q ?? null, categoria: categoria ?? null, categoriaNombre: resultado.categoriaNombre ?? null, servicios }} />
       ));
-  const conPromocion = intercalarPromocion(fichas, (i) => <PromoProveedores key={`promo-${i}`} />);
+  const conPromocion = listaCompleta ? intercalarPromocion(fichas, (i) => <BannerProveedores key={`banner-${i}`} />) : fichas;
 
   return (
     <>
@@ -199,26 +233,25 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
             datos={jsonLdLista(
               "Proveedores y servicios en Bogotá",
               porServicios
-                ? (resultado as PaginaServicios).items.map((s) => ({ nombre: `${s.nombre} · ${s.proveedor.nombre}`, ruta: `/${s.proveedor.slug}` }))
-                : (resultado as PaginaResultados).items.map((r) => ({ nombre: r.nombre, ruta: `/${r.slug}` })),
+                ? (resultado as PaginaServicios).items.map((s) => ({ nombre: `${s.nombre} · ${s.proveedor.nombre}`, ruta: rutaProveedor(s.proveedor.slug, s.oficio ?? undefined) }))
+                : (resultado as PaginaResultados).items.map((r) => ({ nombre: r.nombre, ruta: rutaPrincipalProveedor(r.slug, r.servicios, r.oficioPrincipal) })),
             )}
           />
         </>
       )}
       {/* Solo en la lista completa: con búsqueda o filtros la persona ya sabe qué hace el sitio. */}
       {listaCompleta && <BandaConfianza />}
-      <main className="mx-auto flex max-w-[1280px] flex-col gap-3 px-4 pb-10 pt-2 sm:gap-5 sm:px-6 sm:pt-5">
-        {listaCompleta && (
-          <h1 className="font-display text-[24px] font-extrabold leading-[1.1] tracking-[-0.8px] text-tinta sm:text-[40px] sm:tracking-[-1.2px]">
-            Encuentra personas que te ayudan <span className="text-ladrillo">en tu día a día</span>
-          </h1>
-        )}
+      <main className="mx-auto flex min-w-0 max-w-[1280px] flex-col gap-2 overflow-x-clip px-4 pb-24 pt-1 sm:gap-3 sm:px-6 sm:pt-3">
+        <h1 className="font-display text-[20px] font-extrabold leading-[1.2] tracking-[-0.4px] text-tinta sm:text-[32px] sm:tracking-[-0.6px]">
+          {tituloEncabezado}
+        </h1>
         {/* Barra de búsqueda arriba (autocomplete/typeahead real). */}
         <BuscadorProveedores
           inicialQ={q ?? ""}
           localidad={localidad ?? ""}
-          localidades={LOCALIDADES_BOGOTA.map((l) => ({ slug: l.slug, nombre: l.nombre }))}
-          localidadesCartagena={ZONAS_CARTAGENA.map((l) => ({ slug: l.slug, nombre: l.nombre }))}
+          serviciosIniciales={servicios}
+          localidades={localidades}
+          localidadesCartagena={localidadesCartagena}
           hidden={[
             ...inicial.insignias.map((insignia) => ({ name: "insignia", value: insignia })),
             ...(inicial.cal !== "0" ? [{ name: "cal", value: inicial.cal }] : []),
@@ -226,25 +259,35 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
             ...(inicial.hoy ? [{ name: "hoy", value: "1" }] : []),
             ...(inicial.h24 ? [{ name: "h24", value: "1" }] : []),
             ...inicial.tambien.map((vecina) => ({ name: "tambien", value: vecina })),
-            ...(porServicios ? [{ name: "vista", value: "servicios" }] : [{ name: "vista", value: "proveedores" }]),
+            ...(!porServicios ? [{ name: "vista", value: "proveedores" }] : []),
+            // La muestra solo existe en desarrollo: se conserva al usar el buscador para poder probar el diseño.
+            ...(demo ? [{ name: "demo", value: "1" }] : []),
           ]}
+          filtros={
+            <div className="min-w-0 w-full shrink-0 whitespace-nowrap sm:w-auto lg:hidden">
+              <HojaFiltros {...panel} activos={activos.length} />
+            </div>
+          }
+          ordenar={
+            <div className="min-w-0 w-full shrink-0 whitespace-nowrap sm:w-auto lg:hidden">
+              <SelectorOrden actual={valorSelector} opciones={opcionesSelector} base={paramsSelector} compacta />
+            </div>
+          }
         />
 
         {/* Layout Handypal adaptado: panel lateral izquierdo en escritorio; drawer en móvil. */}
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start">
-          <aside aria-label="Filtros" className="flex flex-col gap-3">
-            {/* Móvil: botón + drawer; escritorio: panel fijo a la izquierda. */}
-            <div className="lg:hidden"><HojaFiltros {...panel} activos={activos.length} /></div>
+        <div className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start">
+          <aside aria-label="Filtros" className="flex min-w-0 flex-col gap-3">
+            {/* Móvil: «Filtros» va junto a «Buscar» en el formulario; escritorio: panel fijo a la izquierda. */}
             <div className="hidden lg:block rounded-[18px] border border-borde-suave bg-white p-4">
               <PanelFiltros {...panel} modo="escritorio" />
             </div>
           </aside>
 
-          <div className="flex min-w-0 flex-col gap-3">
+          <div className="flex min-w-0 flex-col items-start gap-2">
           {enDesarrollo && (
             <p className="rounded-xl bg-amarillo-suave px-3.5 py-2.5 text-sm text-amarillo-oscuro">
               Solo en desarrollo: {demo ? "estás viendo tarjetas de muestra. " : "datos reales. "}
-              <Link href={href({ demo: demo ? "0" : "1", mostrar: null })} className="font-semibold underline">{demo ? "Ver datos reales" : "Ver tarjetas de muestra"}</Link>
             </p>
           )}
           {porServicios && resultado.items.length > 0 && (resultado as PaginaServicios).relacionadoCon && (
@@ -267,23 +310,14 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
             </ul>
           )}
 
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div className="flex flex-col gap-1">
-              <h1 className="font-display text-[26px] font-extrabold leading-tight tracking-[-0.8px] sm:text-[34px] sm:tracking-[-1px]">{titulo}</h1>
-              <span role="status" aria-live="polite" aria-atomic="true" className="text-[15px] text-gris">
-                {resultado.total} {porServicios ? (resultado.total === 1 ? "servicio" : "servicios") : resultado.total === 1 ? "proveedor" : "proveedores"}
-              </span>
+          {/* Encabezado único con el conteo de la vista activa; el cambio de vista y el orden van en «Ordenar». */}
+          <div className="flex w-full min-w-0 items-center justify-between gap-2">
+            <h2 className="min-w-0 font-display text-[17px] font-bold leading-tight text-tinta sm:text-xl">
+              {porServicios ? "Servicios" : "Proveedores"} disponibles ({porServicios ? conteoServicios : conteoProveedores})
+            </h2>
+            <div className="hidden lg:flex">
+              <SelectorOrden actual={valorSelector} opciones={opcionesSelector} base={paramsSelector} />
             </div>
-            {resultado.items.length > 0 && (
-            <div className="flex flex-wrap items-center gap-3">
-              <nav aria-label="Tipo de vista" className="flex rounded-xl bg-piedra p-1">
-                {([[true, "Por servicios", href({ vista: "servicios", mostrar: null })], [false, "Por proveedores", href({ vista: "proveedores", mostrar: null })]] as const).map(([activa, texto, destino]) => (
-                  <Link key={texto} href={destino} aria-current={porServicios === activa ? "page" : undefined} className={`flex h-9 items-center rounded-lg px-3.5 text-sm font-semibold ${porServicios === activa ? "bg-white text-tinta shadow-sm" : "text-tinta-2 hover:text-tinta"}`}>{texto}</Link>
-                ))}
-              </nav>
-              <SelectorOrden actual={ordenActual} opciones={opcionesOrden} base={paramsDesdeValores(inicial, base).toString()} />
-            </div>
-            )}
           </div>
 
           {resultado.items.length > 0 ? (
@@ -312,9 +346,9 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
               ) : (
                 <>
                   <b className="text-[15px]">
-                    {hayFiltros || categoria || localidad ? "No hay proveedores con estos filtros. Prueba quitar alguno." : `Aún no tenemos proveedores para ${tema ?? "esta búsqueda"}.`}
+                    {conFiltros ? "No hay proveedores con estos filtros. Prueba quitar alguno." : `Aún no tenemos proveedores para ${tema ?? "esta búsqueda"}.`}
                   </b>
-                  {(hayFiltros || categoria || localidad) && <Link href={borrarTodo} className="inline-flex min-h-11 items-center self-start rounded-campo bg-tinta px-5 text-sm font-semibold text-white">Quitar filtros</Link>}
+                  {conFiltros && <Link href={borrarTodo} className="inline-flex min-h-11 items-center self-start rounded-campo bg-tinta px-5 text-sm font-semibold text-white">Quitar filtros</Link>}
                   {!prohibido && !hayFiltros && !categoria && !localidad && (oficio || enviada) && textoAviso && (
                     <AvisoWhatsApp texto={textoAviso} localidadInicial={localidad && localidad !== "bogota" && localidad !== "cartagena" ? localidad : "suba"} lugar={exacta ? "direccion" : "localidad"} existente={enviada} />
                   )}

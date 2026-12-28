@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BARRIOS_PRINCIPALES, LOCALIDADES_BOGOTA, type CategoriaPadre, type LocalidadSlug, type Subcategoria } from "@las3b/shared";
+import { BARRIOS_PRINCIPALES, LOCALIDADES_BOGOTA, rutaPrincipalProveedor, type CategoriaPadre, type LocalidadSlug, type Subcategoria } from "@las3b/shared";
 import { Faq } from "@/components/Faq";
 import { JsonLd } from "@/components/JsonLd";
 import { TarjetaResultado } from "@/components/TarjetaResultado";
@@ -102,7 +102,7 @@ export function PaginaServicio({
     <>
       <JsonLd datos={jsonLdMigas(migas)} />
       <JsonLd datos={jsonLdServicio({ nombre: titulo, descripcion: sub.seo.intro, ruta, categoria: padre.nombre, localidad: localidad?.nombre, problemas: catalogo })} />
-      {resultado.items.length > 0 && <JsonLd datos={jsonLdLista(titulo, resultado.items.map((r) => ({ nombre: r.nombre, ruta: `/${r.slug}` })))} />}
+      {resultado.items.length > 0 && <JsonLd datos={jsonLdLista(titulo, resultado.items.map((r) => ({ nombre: r.nombre, ruta: rutaPrincipalProveedor(r.slug, r.servicios, r.oficioPrincipal) })))} />}
 
       <main className="bg-crema">
         <div className="mx-auto max-w-[1200px] px-5 sm:px-6">
