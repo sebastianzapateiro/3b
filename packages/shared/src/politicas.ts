@@ -29,8 +29,8 @@ export const RESPONSABLE = {
 
 export const TRATAMIENTO_DATOS: TextoLegal = {
   tipo: "tratamiento_datos",
-  version: "2.3",
-  vigenteDesde: "2026-11-04",
+  version: "2.4",
+  vigenteDesde: "2026-12-08",
   titulo: "Política de tratamiento de datos personales",
   introduccion: "Esta política explica qué datos personales trata LasTresB, para qué, quién los recibe y cómo puedes ejercer tus derechos, conforme a la Ley 1581 de 2012 y sus normas reglamentarias.",
   pendientes: ["Razón social, NIT y correo de datos personales del responsable.", "Revisión de un abogado del tratamiento de la foto del documento y de la foto de perfil pública (plazo de conservación y eliminación).", "Revisión de un abogado (finalidades, transferencias y plazos de conservación).", "Definir si aplica la inscripción en el Registro Nacional de Bases de Datos (SIC)."],
@@ -58,7 +58,7 @@ export const TRATAMIENTO_DATOS: TextoLegal = {
         "Atender tu solicitud de servicio: mostrarte los proveedores más cercanos, escribirte por WhatsApp para enviarte proveedores calificados cuando no haya resultados, y entender qué servicios se piden para ampliar la oferta.",
         "Prevenir fraude, suplantación y abusos; mantener la seguridad y la auditoría del sistema.",
         "Atender reclamos, solicitudes de datos y requerimientos de autoridades.",
-        "Medir de forma agregada el uso del sitio, solo si aceptas las cookies de analítica.",
+        "Medir de forma agregada el uso del sitio con cookies de analítica, que puedes rechazar en cualquier momento.",
       ],
     },
     {
@@ -119,13 +119,13 @@ export const TRATAMIENTO_DATOS: TextoLegal = {
 
 export const TERMINOS_PROVEEDORES: TextoLegal = {
   tipo: "terminos_proveedores",
-  version: "1.3",
-  vigenteDesde: "2026-11-04",
+  version: "1.4",
+  vigenteDesde: "2026-12-02",
   titulo: "Términos de uso para proveedores",
   introduccion: "Estos términos aplican a quien publica su portafolio en LasTresB para ofrecer servicios u oficios. Al registrarte los aceptas; complementan los términos de uso generales y la política de tratamiento de datos.",
   pendientes: ["Razón social y datos del titular del portal.", "Revisión de un abogado (licencia de contenido, exoneración de responsabilidad y régimen de suspensión).", "Confirmar el plazo para presentar el RUT y los descargos antes de una suspensión."],
   secciones: [
-    { titulo: "1. Qué es LasTresB", parrafos: ["LasTresB es un portal de contacto: muestra tu portafolio y permite que las personas te escriban por WhatsApp. No es tu empleador, mandatario, agente ni socio, no presta los servicios, no interviene en los pagos y no garantiza el resultado de ningún trabajo."] },
+    { titulo: "1. Qué es LasTresB", parrafos: ["LasTresB actúa únicamente como una plataforma digital de contacto y directorio entre clientes y proveedores independientes. Muestra el portafolio del proveedor y permite que las personas lo contacten directamente por WhatsApp. LasTresB no presta, dirige ni supervisa los servicios ofrecidos, no interviene en los pagos y no responde por la ejecución, calidad, cumplimiento o resultado de los servicios, los cuales se acuerdan directamente entre el proveedor y el cliente. LasTresB no es empleador, mandatario, agente, contratista ni socio del proveedor."] },
     { titulo: "2. Quién puede registrarse", lista: ["Personas mayores de 18 años con capacidad legal, o empresas legalmente constituidas.", "Una persona o empresa, un perfil.", "La información que entregas debe ser veraz y estar actualizada. Responderás por suplantación o datos falsos."] },
     { titulo: "2A. Servicios que no se ofrecen en LasTresB", parrafos: ["Por su nivel de riesgo, LasTresB no ofrece transporte de personas (en carro, moto ni ningún otro vehículo) ni cuidado de personas, enfermería ni otros servicios de salud (salvo veterinaria y fisioterapia). No puedes publicar ni ofrecer esos servicios, ni en tu categoría ni registrándote en otra. Los fletes, trasteos y mudanzas transportan solo carga, nunca pasajeros.", "Si un perfil los ofrece, puede ser ocultado y la cuenta suspendida: normalmente con aviso y 5 días hábiles para dar tu versión, o de inmediato y de forma provisional cuando haya riesgo para las personas."] },
     { titulo: "2B. Servicios veterinarios, de salud y de bienestar", parrafos: ["Cuando un proveedor ofrezca servicios veterinarios, de fisioterapia, de salud o de bienestar, LasTresB no presta, supervisa ni avala esos servicios, no garantiza su calidad ni su resultado, y no responde por los daños, perjuicios o reclamaciones que se deriven de ellos. El proveedor declara contar con los títulos, permisos, habilitaciones y seguros que exige la ley para prestarlos y responde de manera exclusiva por la atención que brinda. El cliente entiende que contrata y paga directamente al proveedor, y que cualquier reclamación se dirige al proveedor y no a LasTresB. Este texto no limita los derechos irrenunciables del consumidor que la ley colombiana no permite excluir."] },

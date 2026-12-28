@@ -8,6 +8,7 @@ import { z } from "zod";
 import { db, descifrar, estaCifrado, schema } from "@las3b/db";
 import { auditar } from "@/lib/auditoria";
 import { enviarCorreo } from "@/lib/correo";
+import { eliminarCuenta } from "@/lib/eliminar-cuenta";
 import { reclamoDatosProveedor, reclamoRespondido, solicitudDatosRespondida } from "@/lib/plantillas";
 import { exigirBackoffice } from "@/lib/verificacion";
 
@@ -70,14 +71,52 @@ export async function gestionarSolicitud(formData: FormData) {
   const solicitudId = id.parse(formData.get("id"));
   const estado = z.enum(["en_proceso", "respondido", "cerrado"]).parse(formData.get("estado"));
   const respuesta = String(formData.get("respuesta") ?? "").trim();
-  const [s] = await db.select({ usuarioId: solicitudesDatos.usuarioId }).from(solicitudesDatos).where(eq(solicitudesDatos.id, solicitudId)).limit(1);
+  const [s] = await db.select({ usuarioId: solicitudesDatos.usuarioId, tipo: solicitudesDatos.tipo }).from(solicitudesDatos).where(eq(solicitudesDatos.id, solicitudId)).limit(1);
   if (!s) return volver({ error: "Solicitud no encontrada." });
   if (estado !== "en_proceso" && respuesta.length < 5) return volver({ i: `datos:${solicitudId}`, error: "Escribe la respuesta para la persona." });
 
+  // Si la solicitud es de supresión de datos (Ley 1581), ofrecer opción de eliminación de cuenta
+  const esSupresion = s.tipo === "supresion";
+
   if (respuesta) {
     const [u] = await db.select({ correo: user.email, nombre: user.name }).from(user).where(eq(user.id, s.usuarioId)).limit(1);
-    if (u) await enviarCorreo({ para: u.correo, ...solicitudDatosRespondida({ nombre: u.nombre, respuesta }) });
+    if (u) {
+      // Si es solicitud de supresión, enviar respuesta y ofrecer eliminación de cuenta
+      if (esSupresion) {
+        // Preguntar al admin si desea modo forzado o estándar
+        const fuerzaStr = formData.get("fuerza") === "1" ? "forzado" : "estándar";
+        await enviarCorreo({ para: u.correo, ...solicitudDatosRespondida({ nombre: u.nombre, respuesta: `Tu solicitud de supresión de datos ha sido ${fuerzaStr}. ` + respuesta }) });
+      } else {
+        await enviarCorreo({ para: u.correo, ...solicitudDatosRespondida({ nombre: u.nombre, respuesta }) });
+      }
+    }
   }
+
+  // Si es supresión y el admin eligió "cerrado" con eliminación, ejecutar la baja
+  if (esSupresion && estado === "cerrado") {
+    // Verificar si el admin marcó modo forzado
+    const fuerza = formData.get("fuerza") === "1";
+    try {
+      const resultado = await eliminarCuenta(s.usuarioId, fuerza);
+      // Resultado nulo significa que la cuenta no existía
+      if (!resultado) throw new Error("Cuenta no encontrada");
+      // Registrar en auditoria la acción de supresión derivada del trámite
+      await auditar({
+        actorId: actor.user.id, rol: actor.rol, accion: fuerza ? "usuario_eliminado_force" : "usuario_eliminado_solicitud",
+        objetoTipo: "usuario", objetoId: s.usuarioId,
+        motivo: `Supresión de datos (Ley 1581) - trámite cerrado. Respuesta: ${respuesta || ""}`,
+        metadatos: { modo: resultado.modo, correo: resultado.correo, force: fuerza, tramite: solicitudId },
+      });
+    } catch (e) {
+      // Si falla por FK, registrar error y continuar solo con cerrar el trámite
+      await auditar({
+        actorId: actor.user.id, rol: actor.rol, accion: "usuario_eliminado_error",
+        objetoTipo: "usuario", objetoId: s.usuarioId,
+        motivo: `Error al eliminar cuenta: ${e instanceof Error ? e.message : String(e)}`,
+      });
+    }
+  }
+
   await db.update(solicitudesDatos).set({ estado }).where(eq(solicitudesDatos.id, solicitudId));
   await auditar({ actorId: actor.user.id, rol: actor.rol, accion: `solicitud_datos_${estado}`, objetoTipo: "solicitud_datos", objetoId: solicitudId, metadatos: respuesta ? { respuesta } : undefined });
   revalidatePath("/admin", "layout");

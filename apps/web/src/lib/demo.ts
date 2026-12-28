@@ -116,6 +116,7 @@ export function perfilDemo(slug: string): import("@/lib/portafolio-completo").Po
     totalResenas: p.totalResenas,
     categorias: [p.servicio],
     localidades: p.localidades,
+    ciudad: "bogota",
     desde: new Date(ahora - 200 * dia),
     distribucion: [0, 1, 2, 8, 26].map((n) => n),
     enlaces: [],

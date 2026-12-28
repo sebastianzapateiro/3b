@@ -2,7 +2,7 @@ import { urlPublica } from "@/lib/almacenamiento";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
-import { MARCA, oficioPrincipal, rutaProveedor, segmentoOficio } from "@las3b/shared";
+import { CIUDADES, MARCA, oficioPrincipal, rutaProveedor, segmentoOficio } from "@las3b/shared";
 import { Faq } from "@/components/Faq";
 import { JsonLd } from "@/components/JsonLd";
 import { FAQ_PORTAFOLIO } from "@/lib/faqs";
@@ -18,12 +18,13 @@ import { jsonLdMigas, jsonLdProveedor } from "@/lib/seo";
  */
 type Props = { params: Promise<{ slug: string; oficio?: string }> };
 
-/** Ruta estándar /nombre/oficio: la del oficio pedido o, en /nombre, la del oficio principal. */
+/** Ruta estándar /nombre/oficio: la del oficio pedido o, en /nombre, la del oficio principal (las categorías llegan con él primero). */
 const rutaEstandar = (slug: string, categorias: string[], oficio?: string) =>
-  rutaProveedor(slug, oficio ? categorias.find((c) => segmentoOficio(c) === oficio) : oficioPrincipal(categorias));
+  rutaProveedor(slug, oficio ? categorias.find((c) => segmentoOficio(c) === oficio) : oficioPrincipal(categorias, categorias[0]));
 
 const resolver = cache(async (slug: string) => {
-  const demo = RECOMENDADOS_DEMO.find((p) => p.slug === slug);
+  // Los perfiles de ejemplo solo existen fuera de producción, igual que las tarjetas de muestra: en producción dan 404.
+  const demo = process.env.NODE_ENV !== "production" ? RECOMENDADOS_DEMO.find((p) => p.slug === slug) : undefined;
   if (demo) return { tipo: "demo" as const, nombre: demo.nombre };
   return obtenerPortafolioCompleto(slug);
 });
@@ -87,6 +88,7 @@ export default async function PortafolioProveedor({ params }: Props) {
           redes: Object.values(p.redes),
           servicios: p.categorias,
           localidades: p.localidades,
+          ciudad: CIUDADES[p.ciudad].nombre,
           calificacion: { promedio: p.promedio, total: p.totalResenas },
           resenas: p.resenas.map((r) => ({ autor: r.nombreCliente, estrellas: r.estrellas, texto: r.comentario, fecha: r.creadoEn })),
           ofertas: p.servicios.map((s) => ({ nombre: s.nombre, precioDesde: s.precioDesde })),

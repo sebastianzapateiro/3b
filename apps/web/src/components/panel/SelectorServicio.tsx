@@ -6,7 +6,7 @@
  * Envía el oficio (`oficioCampo`) y el nombre final del servicio (`nombreCampo`) como campos normales del formulario.
  * Con `soloEstos` (alta asistida) el oficio solo puede ser uno de esos ids: los oficios que el equipo marcó en el mismo formulario (ver OfreceYDonde).
  */
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 export type OficioServicio = { id: number; nombre: string; slug: string };
 
@@ -62,7 +62,8 @@ export function SelectorServicio({
   }, [efectivo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const nombreFinal = sel === OTRO ? texto.trim() : sel;
-  const id = `${nombreCampo}-${oficioCampo}`;
+  // Único por formulario: en el panel hay uno por servicio y las etiquetas deben apuntar al suyo.
+  const id = useId();
 
   return (
     <div className="contents">
@@ -82,7 +83,7 @@ export function SelectorServicio({
           {opciones.map((s) => <option key={s} value={s}>{s}</option>)}
           <option value={OTRO}>Otro servicio (escribirlo)</option>
         </select>
-        {sel === OTRO && <input value={texto} onChange={(e) => setTexto(e.target.value)} required maxLength={80} placeholder="Escribe el nombre del servicio" aria-label="Nombre del servicio" className={claseCampo} />}
+        {sel === OTRO && <input value={texto} onChange={(e) => setTexto(e.target.value)} required maxLength={80} placeholder="Ej: Fotografía básica, Crochet, Oratoria, Barbería..." aria-label="Nombre del servicio" className={claseCampo} />}
         <input type="hidden" name={nombreCampo} value={nombreFinal} />
       </div>
     </div>

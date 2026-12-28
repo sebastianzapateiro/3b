@@ -3,7 +3,7 @@
  * canonical y de sitemap para proveedores con varios oficios. No prueban las páginas reales ni cómo las trata Google.
  */
 import { describe, expect, it } from "vitest";
-import { rutaPrincipalProveedor, rutaProveedor, segmentoOficio } from "@las3b/shared";
+import { ordenarOficios, rutaPrincipalProveedor, rutaProveedor, segmentoOficio } from "@las3b/shared";
 import { metadatosFicha, rutaPrincipalDe } from "@/lib/ficha-seo";
 import type { PortafolioCompleto } from "@/lib/portafolio-completo";
 import { SITIO_URL } from "@/lib/seo";
@@ -20,7 +20,8 @@ const ficha = (extra: Partial<PortafolioCompleto> = {}) =>
     actualizado: new Date("2026-11-01"),
     nombre: "Ana Gómez",
     presentacion: "Técnica con diez años de experiencia en reparaciones del hogar.",
-    categorias: OFICIOS,
+    // Como la arma lib/portafolio-completo.ts: el oficio principal primero (sin elegido, el primero alfabético).
+    categorias: ordenarOficios(OFICIOS),
     localidades: ["Suba", "Usaquén"],
     servicios: [{ nombre: "Fugas", descripcion: null, precioDesde: null, unidad: "visita" }],
     fotoPerfil: "https://x/foto.jpg",

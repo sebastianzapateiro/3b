@@ -4,6 +4,7 @@
  * B1, B2, B4, B5 · Acciones del backoffice (Server Actions). Cada una exige sesión + rol + 2FA,
  * valida la entrada con zod y deja registro en `auditoria` (regla 3).
  */
+import { elegirOficioPrincipal, reemplazarOficios } from "@/lib/oficio-principal";
 import { registrarEvento } from "@/lib/actividad";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
@@ -11,7 +12,7 @@ import { redirect } from "next/navigation";
 import { and, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { normalizarWhatsapp, PRESENTACION_MAX, redesDesdeBase, redesDesdeFormulario, slugSchema, sugerirSlug } from "@las3b/shared";
-import { db, protegerDocumento, schema } from "@las3b/db";
+import { db, descifrar, estaCifrado, protegerDocumento, schema } from "@las3b/db";
 import { auditar } from "@/lib/auditoria";
 import { avisarPerfilEditado } from "@/lib/avisos-proveedor";
 import { auth } from "@/lib/auth";
@@ -21,7 +22,7 @@ import { eliminarCuenta } from "@/lib/eliminar-cuenta";
 import { MOTIVOS_RECHAZO as MOTIVOS } from "@/lib/motivos-rechazo";
 import { crearInvitacion, enviarInvitacionPorCorreo, esCorreoFicticio } from "@/lib/invitaciones";
 import { crearBorrador, crearPerfilesFaltantes, slugLibre } from "@/lib/alta-proveedor";
-import { quitarFoto } from "@/lib/fotos";
+import { quitarFoto, quitarFotoPerfil } from "@/lib/fotos";
 import { guardarCompletitud } from "@/lib/completitud";
 import { categoriasSinPrecio, oficioDelServicio } from "@/lib/precios";
 import { hoyBogota, VALORES_FUENTE } from "@/lib/seguimiento";
@@ -126,22 +127,23 @@ const altaAsistida = z.object({
   fuente: z.enum(VALORES_FUENTE).optional().or(z.literal("").transform(() => undefined)),
 });
 
-export async function crearProveedorAsistido(formData: FormData) {
+/** Alta asistida (CU-51). Un error de validación se devuelve (no redirige) para que el formulario conserve lo escrito. */
+export async function crearProveedorAsistido(formData: FormData): Promise<{ error: string } | undefined> {
   const actor = await exigirBackoffice();
   const crudo: Record<string, FormDataEntryValue> = Object.fromEntries([...formData.entries()].filter(([, v]) => typeof v === "string"));
   // Si el equipo la escribe a mano, la dirección se normaliza («Jorge Plomería» → «jorge-plomeria») en vez de rechazarla.
   crudo.slug = sugerirSlug(String(crudo.slug ?? ""));
   const r = altaAsistida.safeParse(crudo);
-  if (!r.success) volver("/admin/proveedores/nuevo", { error: r.error.issues[0]?.message ?? "Revisa los datos." });
+  if (!r.success) return { error: r.error.issues[0]?.message ?? "Revisa los datos." };
   const d = r.data;
 
   const categoriaIds = formData.getAll("categoria").map(Number).filter(Number.isInteger);
   const localidadIds = formData.getAll("localidad").map(Number).filter(Number.isInteger);
-  if (categoriaIds.length === 0) volver("/admin/proveedores/nuevo", { error: "Elige al menos una categoría." });
-  if (d.servicio && d.servicioCategoria && !categoriaIds.includes(Number(d.servicioCategoria))) volver("/admin/proveedores/nuevo", { error: "El oficio del servicio debe ser uno de los oficios elegidos." });
-  // Localidad opcional para el equipo: sin ninguna se toma «Todo Bogotá» (todas), para que el perfil aparezca en las búsquedas.
+  if (categoriaIds.length === 0) return { error: "Elige al menos una categoría." };
+  if (d.servicio && d.servicioCategoria && !categoriaIds.includes(Number(d.servicioCategoria))) return { error: "El oficio del servicio debe ser uno de los oficios elegidos." };
+  // Localidad opcional para el equipo: sin ninguna se toma «Todo Bogotá» (solo las de Bogotá), para que el perfil aparezca en las búsquedas.
   if (localidadIds.length === 0) {
-    const todas = await db.select({ id: schema.localidades.id }).from(schema.localidades);
+    const todas = await db.select({ id: schema.localidades.id }).from(schema.localidades).where(eq(schema.localidades.ciudad, "bogota"));
     localidadIds.push(...todas.map((l) => l.id));
   }
   // El correo es opcional para el equipo: sin él se crea la invitación (enlace) y se entrega por WhatsApp desde la ficha.
@@ -154,11 +156,11 @@ export async function crearProveedorAsistido(formData: FormData) {
     slug = await slugLibre(slug || sugerirSlug(d.nombrePublico));
   } else {
     const [existe] = await db.select({ id: proveedores.id }).from(proveedores).where(eq(proveedores.slug, slug)).limit(1);
-    if (existe) volver("/admin/proveedores/nuevo", { error: "Esa dirección de página ya está en uso." });
+    if (existe) return { error: "Esa dirección de página ya está en uso." };
   }
   if (d.correo) {
     const [cuenta] = await db.select({ id: user.id }).from(user).where(eq(user.email, d.correo.toLowerCase())).limit(1);
-    if (cuenta) volver("/admin/proveedores/nuevo", { error: "Ya hay una cuenta con ese correo. Si es la misma persona, que entre y se registre como proveedor desde su cuenta." });
+    if (cuenta) return { error: "Ya hay una cuenta con ese correo. Si es la misma persona, que entre y se registre como proveedor desde su cuenta." };
   }
 
   const segmento = d.tipo === "empresa" ? "empresa" : d.rut === "si" ? "independiente_con_rut" : "independiente_sin_rut";
@@ -193,7 +195,8 @@ export async function crearProveedorAsistido(formData: FormData) {
   await registrarEvento(id, "creado", { campos: ["creado por el equipo"], clave: `creado:${id}` });
 
   await db.insert(usuarioRoles).values({ usuarioId, rol: "proveedor", asignadoPor: actor.user.id });
-  await db.insert(proveedorCategorias).values(categoriaIds.map((categoriaId) => ({ proveedorId: id, categoriaId })));
+  // Los oficios llegan en el orden en que el equipo los marcó: el primero queda como principal.
+  await reemplazarOficios(db, id, categoriaIds, categoriaIds[0]);
   await db.insert(proveedorLocalidades).values(localidadIds.map((localidadId) => ({ proveedorId: id, localidadId })));
   if (d.servicio) {
     const categoriaServicio = Number(d.servicioCategoria) || categoriaIds[0]!;
@@ -263,6 +266,19 @@ const esquemaPerfilEquipo = z.object({
  * No toca datos sensibles (documento, RUT, nacimiento, dirección, archivos), el estado ni los oficios (cambian las exigencias de RUT y Ley 1918).
  * Queda en la auditoría con quien lo hizo.
  */
+/** El equipo cambia el oficio principal (URL principal, título y vista previa). Queda en la auditoría. */
+export async function cambiarOficioPrincipalEquipo(formData: FormData) {
+  const actor = await exigirBackoffice();
+  const id = uuid.parse(texto(formData, "proveedorId"));
+  const ruta = `/admin/proveedores/${id}`;
+  const r = await elegirOficioPrincipal(id, Number(formData.get("oficio")));
+  if ("error" in r) volver(ruta, { error: r.error });
+  await auditar({ actorId: actor.user.id, rol: actor.rol, accion: "oficio_principal_cambiado", objetoTipo: "proveedor", objetoId: id, metadatos: { oficio: "nombre" in r ? r.nombre : null } });
+  const [p] = await db.select({ slug: proveedores.slug }).from(proveedores).where(eq(proveedores.id, id)).limit(1);
+  if (p) revalidatePath(`/${p.slug}`, "layout");
+  volver(ruta, { ok: `Oficio principal: ${"nombre" in r ? r.nombre : ""}.` });
+}
+
 export async function editarPerfilComoEquipo(formData: FormData) {
   const actor = await exigirBackoffice();
   const id = uuid.parse(texto(formData, "proveedorId"));
@@ -415,8 +431,8 @@ export async function editarTodoComoAdmin(formData: FormData) {
         })
         .where(eq(proveedores.id, id));
       if (d.slug !== antes.slug) await tx.insert(schema.slugsHistorial).values({ slug: antes.slug, proveedorId: id }).onConflictDoNothing();
-      await tx.delete(proveedorCategorias).where(eq(proveedorCategorias.proveedorId, id));
-      await tx.insert(proveedorCategorias).values(categoriaIds.map((categoriaId) => ({ proveedorId: id, categoriaId })));
+      // Conserva el principal si sigue entre los oficios; si se quitó, pasa al primero alfabético.
+      await reemplazarOficios(tx, id, categoriaIds);
       await tx.delete(proveedorLocalidades).where(eq(proveedorLocalidades.proveedorId, id));
       await tx.insert(proveedorLocalidades).values(localidadIds.map((localidadId) => ({ proveedorId: id, localidadId })));
     });
@@ -646,14 +662,17 @@ export async function eliminarUsuario(formData: FormData) {
     volver("/admin/usuarios", { u: usuarioId, error: "Es del equipo: quítale los roles de admin, verificador y moderador antes de eliminarla." });
   }
 
-  const r = await eliminarCuenta(usuarioId);
+  const fuerza = texto(formData, "fuerza") === "1";
+  const r = await eliminarCuenta(usuarioId, fuerza);
   if (!r) volver("/admin/usuarios", { error: "No encontramos esa cuenta." });
   await auditar({
     actorId: actor.user.id, rol: actor.rol, accion: "usuario_eliminado", objetoTipo: "usuario", objetoId: usuarioId,
-    motivo: texto(formData, "motivo") || undefined, metadatos: { modo: r.modo, correo: r.correo },
+    motivo: texto(formData, "motivo") || undefined, metadatos: { modo: r.modo, correo: r.correo, force: fuerza },
   });
   revalidatePath("/admin", "layout");
-  if (r.modo === "borrada") volver("/admin/usuarios", { ok: `Cuenta ${r.correo} eliminada por completo: no tenía historial.` });
+  if (r.modo === "borrada") {
+    volver("/admin/usuarios", { ok: fuerza ? `Cuenta ${r.correo} borrada del todo: el correo ya se puede volver a registrar.` : `Cuenta ${r.correo} eliminada por completo: no tenía historial.` });
+  }
   volver("/admin/usuarios", { u: usuarioId, ok: "La cuenta tenía historial: quedó bloqueada, sin acceso, con el perfil oculto y sus reseñas anónimas. Los datos se conservan según CU-27." });
 }
 
@@ -716,4 +735,187 @@ export async function guardarCategoria(formData: FormData) {
   await auditar({ actorId: actor.user.id, rol: actor.rol, accion: nueva ? "categoria_creada" : "categoria_actualizada", objetoTipo: "categoria", objetoId: String(categoriaId) });
   revalidatePath("/categorias");
   volver("/admin/catalogo", { c: String(categoriaId), ok: nueva ? "Categoría creada." : "Categoría guardada." });
+}
+
+/* ───────────── Edición por sección (vista visual unificada, solo admin) ───────────── */
+
+const esquemaSegmento = z.enum(["independiente_sin_rut", "independiente_con_rut", "empresa"]);
+
+export type ResultadoSeccion = { ok: true; seccion: string } | { ok: false; error: string };
+
+/**
+ * B1 · Edición inmediata por sección de la vista visual unificada (`/admin/proveedores/[id]`), solo rol admin.
+ * Reutiliza las mismas validaciones que `editarTodoComoAdmin`/`editarPerfilComoEquipo`, pero actualiza solo
+ * la sección enviada sin redirigir (el cajón se queda abierto y hace `router.refresh()`). Audita `perfil_editado_por_equipo`.
+ * Nunca expone datos privados; el documento de identidad se guarda cifrado con `protegerDocumento`.
+ */
+export async function guardarSeccionAdmin(formData: FormData): Promise<ResultadoSeccion> {
+  const actor = await exigirBackoffice();
+  if (!actor.roles.includes("admin")) return { ok: false, error: "Solo los administradores pueden editar todos los datos." };
+  const id = uuid.parse(texto(formData, "proveedorId"));
+  const seccion = texto(formData, "seccion");
+  const ruta = `/admin/proveedores/${id}`;
+
+  const [antes] = await db.select().from(proveedores).where(eq(proveedores.id, id)).limit(1);
+  if (!antes) return { ok: false, error: "Proveedor no encontrado." };
+  const campos = Object.fromEntries([...formData.entries()].filter(([, v]) => typeof v === "string"));
+  const numeros = (nombre: string) => [...new Set(formData.getAll(nombre).map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+  const cambios: string[] = [];
+
+  try {
+    if (seccion === "contacto") {
+      const r = z
+        .object({
+          nombrePublico: z.string().trim().min(2, "Escribe el nombre público."),
+          whatsapp: z.string().transform((v, ctx) => normalizarWhatsapp(v) ?? (ctx.addIssue({ code: "custom", message: "Revisa el WhatsApp: son 10 dígitos, por ejemplo 300 123 4567." }), z.NEVER)),
+          correo: z.string().trim().email("Revisa el correo.").optional().or(z.literal("")),
+          nombreLegal: z.string().trim().min(3, "Escribe el nombre completo o la razón social.").optional(),
+          slug: slugSchema.optional(),
+        })
+        .safeParse(campos);
+      if (!r.success) return { ok: false, error: r.error.issues[0]?.message ?? "Revisa los datos." };
+      const d = r.data;
+      const [cuenta] = await db.select({ correo: user.email, nombre: user.name }).from(user).where(eq(user.id, antes.usuarioId)).limit(1);
+      const correoNuevo = d.correo ? d.correo.toLowerCase() : "";
+      const cambiaCorreo = Boolean(correoNuevo) && correoNuevo !== cuenta?.correo;
+      if (cambiaCorreo) {
+        const [otra] = await db.select({ id: user.id }).from(user).where(and(eq(user.email, correoNuevo), ne(user.id, antes.usuarioId))).limit(1);
+        if (otra) return { ok: false, error: "Ya hay una cuenta con ese correo." };
+      }
+      const nuevoSlug = d.slug ?? antes.slug;
+      if (nuevoSlug !== antes.slug) {
+        const [ocupado] = await db.select({ id: proveedores.id }).from(proveedores).where(and(eq(proveedores.slug, nuevoSlug), ne(proveedores.id, id))).limit(1);
+        if (ocupado) return { ok: false, error: "Esa dirección de página ya está en uso." };
+      }
+      await db.transaction(async (tx) => {
+        await tx
+          .update(user)
+          .set({ ...(d.nombreLegal ? { name: d.nombreLegal } : {}), telefono: d.whatsapp, ...(cambiaCorreo ? { email: correoNuevo, emailVerified: false } : {}), updatedAt: new Date() })
+          .where(eq(user.id, antes.usuarioId));
+        await tx
+          .update(proveedores)
+          .set({ nombrePublico: d.nombrePublico, whatsapp: d.whatsapp, slug: nuevoSlug, updatedAt: new Date() })
+          .where(eq(proveedores.id, id));
+        if (nuevoSlug !== antes.slug) await tx.insert(schema.slugsHistorial).values({ slug: antes.slug, proveedorId: id }).onConflictDoNothing();
+      });
+      cambios.push("Contacto");
+    } else if (seccion === "sobre") {
+      const r = z
+        .object({ presentacion: z.string().trim().max(PRESENTACION_MAX, `La presentación admite hasta ${PRESENTACION_MAX} caracteres.`).optional(), aniosExperiencia: z.coerce.number().int().min(0).max(80).optional().or(z.literal("").transform(() => undefined)) })
+        .safeParse(campos);
+      if (!r.success) return { ok: false, error: r.error.issues[0]?.message ?? "Revisa los datos." };
+      await db.update(proveedores).set({ presentacion: r.data.presentacion || null, aniosExperiencia: r.data.aniosExperiencia ?? null, updatedAt: new Date() }).where(eq(proveedores.id, id));
+      cambios.push("Sobre mí");
+    } else if (seccion === "trabaja") {
+      const aniosStr = String(campos["aniosExperiencia"] ?? "").trim();
+      let aniosExperiencia: number | null = null;
+      if (aniosStr !== "") { const n = Number(aniosStr); if (!Number.isInteger(n) || n < 0 || n > 80) return { ok: false, error: "Revisa los años de experiencia." }; aniosExperiencia = n; }
+      await db
+        .update(proveedores)
+        .set({ emiteFactura: formData.has("emiteFactura"), ofreceGarantia: formData.has("ofreceGarantia"), atiendeUrgencias: formData.has("atiendeUrgencias"), disponible24h: formData.has("disponible24h"), visitaAConvenir: formData.has("visitaAConvenir"), aniosExperiencia, updatedAt: new Date() })
+        .where(eq(proveedores.id, id));
+      cambios.push("Cómo trabaja");
+    } else if (seccion === "segmento") {
+      const r = esquemaSegmento.safeParse(texto(formData, "segmento"));
+      if (!r.success) return { ok: false, error: "Revisa cómo trabaja." };
+      await db.update(proveedores).set({ segmento: r.data, updatedAt: new Date() }).where(eq(proveedores.id, id));
+      cambios.push("Cómo trabaja (independiente o empresa)");
+    } else if (seccion === "oficios") {
+      const categoriaIds = numeros("categoria");
+      if (categoriaIds.length === 0) return { ok: false, error: "Deja al menos un oficio." };
+      const validas = await db.select({ id: categorias.id }).from(categorias).where(and(inArray(categorias.id, categoriaIds), isNotNull(categorias.padreId)));
+      if (validas.length !== categoriaIds.length) return { ok: false, error: "Uno de los oficios no existe." };
+      const catsAntes = await db.select({ id: proveedorCategorias.categoriaId }).from(proveedorCategorias).where(eq(proveedorCategorias.proveedorId, id));
+      const quitados = catsAntes.map((c) => c.id).filter((c) => !categoriaIds.includes(c));
+      if (quitados.length > 0) {
+        const [huerfano] = await db.select({ nombre: serviciosProveedor.nombre }).from(serviciosProveedor).where(and(eq(serviciosProveedor.proveedorId, id), eq(serviciosProveedor.visible, true), inArray(serviciosProveedor.categoriaId, quitados))).limit(1);
+        if (huerfano) return { ok: false, error: `Para quitar ese oficio, primero cambia o quita el servicio «${huerfano.nombre}».` };
+      }
+      const principal = numeros("principal")[0] ?? null;
+      await reemplazarOficios(db, id, categoriaIds, principal);
+      cambios.push("Oficios");
+    } else if (seccion === "localidades") {
+      const localidadIds = numeros("localidad");
+      if (localidadIds.length === 0) return { ok: false, error: "Elige al menos una localidad." };
+      await db.transaction(async (tx) => {
+        await tx.delete(proveedorLocalidades).where(eq(proveedorLocalidades.proveedorId, id));
+        await tx.insert(proveedorLocalidades).values(localidadIds.map((localidadId) => ({ proveedorId: id, localidadId })));
+      });
+      cambios.push("Localidades donde trabajas");
+    } else if (seccion === "redes") {
+      const { redes, error: errorRedes } = redesDesdeFormulario((n) => String(formData.get(n) ?? ""));
+      if (errorRedes) return { ok: false, error: errorRedes };
+      await db.update(proveedores).set({ redesSociales: Object.keys(redes).length > 0 ? redes : null, updatedAt: new Date() }).where(eq(proveedores.id, id));
+      cambios.push("Redes sociales");
+    } else if (seccion === "identidad") {
+      const r = z
+        .object({
+          tipoDocumento: z.enum(["cc", "ce", "ppt", "nit"]).optional().or(z.literal("")),
+          documento: z.string().trim().regex(/^\d{5,15}$/, "El número de documento va sin puntos ni espacios.").optional().or(z.literal("")),
+          fechaNacimiento: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Revisa la fecha de nacimiento.").optional().or(z.literal("")),
+          direccion: z.string().trim().max(160, "La dirección admite hasta 160 caracteres.").optional(),
+          numeroMatricula: z.string().trim().max(30, "El número de matrícula admite hasta 30 caracteres.").optional(),
+        })
+        .safeParse(campos);
+      if (!r.success) return { ok: false, error: r.error.issues[0]?.message ?? "Revisa los datos." };
+      const d = r.data;
+      await db
+        .update(proveedores)
+        .set({
+          tipoDocumento: d.tipoDocumento || antes.tipoDocumento || null,
+          ...(d.documento ? protegerDocumento(d.documento) : {}),
+          fechaNacimiento: d.fechaNacimiento || null,
+          direccionNotificaciones: d.direccion || null,
+          numeroMatricula: d.numeroMatricula || null,
+          updatedAt: new Date(),
+        })
+        .where(eq(proveedores.id, id));
+      cambios.push("Identidad y verificación");
+    } else {
+      return { ok: false, error: "Sección no válida." };
+    }
+  } catch {
+    return { ok: false, error: "No pudimos guardar los cambios. Revisa los datos e intenta de nuevo." };
+  }
+
+  await guardarCompletitud(id);
+  await auditar({ actorId: actor.user.id, rol: actor.rol, accion: "perfil_editado_por_equipo", objetoTipo: "proveedor", objetoId: id, metadatos: { seccion, campos: cambios } });
+  await registrarEvento(id, "cambios", { campos: cambios });
+  if (formData.has("avisar")) await avisarPerfilEditado(id, cambios);
+  revalidatePath(ruta);
+  revalidatePath(`/${antes.slug}`);
+  revalidatePath("/admin", "layout");
+  return { ok: true, seccion };
+}
+
+/**
+ * B1 · Revela el número completo de documento de identidad (cifrado en reposo) SOLO a rol admin.
+ * Cada lectura queda en `auditoria` (`documento_leido`); nunca se renderiza en público ni se guarda en claro.
+ */
+export async function revelarDocumentoAdmin(formData: FormData): Promise<{ ok: true; numero: string } | { ok: false; error: string }> {
+  const actor = await exigirBackoffice();
+  if (!actor.roles.includes("admin")) return { ok: false, error: "Solo los administradores pueden ver el documento completo." };
+  const id = uuid.parse(texto(formData, "proveedorId"));
+  const [p] = await db.select({ cifrado: proveedores.documentoCifrado, tipo: proveedores.tipoDocumento }).from(proveedores).where(eq(proveedores.id, id)).limit(1);
+  if (!p || !p.cifrado) return { ok: false, error: "No hay número de documento registrado." };
+  let numero: string;
+  try {
+    numero = estaCifrado(p.cifrado) ? descifrar(p.cifrado) : p.cifrado;
+  } catch {
+    return { ok: false, error: "No pudimos leer el documento." };
+  }
+  await auditar({ actorId: actor.user.id, rol: actor.rol, accion: "documento_leido", objetoTipo: "proveedor", objetoId: id, metadatos: { tipo: p.tipo ?? null } });
+  return { ok: true, numero };
+}
+
+/** B1 · Quita la foto de perfil a nombre del proveedor (borra el archivo del bucket público). Solo admin. Queda en la auditoría. */
+export async function quitarFotoPerfilAdmin(formData: FormData) {
+  const actor = await exigirBackoffice();
+  if (!actor.roles.includes("admin")) return;
+  const id = uuid.parse(texto(formData, "proveedorId"));
+  const quitada = await quitarFotoPerfil(id);
+  if (quitada) await auditar({ actorId: actor.user.id, rol: actor.rol, accion: "foto_perfil_quitada_equipo", objetoTipo: "proveedor", objetoId: id });
+  const [p] = await db.select({ slug: proveedores.slug }).from(proveedores).where(eq(proveedores.id, id)).limit(1);
+  revalidatePath(`/admin/proveedores/${id}`);
+  if (p) revalidatePath(`/${p.slug}`);
 }

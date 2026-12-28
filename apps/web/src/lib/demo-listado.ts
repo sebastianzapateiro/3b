@@ -9,6 +9,21 @@ const NIVELES: NivelPerfil[] = ["verificado", "completo", "destacado"];
 const nivelDe = (n: number): NivelPerfil => NIVELES[n % 3] ?? "completo";
 const de = (lista: readonly string[], n: number) => lista[n % lista.length] ?? "";
 
+/**
+ * ¿Se muestran las tarjetas de muestra? `?demo=1` solo fuera de producción; en producción nunca,
+ * ni con el parámetro. En desarrollo sin base de datos se activa sola para no dejar la página vacía.
+ */
+export function modoDemo(param: string | undefined, enDesarrollo: boolean, hayBase: boolean): boolean {
+  return enDesarrollo && param !== "0" && (param === "1" || !hayBase);
+}
+
+/** Teléfono ficticio de la vista de muestra: el botón «Llamar» también se prueba en `?demo=1`. */
+export const TELEFONO_DEMO = "tel:+573000000000";
+
+/** `tel:` por slug para las tarjetas de muestra; nunca son números reales. */
+export const telefonosDemo = (slugs: string[]): Record<string, string> =>
+  Object.fromEntries([...new Set(slugs)].map((slug) => [slug, TELEFONO_DEMO]));
+
 const MUESTRA = [
   { oficio: "Plomería", servicio: "Reparación de fugas", detalle: "Incluye revisión de tuberías y llaves", precio: 60000, unidad: "visita" },
   { oficio: "Electricidad", servicio: "Instalación de tomacorrientes", detalle: "Certificada, con garantía de 3 meses", precio: 45000, unidad: "trabajo" },
@@ -18,6 +33,7 @@ const MUESTRA = [
   { oficio: "Construcción y remodelación", servicio: "Obra en casa", detalle: null, precio: null, unidad: "trabajo" },
   { oficio: "Pintura", servicio: "Pintura de apartamento", detalle: "Estuco, vinilo y acabados", precio: 25000, unidad: "metro2" },
   { oficio: "Transporte y mudanzas", servicio: "Mudanza dentro de Bogotá", detalle: "Camión, ayudantes y embalaje", precio: 180000, unidad: "trayecto" },
+  { oficio: "Mensajería", servicio: "Encomiendas y paquetes", detalle: "Documentos, encomiendas y paquetes; nunca personas", precio: null, unidad: "trayecto" },
 ] as const;
 
 const NOMBRES = ["Rubén Mantenimientos", "Sergio Zapata El Traductor", "Fabio Medina Arreglos", "Lucía Hogar Limpio", "Hernán Eléctricos", "Camila Pinturas", "Andrés Mudanzas Bogotá", "Doña Marta Aseo"];
@@ -42,6 +58,7 @@ export function proveedorDemo(n: number): ResultadoBusqueda {
     insignias: n % 2 === 0 ? [{ clave: "verificado", nombre: "Identidad verificada" }] : [],
     precioDesde: m.precio, atiendeUrgencias: n % 4 === 0, disponible24h: n % 5 === 0,
     precioVisita: m.unidad === "visita" ? m.precio : null, visitaAConvenir: n % 3 === 1, fotoPerfil: null,
+    serviciosOfrecidos: [m.oficio], serviciosEspecificos: [m.servicio], serviciosDetallados: [{ nombre: m.servicio, descripcion: m.detalle ?? null, oficio: m.oficio }], oficioPrincipal: m.oficio, descripcion: m.detalle ?? null,
   };
 }
 

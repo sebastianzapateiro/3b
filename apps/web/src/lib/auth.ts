@@ -69,7 +69,7 @@ export const auth = betterAuth({
     // El registro genera la clave en el servidor (/api/v1/registro) y nadie la ve: el ingreso es por enlace mágico.
     // Se conserva para cuentas del backoffice (clave + TOTP) y para recuperación, no como método habitual.
     minPasswordLength: 8,
-    requireEmailVerification: true,
+    requireEmailVerification: false,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
       void enviarCorreo({ para: user.email, ...recuperarClave({ nombre: user.name, url }) });
@@ -78,7 +78,7 @@ export const auth = betterAuth({
   emailVerification: {
     sendOnSignUp: true,
     sendOnSignIn: true,
-    autoSignInAfterVerification: false, // tras confirmar vuelve a /ingreso?verificado=1
+    autoSignInAfterVerification: true, // entra al panel inmediatamente tras confirmar correo
     sendVerificationEmail: async ({ user, url }) => {
       void enviarCorreo({ para: user.email, ...confirmarCorreo({ nombre: user.name, url }) });
     },

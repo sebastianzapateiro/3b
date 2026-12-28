@@ -10,7 +10,7 @@ import { db, schema } from "@las3b/db";
 export function telefonoParaLlamar(whatsapp: string | null | undefined): string | null {
   const digitos = (whatsapp ?? "").replace(/\D/g, "");
   if (!digitos) return null;
-  return digitos.startsWith("57") ? `+${digitos}` : `+57${digitos}`;
+  return digitos.startsWith("57") ? `tel:+${digitos}` : `tel:+57${digitos}`;
 }
 
 /** Trae los `tel:` de los slugs de una ficha. Si falla la base, los botones de llamada simplemente no salen. */

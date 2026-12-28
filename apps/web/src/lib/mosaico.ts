@@ -30,6 +30,7 @@ export const TEMAS: Record<ClaveTile, Tema> = {
   "mascotas-y-veterinaria": { desde: "#6B4E00", hasta: "#D9A62E", foto: { src: "/fotos/mascotas.jpg", alt: "Dos personas trabajando juntas dentro de una casa" }, textoSinFoto: "blanco", pildora: "#6B4E00" },
   "servicios-profesionales": { desde: "#1B2623", hasta: "#5C6B66", foto: { src: "/fotos/profesionales.jpg", alt: "Hombre trabajando con un portátil y una tableta en su sala" }, textoSinFoto: "blanco", pildora: "#1B2623" },
   "mecanica-y-talleres": { desde: "#2E3A59", hasta: "#7C8DB5", foto: { src: "/fotos/mecanica.jpg", alt: "Mano de un técnico con un destornillador revisando un tomacorriente" }, textoSinFoto: "blanco", pildora: "#2E3A59" },
+  "cursos-y-capacitaciones": { desde: "#C99400", hasta: "#F8D970", foto: { src: "/fotos/clases.jpg", alt: "Un profesor y un estudiante en una clase" }, textoSinFoto: "tinta", pildora: "#6B4E00" },
 };
 
 /** Si aparece una categoría nueva sin tema, se ve con este degradado neutro hasta que se le asigne uno. */

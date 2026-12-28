@@ -11,7 +11,7 @@ type Roles = { proveedor: boolean; backoffice: boolean };
 /** Ingresar o menú de la persona con sesión: Mi cuenta, Panel de proveedor y Cerrar sesión (todo en un solo desplegable). */
 export function MenuUsuario({ compacto = false }: { compacto?: boolean }) {
   const router = useRouter();
-  const { data, isPending } = authClient.useSession();
+  const { data } = authClient.useSession();
   const [roles, setRoles] = useState<Roles>({ proveedor: false, backoffice: false });
   const usuarioId = data?.user.id;
 
@@ -23,8 +23,7 @@ export function MenuUsuario({ compacto = false }: { compacto?: boolean }) {
       .catch(() => {});
   }, [usuarioId]);
 
-  if (isPending) return <span className="h-11 w-24" aria-hidden="true" />;
-
+  // Mientras se consulta la sesión se muestra «Ingreso proveedores» (la mayoría llega sin sesión): así sale con el HTML y no aparece tarde.
   if (!data?.user) {
     if (compacto) {
       return (

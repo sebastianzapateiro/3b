@@ -3,9 +3,10 @@
  * entra directo a /panel, donde completa las tareas pendientes y envía a revisión.
  * Para el proveedor con sesión. Los datos de identidad nunca salen en público (regla 1).
  */
+import { reemplazarOficios } from "@/lib/oficio-principal";
 import { guardarOrigen, origenDeCabeceras, registrarEvento } from "@/lib/actividad";
 import { cache } from "react";
-import { and, count, eq, inArray, isNotNull, asc, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNotNull, asc, sql } from "drizzle-orm";
 import { z } from "zod";
 import { consultar, db, protegerDocumento, schema } from "@las3b/db";
 import { normalizarWhatsapp, slugSchema, sugerirSlug, SLUGS_RESERVADOS } from "@las3b/shared";
@@ -35,12 +36,18 @@ export async function crearBorrador(usuario: { id: string; name?: string | null;
   const nombre = usuario.name?.trim() || usuario.email.split("@")[0]!;
   // Los oficios elegidos al crear la cuenta: solo los que existen y están activos, máximo 3 (los servicios van dentro de ellos).
   const slugs = [...new Set(oficioSlugs)].slice(0, 3);
-  const validas = slugs.length > 0 ? await db.select({ id: categorias.id }).from(categorias).where(and(inArray(categorias.slug, slugs), isNotNull(categorias.padreId), eq(categorias.activa, true))) : [];
+  const validas = slugs.length > 0 ? await db.select({ id: categorias.id, slug: categorias.slug }).from(categorias).where(and(inArray(categorias.slug, slugs), isNotNull(categorias.padreId), eq(categorias.activa, true))) : [];
   // Dirección automática con el modelo de la plataforma: el nombre («clemencia-rojas»), con número si ya existe. El oficio va en la URL pública (/nombre/oficio).
   const direccion = await slugLibre(sugerirSlug(nombre));
-  const [p] = await db.select().from(proveedores).where(eq(proveedores.usuarioId, usuario.id)).limit(1);
+  const [p] = await db
+    .insert(proveedores)
+    .values({ usuarioId: usuario.id, estado: "borrador", nombrePublico: nombre, slug: direccion, whatsapp: normalizarWhatsapp(usuario.telefono ?? "") ?? "" })
+    .onConflictDoNothing({ target: proveedores.usuarioId })
+    .returning({ id: proveedores.id });
   if (p) {
-    if (validas.length > 0) await db.insert(proveedorCategorias).values(validas.map((c) => ({ proveedorId: p.id, categoriaId: c.id }))).onConflictDoNothing();
+    // El primer oficio que escogió queda como principal (su URL /nombre/oficio).
+    const primero = slugs.map((s) => validas.find((v) => v.slug === s)).find(Boolean)?.id;
+    if (validas.length > 0) await reemplazarOficios(db, p.id, validas.map((c) => c.id), primero);
     await guardarCompletitud(p.id);
     // Origen (UTM) del primer ingreso y aviso al fundador (B1). Ninguno de los dos puede frenar el registro.
     await guardarOrigen(p.id, origenDeCabeceras(cabeceras));
@@ -52,17 +59,15 @@ export async function crearBorrador(usuario: { id: string; name?: string | null;
   return otro!.id;
 }
 
-/** A dónde entra el proveedor al panel tras crear su cuenta: con el perfil recién creado (borrador, sin servicios)
- *  lo siguiente es crear sus servicios; en cualquier otro caso, al Resumen.
- */
+/** A dónde entra el proveedor al panel tras crear su cuenta: vista interna del perfil en borrador. */
 export async function rutaInicialProveedor(usuarioId: string): Promise<string> {
-  const [p] = await db.select().from(proveedores).where(eq(proveedores.usuarioId, usuarioId)).limit(1);
+  const [p] = await db
+    .select({ id: proveedores.id, estado: proveedores.estado })
+    .from(proveedores)
+    .where(eq(proveedores.usuarioId, usuarioId))
+    .limit(1);
   if (!p || p.estado !== "borrador") return "/panel";
-  const [cats, servs] = await Promise.all([
-    db.select({ n: count() }).from(proveedorCategorias).where(eq(proveedorCategorias.proveedorId, p.id)),
-    db.select({ n: count() }).from(serviciosProveedor).where(eq(serviciosProveedor.proveedorId, p.id)),
-  ]);
-  return (cats[0]?.n ?? 0) > 0 && (servs[0]?.n ?? 0) === 0 ? "/panel/alta?bienvenida=1#servicios" : "/panel?bienvenida=1";
+  return "/panel?bienvenida=1";
 }
 
 /** Cuentas con el rol «proveedor» que no tienen perfil (por ejemplo, las que el equipo creó desde «Crear usuario»):
@@ -146,7 +151,8 @@ export async function oficiosDisponibles() {
 export async function negocioEditable(proveedorId: string) {
   const [oficios, elegidos] = await Promise.all([
     oficiosDisponibles(),
-    db.select({ id: proveedorCategorias.categoriaId }).from(proveedorCategorias).where(eq(proveedorCategorias.proveedorId, proveedorId)),
+    // El principal primero: el formulario muestra el primero como «Oficio principal».
+    db.select({ id: proveedorCategorias.categoriaId }).from(proveedorCategorias).where(eq(proveedorCategorias.proveedorId, proveedorId)).orderBy(desc(proveedorCategorias.principal)),
   ]);
   return { oficios, elegidos: new Set(elegidos.map((e) => e.id)) };
 }
@@ -190,8 +196,7 @@ export async function guardarNegocio(proveedor: { id: string; estado: string }, 
 
   await db.transaction(async (tx) => {
     await tx.update(proveedores).set({ ...r.data, updatedAt: new Date() }).where(eq(proveedores.id, proveedor.id));
-    await tx.delete(proveedorCategorias).where(eq(proveedorCategorias.proveedorId, proveedor.id));
-    await tx.insert(proveedorCategorias).values(categoriaIds.map((categoriaId) => ({ proveedorId: proveedor.id, categoriaId }))).onConflictDoNothing();
+    await reemplazarOficios(tx, proveedor.id, categoriaIds, categoriaIds[0]);
   });
   await guardarCompletitud(proveedor.id);
   await registrarEvento(proveedor.id, "cambios", { campos: ["oficios", "tipo de trabajo", "dirección de la página"] });

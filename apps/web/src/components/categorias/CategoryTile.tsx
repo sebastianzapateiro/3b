@@ -43,7 +43,8 @@ export function CategoryTile({ tile, prioridad = false, carrusel = false }: { ti
       <span className="pointer-events-none relative z-10 flex flex-col gap-1.5">
         {tile.etiqueta && <span className="text-xs font-bold uppercase tracking-[.14em] opacity-90">{tile.etiqueta}</span>}
         <b className={`font-display font-extrabold leading-[1.05] ${grande ? "text-[28px]" : "text-[23px]"}`}>{tile.nombre}</b>
-        <span className="line-clamp-1 text-[13px] opacity-90 min-[600px]:line-clamp-2">
+        {/* Dos líneas también en móvil: así el tercer oficio del tile (p. ej. Mensajería) no queda oculto. */}
+        <span className="line-clamp-2 text-[13px] opacity-90">
           {tile.oficios.map((oficio, i) => (
             <Fragment key={oficio.slug}>
               {i > 0 && <span aria-hidden="true"> · </span>}

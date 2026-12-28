@@ -8,7 +8,8 @@ export const INSIGNIAS_FILTRO = ["verificado", "formalizado", "certificado", "ap
 export type InsigniaFiltro = (typeof INSIGNIAS_FILTRO)[number];
 
 /** `relevancia` es el orden por defecto (nivel del perfil y luego reseñas); `calificacion` solo se ofrece con proveedores de 3+ reseñas. */
-export const ORDENES = ["relevancia", "calificacion", "resenas", "precio"] as const;
+// `recientes` = más recientes (proveedores.createdAt / servicio más nuevo); solo se ofrecen `calificacion`/`resenas` con datos reales (`RESENAS_MINIMAS`).
+export const ORDENES = ["relevancia", "recientes", "calificacion", "resenas", "precio"] as const;
 export type Orden = (typeof ORDENES)[number];
 
 /** Topes del filtro «Precio de la visita» (COP). Para cambiarlos basta editar esta lista: la interfaz se arma sola. */
@@ -36,13 +37,16 @@ export type VisitaFiltro = "" | "convenir" | `${number}`;
 export const pesos = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
 export const etiquetaTope = (tope: number) => `Hasta ${pesos.format(tope)}`;
 
-/** El chip «Verificado para trabajar con niños» solo aplica en Clases y refuerzo y en Recreacionistas. */
+/** El chip «Verificado para trabajar con niños» solo aplica en sectores educativos: Clases y refuerzo y Recreacionistas lo tienen siempre; en el nuevo sector de Cursos y capacitaciones aplica solo a los oficios que lo exigen (p. ej. refuerzo escolar). */
 export function aplicaNinos(categoria: string | undefined): boolean {
   if (!categoria) return false;
   if (categoria === "clases-y-refuerzo") return true;
   if (categoria === "recreacionistas") return true;
   const oficio = TODAS_LAS_SUBCATEGORIAS.find(({ sub }) => sub.slug === categoria);
-  return oficio?.padre.slug === "clases-y-refuerzo" && Boolean(categoriaPorSlug("clases-y-refuerzo"));
+  const sector = oficio?.padre.slug;
+  if (sector === "clases-y-refuerzo") return true;
+  if (sector === "cursos-y-capacitaciones") return oficio?.sub.exigeInsigniaMenores ?? false;
+  return false;
 }
 
 /** Reseñas verificadas mínimas para mostrar «Calificación» y «Mejor calificados». */
@@ -98,5 +102,41 @@ export function paramsDesdeValores(v: ValoresFiltros, base?: URLSearchParams): U
   if (v.hoy) p.set("hoy", "1");
   if (v.h24) p.set("h24", "1");
   for (const t of v.tambien) p.append("tambien", t);
+  return p;
+}
+
+/** Parámetros del panel con la ubicación elegida en la hoja móvil (sin perder búsqueda ni filtros). */
+export function paramsConLocalidad(v: ValoresFiltros, base: URLSearchParams | string, localidad: string): URLSearchParams {
+  const p = paramsDesdeValores(v, new URLSearchParams(base));
+  p.delete("mostrar");
+  if (localidad) p.set("localidad", localidad);
+  else p.delete("localidad");
+  return p;
+}
+
+/** Valores especiales del selector combinado «Ordenar» de `/proveedores` para cambiar de vista. */
+export const VISTA_SERVICIOS = "vista:servicios";
+export const VISTA_PROVEEDORES = "vista:proveedores";
+
+/**
+ * Aplica una elección del selector «Ordenar» conservando los filtros actuales:
+ * `Proveedores` cambia la vista; `Servicios` o cualquier criterio de orden vuelven a la vista de servicios.
+ */
+export function paramsSelectorOrden(base: URLSearchParams | string, valor: string): URLSearchParams {
+  const p = new URLSearchParams(base);
+  p.delete("pagina");
+  p.delete("mostrar");
+  if (valor === VISTA_PROVEEDORES) {
+    p.set("vista", "proveedores");
+    p.delete("orden");
+  } else if (valor === VISTA_SERVICIOS) {
+    p.delete("vista");
+    p.delete("orden");
+  } else {
+    // Un criterio de orden de servicios restaura esa vista sin romper los filtros.
+    p.delete("vista");
+    if (valor === "relevancia") p.delete("orden");
+    else p.set("orden", valor);
+  }
   return p;
 }

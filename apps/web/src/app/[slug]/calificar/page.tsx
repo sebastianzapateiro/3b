@@ -1,13 +1,23 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { CODIGO_VALIDO } from "@/lib/calificacion";
 import { CRITERIOS, contactoPorCodigo, contactoSinResena, proveedorPorSlug, yaCalifico } from "@/lib/resenas";
 import { calificarProveedor } from "./actions";
+import { meta } from "@/lib/seo";
 
 /** P5 · Calificar a un proveedor (CU-20). Mockup: docs/mockups/Calificar.md. */
-export const metadata = { title: "Calificar a este proveedor", robots: { index: false, follow: false } };
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  return meta({
+    titulo: "Calificar a este proveedor",
+    descripcion: "Califica a un proveedor que contactaste por LasTresB.",
+    ruta: `/${slug}/calificar`,
+    noindex: true,
+  });
+}
 export const dynamic = "force-dynamic";
 
 const aviso = "rounded-[18px] p-4 text-[15px] leading-normal";

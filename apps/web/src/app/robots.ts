@@ -2,11 +2,12 @@ import type { MetadataRoute } from "next";
 import { absoluta, INDEXABLE } from "@/lib/seo";
 
 /**
- * Rutas que Google no debe rastrear: el backoffice, la API y las zonas con sesión (panel y cuenta), que solo devuelven un
- * redireccionamiento al ingreso. Las pantallas públicas que no queremos en el índice (ingreso, formularios, calificar, resultados
- * filtrados) NO se bloquean aquí: llevan `noindex` y Google solo puede leer esa directiva si puede rastrearlas.
+ * Rutas que Google no debe rastrear: el backoffice, la API, las zonas con sesión (panel y cuenta), que solo devuelven un
+ * redireccionamiento al ingreso, y la variante de muestra `?demo=1` (solo existe en desarrollo y nunca se enlaza en producción;
+ * además la página lleva `noindex`). Las demás pantallas públicas que no queremos en el índice (ingreso, formularios, calificar,
+ * resultados filtrados) NO se bloquean aquí: llevan `noindex` y Google solo puede leer esa directiva si puede rastrearlas.
  */
-export const RUTAS_BLOQUEADAS = ["/admin", "/api/", "/panel", "/cuenta"];
+export const RUTAS_BLOQUEADAS = ["/admin", "/api/", "/panel", "/cuenta", "/*?demo=1"];
 
 /**
  * Rastreadores de IA que se invitan expresamente (buscadores con IA y asistentes): OpenAI (GPTBot, OAI-SearchBot, ChatGPT-User),

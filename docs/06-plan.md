@@ -83,12 +83,12 @@ Definición de terminado para todas: `pnpm typecheck` y `pnpm build` pasan, la p
 > - **Dirección de la página:** se genera sola con el nombre público (`clemencia-rojas`, con número si ya existe), al crear la cuenta y en el alta asistida (`SlugSugerido`). La URL pública es `/nombre/oficio` (decisión del dueño, 6 nov). Sin localidad ni oficio dentro del slug. *Confirmar con Sebastián* (el slug es suyo).
 > - **/proveedores:** reemplaza a /buscar y /categorias (301). Dos vistas, «Por servicios» (la de entrada) y «Por proveedores» (`?vista=proveedores`); la ubicación exacta fuerza la vista por proveedores. El Home muestra perfiles reales (`lib/destacados.ts`) o los de ejemplo fuera de producción.
 > - **Catálogo:** «Instalación de cortinas» y «Instalación de mallas para balcón» (antes «Cortinas y persianas» y «Mallas de seguridad y balcón»), con SEO reforzado; los slugs no cambian. *Pendiente:* `pnpm db:seed`.
-> - **Contacto y redes:** Instagram `@lastresb.bogota3` y `contactolastresb@lastresb.com.co` en el pie, Contacto y datos estructurados (`MARCA` en `packages/shared/src/marca.ts`).
+> - **Contacto y redes:** Instagram `@lastresb.bogota` y `contactolastresb@lastresb.com.co` en el pie, Contacto y datos estructurados (`MARCA` en `packages/shared/src/marca.ts`).
 > - **Fotos del Home:** las 10 categorías del carrusel tienen foto (`public/fotos`, créditos en `CREDITOS.md`). *Provisionales:* acarreos, mecánica y mascotas (el banco no tiene fotos de esos temas): reemplazar.
 > - **Ayuda para proveedores:** botón flotante, panel y solicitudes en `/admin/solicitudes-ayuda`; conteo de clics (`ClicsAnalitica`, `NEXT_PUBLIC_GTM_ID`). Migración `0018` aplicada (5 nov) y Tag Manager `GTM-P3DSRWVH` configurado (6 nov).
 > - **Pendientes de producción:** `pnpm db:seed` (nombres nuevos del catálogo; sin confirmar si ya se corrió), perfiles sin perfil de proveedor (botón en `/admin/usuarios`). Migraciones hasta `0020` ya aplicadas (6 nov).
 > - **Servicios «Otro servicio»:** se publican al instante (`servicios_proveedor.visible = true`), sin revisión ni marca de que fueron escritos a mano. *Por decidir con el dueño:* revisión previa o cola posterior en `/admin/moderacion` (y desde ahí sumarlos a `serviciosSugeridos`).
-> - **Alta asistida (6 nov):** la dirección escrita a mano se normaliza en el servidor (antes salía «Solo minúsculas, números y guiones…» y se perdía el formulario). *Pendiente:* conservar los datos cuando hay un error de validación.
+> - **Alta asistida (6 nov):** la dirección escrita a mano se normaliza en el servidor (antes salía «Solo minúsculas, números y guiones…» y se perdía el formulario). **Hecho (30 nov):** un error de validación ya no borra lo escrito: `crearProveedorAsistido` devuelve `{ error }` y `components/admin/FormularioAltaAsistida.tsx` envía sin recargar y muestra el aviso arriba. Sin probar en pantalla.
 >
 > **Cambio (5 nov 2026): registro solo para proveedores, en dos tiempos.** `/ingreso` ya no pregunta «¿Cómo quieres usar LasTresB?»: es el ingreso y registro de proveedores. El registro de cliente solo aparece si se llega a calificar un servicio (`destino` = `/…/calificar`), porque la reseña exige cuenta; los clientes dejan nombre y WhatsApp al contactar al proveedor («Escríbele a …»). **Registro básico:** nombre público, correo, WhatsApp, clave y 1 a 3 oficios (`oficios` viaja en el registro; `lib/auth.ts` lo exige y `crearBorrador` los guarda). Con eso queda creado el perfil (borrador) y lo siguiente es **crear los servicios** (`rutaInicialProveedor` → `/panel/servicios?bienvenida=1`); luego el resto del perfil. Tareas en este orden: contacto, oficios, servicios, cómo trabaja y su página, localidades, identidad, y lo opcional. Mientras falte cualquier paso (opcionales incluidos), el panel de un proveedor ya enviado o publicado muestra la franja «Tu perfil está al N %. Complétalo…». Faltan: ayuda para inscripción (`solicitudes_ayuda_inscripcion`, botón flotante, B7); migración `0018` aplicada el 5 nov 2026.
 >
@@ -140,11 +140,11 @@ Todo lo anterior (SEO del 10 nov, Cómo funciona, alta de una página y tarjetas
 
 **Sigue pendiente, en este orden:**
 
-1. Probar `/panel/alta` en pantalla con una cuenta en borrador: autoguardado campo por campo, identidad (que no se borre), servicios, fotos y documentos, y el envío a revisión.
+1. ~~Probar `/panel/alta` en pantalla.~~ Hecho el 6 dic 2026 en una base desechable con Storage simulado; no probado: Google, móvil ni Supabase Storage real.
 2. SEO: revisar un proveedor real con varios oficios (canonical de las URL secundarias hacia la principal) y enviar el sitemap en Search Console y Bing.
 3. GA4: marcar `contacto_proveedor` y `registro_proveedor` como eventos clave y publicar el contenedor en Tag Manager.
 4. Decidir la revisión de los servicios «Otro servicio» (previa o posterior).
-5. Alta asistida: conservar lo escrito cuando hay un error de validación.
+5. ~~Alta asistida: conservar lo escrito cuando hay un error de validación.~~ Hecho el 30 nov (falta probar en pantalla).
 
 ## Ajustes de SEO técnico, 28 nov 2026
 
@@ -186,6 +186,14 @@ Todo lo anterior (SEO del 10 nov, Cómo funciona, alta de una página y tarjetas
 - **Pruebas:** `lib/mosaico.test.ts` exige Mensajería entre los oficios visibles del tile de Acarreos; `lib/seo-oficios.test.ts` exige el `detalle`, el «nunca personas» en la introducción, que la introducción no ofrezca un servicio prohibido y que el aviso nombre el límite.
 - **Validación:** `pnpm typecheck` (4 paquetes) y `pnpm test` (156 pruebas) pasan. Sin rutas ni esquema nuevos. *Pendiente:* build de producción (había un servidor usando `apps/web/.next`) y probar en pantalla con base conectada los conteos y el catálogo; `pnpm db:seed` sigue pendiente para reflejar el nuevo orden de Mensajería en la base.
 
+## Banner y promoción de proveedores, 29 nov 2026
+
+- **Banner del Home (`app/page.tsx`):** franja baja dentro de «Explora por categoría», en verde bosque con borde y botón mostaza. Badge «Para proveedores · Bogotá», título «¿Ofreces un oficio o servicio en Bogotá?», subtítulo «Recibe clientes directo en tu WhatsApp sin comisiones.» y botón «Inscribirme gratis →» a `/ingreso`. En escritorio es una sola fila (`md:flex-row md:items-center md:justify-between`); en móvil se apila sin crecer de más.
+- **Promoción en `/proveedores`:** `components/PromoProveedores.tsx` (borde punteado verde, fondo crema, botón verde) con el copy «¿Trabajas en este oficio en Bogotá?» y «Crear mi perfil gratis →». `lib/promocion-listado.ts` la intercala después de cada 9 fichas y solo si hay al menos 9 resultados; `lib/promocion-listado.test.ts` cubre 8, 9, 10 y 18 fichas.
+- **Limpieza del Home:** se quitó la tira secundaria «Oficios en Bogotá» (duplicaba el catálogo de «Explora por categoría») y sus imports. El `<h1>` completo, el buscador de una línea y la aclaración de Mensajería se mantienen; `/proveedores` conserva la tarjeta promocional sin tocar los filtros ni los conteos. En `CategoryTile` la línea de oficios pasa a dos líneas también en móvil (antes `line-clamp-1`), para que el tercer oficio —Mensajería en Acarreos— se vea.
+- **Cierre de los 4 detalles de auditoría:** ya estaban resueltos en el código y se verificaron sin cambios: avatar único con `getAvatarInfo` en `TarjetaResultado`, `TarjetaServicio` y `PerfilProveedor`; teléfonos normalizados desde `telefonosPorSlugs` y botón «Llamar» junto a «WhatsApp»; sin `{false && …}` ni `<form className="hidden">` en `/proveedores`; títulos de trabajos capitalizados con `capitalizar` y respaldo accionable en `descripcionProblema`.
+- **Validación:** `pnpm typecheck` y `pnpm test` (160 pruebas) pasan. Comprobado en `pnpm dev` (480 px): banner visible con su copy, sin la tira «Oficios en Bogotá», y la promoción después de 9 fichas en `/proveedores?demo=1`. *Pendiente:* build de producción (hay un servidor usando `apps/web/.next`) y revisar el banner y la promoción en escritorio.
+
 ## [x] 8. Páginas legales `/terminos`, `/privacidad`, `/reclamos`
 
 > **Hecha (oct 2026):** además `/cookies`, `/terminos-proveedores`, `/resenas`, `/retiro-de-contenido`, `/reportar`. Pendiente: textos definitivos de Drive.
@@ -202,3 +210,7 @@ Todo lo anterior (SEO del 10 nov, Cómo funciona, alta de una página y tarjetas
 - B2–B8 restantes según mockups `BO_Moderacion`, `BO_Usuarios`, `BO_Catalogo`, `BO_Cumplimiento`, `BO_Auditoria`.
 - Regla de reputación → `en_revision` (CU-01/estados), automatizaciones en n8n.
 - App Expo (fase 2), consumiendo solo `/api/v1`.
+
+## Vista visual unificada del proveedor en admin (Paso 2), 2 dic 2026
+
+- `/admin/proveedores/[id]` reusa `VistaUnificadaProveedor` + `Cajon` con la estructura/estilos de `VistaInternaPerfil`; edición por sección con guardado inmediato reutilizando acciones admin existentes + `guardarSeccionAdmin` (solo admin, zod, auditoría `perfil_editado_por_equipo`, sin romper reglas de seguridad); barra de control admin `BarraAdminProveedor` (estado, `emailVerified`, identidad/RUT + `documento_leido`, notas internas/historial, «Aprobar y publicar» `aprobarProveedor`, «Rechazar» con cajón `rechazarProveedor`, enlace pública); foto de perfil admin (`CargaFotoPerfilAdmin` + `/api/v1/admin/proveedores/[id]/foto-perfil(+/subida)`); `OfreceYDonde` extendido (`oficiosIniciales`, `localidadesIniciales`, `conPrimerServicio`, `conLocalidades`); `CargaFotoPerfil` con `subidaUrl`/`confirmarUrl`/`camposQuitar`; `/admin/aprobaciones` y nueva lista `/admin/proveedores` abren directo la vista unificada. `pnpm typecheck`, `pnpm test` (172) y `pnpm build` pasan.

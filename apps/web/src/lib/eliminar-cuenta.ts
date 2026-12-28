@@ -8,12 +8,12 @@
  * - Modo fuerza: ignora las restricciones de historial y borra el usuario 100%, liberando su correo para reutilización.
  * Quién tiene historial lo decide la base: si al borrar alguna llave foránea lo impide, se bloquea.
  */
-import { eq } from "drizzle-orm";
+import { eq, or } from "drizzle-orm";
 import { db, schema } from "@las3b/db";
 import { borrarObjetos } from "@/lib/almacenamiento";
 import { parametro } from "@/lib/parametros";
 
-const { user, session, account, twoFactor, usuarioRoles, verification, proveedores, documentos, portafolioFotos, consentimientos } = schema;
+const { user, session, account, twoFactor, usuarioRoles, verification, proveedores, documentos, portafolioFotos, consentimientos, contactos } = schema;
 
 export type ResultadoEliminacion = { modo: "borrada" | "bloqueada"; correo: string; conservarHasta?: Date; force?: boolean };
 
@@ -39,6 +39,11 @@ export async function eliminarCuenta(usuarioId: string, force: boolean = false):
         const [prov] = await tx.select({ id: proveedores.id, estado: proveedores.estado }).from(proveedores).where(eq(proveedores.usuarioId, usuarioId)).limit(1);
         let privados: string[] = [];
         let publicos: string[] = [];
+        // 1) Limpiar contactos que referencien al proveedor o al usuario antes de borrar nada
+        // Si hay proveedor asociado, limpiamos los contactos por proveedorId; siempre limpiamos los de compradorId
+        await tx.delete(contactos).where(
+          prov ? or(eq(contactos.proveedorId, prov.id), eq(contactos.compradorId, usuarioId)) : eq(contactos.compradorId, usuarioId)
+        );
         if (prov) {
           privados = (await tx.select({ r: documentos.rutaPrivada }).from(documentos).where(eq(documentos.proveedorId, prov.id))).map((d) => d.r);
           publicos = (await tx.select({ r: portafolioFotos.ruta, m: portafolioFotos.rutaMiniatura }).from(portafolioFotos).where(eq(portafolioFotos.proveedorId, prov.id)))

@@ -50,8 +50,17 @@ jobs:
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
         run: |
+          # Un corte de red entre GitHub y el VPS (30 nov 2026) tumbó un despliegue: se espera a que el puerto 22
+          # responda (hasta ~5 min) antes de conectar. Solo se prueba el puerto: la llave de despliegue ejecuta
+          # desplegar.sh con cualquier comando, así que un «ssh … true» desplegaría.
+          for i in $(seq 1 10); do
+            nc -z -w 10 "$VPS_HOST" 22 && break
+            echo "El VPS no responde en el puerto 22 (intento $i de 10); reintento en 20 s"
+            [ "$i" = 10 ] && exit 1
+            sleep 20
+          done
           git archive --format=tar HEAD | ssh -i ~/.ssh/despliegue -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-            -o ServerAliveInterval=30 "despliegue@$VPS_HOST" "$GITHUB_SHA"
+            -o ConnectTimeout=30 -o ConnectionAttempts=3 -o ServerAliveInterval=30 "despliegue@$VPS_HOST" "$GITHUB_SHA"
       - name: Comprobar www
         run: |
           for i in $(seq 1 10); do

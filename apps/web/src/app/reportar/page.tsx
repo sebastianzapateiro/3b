@@ -3,8 +3,14 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@las3b/db";
 import { MOTIVOS_REPORTE } from "@/lib/reportes";
 import { reportarContenido } from "./actions";
+import { meta } from "@/lib/seo";
 
-export const metadata = { title: "Reportar contenido", robots: { index: false, follow: false } };
+export const metadata = meta({
+  titulo: "Reportar contenido",
+  descripcion: "Reporta un perfil o una reseña en LasTresB para que el equipo lo revise.",
+  ruta: "/reportar",
+  noindex: true,
+});
 export const dynamic = "force-dynamic";
 
 const campo = "h-12 w-full rounded-xl border-[1.5px] border-borde-campo bg-white px-3 text-base";

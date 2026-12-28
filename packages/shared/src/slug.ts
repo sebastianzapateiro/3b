@@ -35,15 +35,24 @@ export function sugerirSlug(nombre: string, localidad?: string): string {
 /** Segmento de URL de un oficio: «Aseo y limpieza» → «aseo-y-limpieza». */
 export const segmentoOficio = (nombreOficio: string): string => sugerirSlug(nombreOficio);
 
-/** Oficio principal de la página: el primero por orden alfabético del segmento (estable aunque cambie el orden de guardado). */
-export const oficioPrincipal = (nombresOficio: string[]): string | undefined => [...nombresOficio].sort((a, b) => segmentoOficio(a).localeCompare(segmentoOficio(b)))[0];
+/**
+ * Oficio principal de la página: el que eligió el proveedor o el equipo (`proveedor_categorias.principal`) si sigue entre sus oficios;
+ * si no hay elegido, el primero por orden alfabético del segmento (estable aunque cambie el orden de guardado).
+ */
+export const oficioPrincipal = (nombresOficio: string[], elegido?: string | null): string | undefined =>
+  elegido && nombresOficio.includes(elegido) ? elegido : [...nombresOficio].sort((a, b) => segmentoOficio(a).localeCompare(segmentoOficio(b)))[0];
+
+/** Oficios con el principal primero y los demás en su orden: así el título, la descripción y la vista previa empiezan por él. */
+export const ordenarOficios = (nombresOficio: string[], elegido?: string | null): string[] => {
+  const principal = oficioPrincipal(nombresOficio, elegido);
+  return principal ? [principal, ...nombresOficio.filter((n) => n !== principal)] : [...nombresOficio];
+};
 
 /**
  * URL PRINCIPAL de un proveedor: la única que se indexa (canonical y sitemap). Las URLs de sus otros oficios (/nombre/otro-oficio)
- * siguen funcionando con el mismo contenido, pero su canonical apunta a esta. Hoy el oficio principal es el primero alfabético
- * (no hay un campo que lo defina; ver docs/06-plan.md).
+ * siguen funcionando con el mismo contenido, pero su canonical apunta a esta. Usa el oficio principal (ver `oficioPrincipal`).
  */
-export const rutaPrincipalProveedor = (slug: string, nombresOficio: string[]): string => rutaProveedor(slug, oficioPrincipal(nombresOficio));
+export const rutaPrincipalProveedor = (slug: string, nombresOficio: string[], elegido?: string | null): string => rutaProveedor(slug, oficioPrincipal(nombresOficio, elegido));
 
 /** URL estándar de la página de un proveedor: /nombre-del-proveedor/oficio (p. ej. /clemencia-rojas/aseo-y-limpieza). */
 export const rutaProveedor = (slug: string, nombreOficio?: string): string => (nombreOficio ? `/${slug}/${segmentoOficio(nombreOficio)}` : `/${slug}`);

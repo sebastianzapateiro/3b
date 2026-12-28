@@ -6,7 +6,7 @@
 import { config } from "dotenv";
 config({ path: "../../.env" });
 
-import { aMarkdown, CATEGORIAS, LOCALIDADES_BOGOTA, PARAMETROS, POLITICAS_VERSIONADAS } from "@las3b/shared";
+import { aMarkdown, CATEGORIAS, LOCALIDADES_BOGOTA, ZONAS_CARTAGENA, PARAMETROS, POLITICAS_VERSIONADAS } from "@las3b/shared";
 
 const INSIGNIAS = [
   { clave: "verificado", nombre: "Verificado", vigenciaMeses: null },
@@ -40,7 +40,10 @@ async function main() {
 
   await db
     .insert(localidades)
-    .values(LOCALIDADES_BOGOTA.map((l) => ({ numero: l.numero, nombre: l.nombre, slug: l.slug })))
+    .values([
+      ...LOCALIDADES_BOGOTA.map((l) => ({ numero: l.numero, nombre: l.nombre, slug: l.slug })),
+      ...ZONAS_CARTAGENA.map((l) => ({ numero: l.numero, nombre: l.nombre, slug: l.slug, ciudad: "cartagena", esBogota: false })),
+    ])
     .onConflictDoNothing({ target: localidades.slug });
 
   await db.insert(insignias).values(INSIGNIAS).onConflictDoNothing({ target: insignias.clave });

@@ -3,7 +3,7 @@ import { oficioPrincipal, REDES, rutaProveedor, type ClaveRed } from "@las3b/sha
 import { avatarClass, getAvatarInfo } from "@/lib/avatar-helper";
 import { AccionesPerfil } from "@/components/AccionesPerfil";
 import { MarcaPerfilPublico } from "@/components/ayuda/MarcaPerfilPublico";
-import { FotoTrabajo } from "@/components/FotoTrabajo";
+import { GaleriaTrabajos } from "@/components/GaleriaTrabajos";
 import { Insignia } from "@/components/Insignia";
 import { Resena } from "@/components/Resena";
 import { NivelPerfilMarca } from "@/components/TarjetaProveedor";
@@ -111,7 +111,7 @@ export function PerfilProveedor({ proveedor: p }: { proveedor: PortafolioComplet
     fotoGenerica: fotoGenericaPara(p.categorias),
     nombre: p.nombre,
   });
-  const ruta = rutaProveedor(p.slug, oficioPrincipal(p.categorias));
+  const ruta = rutaProveedor(p.slug, oficioPrincipal(p.categorias, p.categoriaPrincipal));
   const url = absoluta(ruta);
   // El clic se registra en `contactos` antes de abrir WhatsApp: es lo que habilita la reseña (regla 4).
   const enlaceWA = p.esEjemplo || !p.whatsapp ? null : `/api/v1/contactos/ir?p=${p.slug}&origen=perfil`;
@@ -155,7 +155,7 @@ export function PerfilProveedor({ proveedor: p }: { proveedor: PortafolioComplet
           <section className="-mx-5 flex flex-col gap-3.5 bg-[linear-gradient(#0F6B5C_0_48px,transparent_48px)] px-5 lg:mx-0 lg:flex-row lg:flex-wrap lg:items-center lg:gap-[22px] lg:rounded-[26px] lg:border lg:border-borde-suave lg:bg-white lg:bg-none lg:p-7">
             {avatar.url ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={avatar.url} alt={avatar.type === "generica" ? "" : `Foto de ${p.nombre}`} className={avatarClass(avatar.type, "lg")} />
+              <img src={avatar.url} alt={avatar.type === "generica" ? "" : `${p.nombre}${p.categorias[0] ? `, ${p.categorias[0].toLowerCase()} en Bogotá` : ""}`} className={avatarClass(avatar.type, "lg")} />
             ) : (
               <span className={avatarClass(avatar.type, "lg")} aria-hidden="true">{avatar.iniciales}</span>
             )}
@@ -233,9 +233,7 @@ export function PerfilProveedor({ proveedor: p }: { proveedor: PortafolioComplet
                 <h2 className={h2}>Trabajos</h2>
                 {p.fotos.length > 3 && <span className="text-sm font-semibold text-gris">{p.fotos.length} fotos</span>}
               </div>
-              <div className="grid grid-cols-3 gap-2 lg:grid-cols-4 lg:gap-2.5">
-                {p.fotos.slice(0, 4).map((f, i, lista) => <FotoTrabajo key={f.id} foto={f} oficio={p.categoriaPrincipal} posicion={i + 1} total={lista.length} />)}
-              </div>
+              <GaleriaTrabajos fotos={p.fotos} oficio={p.categoriaPrincipal} />
             </section>
           )}
 
@@ -304,7 +302,7 @@ export function PerfilProveedor({ proveedor: p }: { proveedor: PortafolioComplet
 
           {p.localidades.length > 0 && (
             <div className={`${tarjeta} flex flex-col gap-2.5 p-5`}>
-              <b className="text-base">Dónde trabaja</b>
+              <b className="text-base">Dónde trabaja{p.ciudad === "cartagena" && <span className="font-normal text-gris"> · Cartagena</span>}</b>
               <ul className="flex flex-wrap gap-1.5">
                 {p.localidades.map((l) => (
                   <li key={l} className="flex h-[30px] items-center rounded-[15px] bg-piedra px-3 text-sm">{l}</li>

@@ -13,7 +13,14 @@ export type EventoClave = "contacto_proveedor" | "registro_proveedor";
 
 type Parametros = Record<string, string | number | undefined>;
 
+/** Las rutas de administración no envían analítica para no contaminar métricas de usuarios reales. */
+export function esRutaAdmin(ruta?: string): boolean {
+  const p = ruta ?? (typeof window !== "undefined" ? window.location.pathname : "");
+  return p === "/admin" || p.startsWith("/admin/");
+}
+
 export function enviarEvento(nombre: string, parametros: Parametros = {}) {
+  if (typeof window !== "undefined" && esRutaAdmin()) return;
   const w = window as unknown as { dataLayer?: unknown[]; gtag?: (...a: unknown[]) => void; conTagManager?: boolean };
   const limpios = Object.fromEntries(Object.entries(parametros).filter(([, v]) => v !== undefined));
   (w.dataLayer ??= []).push({ event: nombre, ...limpios }); // Tag Manager

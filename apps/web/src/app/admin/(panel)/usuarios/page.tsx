@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AccionesTelefonoUsuario } from "./AccionesTelefonoUsuario";
 import { cambiarClaveUsuario, cambiarExigencia2fa, crearPerfilesProveedorFaltantes, crearUsuario, eliminarUsuario, guardarRoles, restablecerDosFactor, suspenderUsuario } from "@/app/admin/actions";
 import { Modal } from "@/components/admin/Modal";
 import { Aviso, botonOscuro, campoAdmin, Chip, Encabezado, etiquetaAdmin, tarjeta } from "@/components/admin/Ui";
@@ -107,7 +108,7 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
                         <span className="truncate text-gris">{sinCorreo ? "Sin correo (alta asistida)" : u.correo}</span>
                       </Link>
                     </td>
-                    <td className="whitespace-nowrap px-3.5 py-3">{u.telefono || <span className="text-gris">—</span>}</td>
+                    <td className="whitespace-nowrap px-3.5 py-3"><AccionesTelefonoUsuario telefono={u.telefono} nombre={u.nombre} /></td>
                     <td className="px-3.5 py-3">
                       <span className="flex flex-wrap gap-1">
                         {u.perfilProveedor ? (
@@ -186,6 +187,21 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
                 Los datos se conservan bloqueados hasta el {fecha(elegido.conservarHasta)} (CU-27).
               </p>
             </div>
+            {/* El correo de una cuenta bloqueada sigue ocupado: borrarla del todo es la única forma de volver a registrarlo. */}
+            <form action={eliminarUsuario} className="mt-4 flex flex-col gap-3 rounded-[20px] border border-[#F0C9BE] bg-white p-[22px]">
+              <input type="hidden" name="usuarioId" value={elegido.id} />
+              <input type="hidden" name="fuerza" value="1" />
+              <h2 className="font-display text-xl font-bold">Borrar del todo y liberar el correo</h2>
+              <p className="text-[13px] leading-[1.45] text-gris">
+                Mientras la cuenta esté bloqueada, nadie puede registrarse con <b>{elegido.correo}</b>. Esto borra la cuenta, su perfil y sus contactos
+                para que el correo se pueda usar de nuevo. No se puede deshacer.
+              </p>
+              <label htmlFor="motivo-liberar" className="text-sm font-semibold">Motivo (opcional)</label>
+              <input id="motivo-liberar" name="motivo" placeholder="Ej: la persona quiere volver a inscribirse" className={campoAdmin} />
+              <label htmlFor="confirmacion-liberar" className="text-sm font-semibold">Para confirmar, escribe <b>{elegido.correo}</b></label>
+              <input id="confirmacion-liberar" name="confirmacion" required autoComplete="off" className={campoAdmin} />
+              <button type="submit" className="h-11 self-start rounded-xl bg-ladrillo px-4 text-sm font-bold text-white">Borrar y liberar el correo</button>
+            </form>
           </Modal>
         )}
 
@@ -246,10 +262,13 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
 
             <form action={eliminarUsuario} className="flex flex-col gap-3 rounded-[20px] border border-[#F0C9BE] bg-white p-[22px]">
               <input type="hidden" name="usuarioId" value={elegido.id} />
+              <input type="hidden" name="fuerza" value="0" />
               <h2 className="font-display text-xl font-bold">Eliminar cuenta</h2>
               <p className="text-[13px] leading-[1.45] text-gris">
-                Si no tiene historial (contactos, reseñas, reportes, perfil enviado a revisión), se borra del todo con sus archivos.
-                Si lo tiene, se bloquea: no puede ingresar, se oculta su perfil, sus reseñas quedan anónimas y los datos se conservan bloqueados (CU-27). No se puede deshacer.
+                <b>Modo estándar</b>: Si la cuenta tiene historial (contactos, reseñas, reportes), se bloquea con conservación de datos (CU-27). <b>Modo forzado</b> (marcar a continuación): ignora restricciones y borra el usuario 100%, liberando su correo para futuros registros. Solo use esto para cuentas sin actividad relevante o cuando el usuario solicite eliminación definitiva.
+                <br />
+                <input type="checkbox" name="fuerza" value="1" className="mt-1 size-5 accent-verde" />
+                <label className="text-[12px] text-gris">Solicitar eliminación forzada y liberación de correo</label>
               </p>
               <label htmlFor="motivo-eliminar" className="text-sm font-semibold">Motivo (opcional)</label>
               <input id="motivo-eliminar" name="motivo" placeholder="Ej: la persona pidió borrar su cuenta" className={campoAdmin} />

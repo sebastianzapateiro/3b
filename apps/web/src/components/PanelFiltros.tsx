@@ -7,6 +7,7 @@
  */
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { CATEGORIAS, type Subcategoria } from "@las3b/shared";
 import {
   EXPLICACION_INSIGNIA,
   ETIQUETA_INSIGNIA,
@@ -14,6 +15,7 @@ import {
   INSIGNIAS_FILTRO,
   TOPES_VISITA,
   etiquetaTope,
+  paramsConLocalidad,
   paramsDesdeValores,
   type CalificacionFiltro,
   type ConteosFiltros,
@@ -22,10 +24,8 @@ import {
   type VisitaFiltro,
 } from "@/lib/filtros";
 
-import { InsigniasSuperiores } from "@/components/InsigniasSuperiores";
 import { PrecioVisitaSuperior } from "@/components/PrecioVisitaSuperior";
-import { CalificacionSuperior } from "@/components/CalificacionSuperior";
-import { LocalidadesVecinasSuperior } from "@/components/LocalidadesVecinasSuperior";
+import { CONTROL_FILA } from "@/components/BuscadorProveedores";
 
 type Props = {
   /** Parámetros que no son del panel (q, localidad, categoria, orden), ya serializados. */
@@ -38,12 +38,27 @@ type Props = {
   mostrarCalificacion: boolean;
   /** Se llama al aplicar (la hoja se cierra). */
   alAplicar?: () => void;
+  /** Zonas para el selector de ubicación de la hoja móvil (en escritorio va en la barra de búsqueda). */
+  localidades?: { slug: string; nombre: string }[];
+  localidadesCartagena?: { slug: string; nombre: string }[];
 };
 
 export const chipBase = "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tinta";
 const chipOn = "border-verde bg-verde-suave font-semibold text-verde-oscuro";
 const chipOff = "border-borde bg-gris-claro text-tinta hover:border-tinta";
 const chipVacio = "cursor-not-allowed border-borde-suave bg-piedra text-gris";
+
+/** Máximo de oficios visibles por categoría antes de «Ver todos». */
+const OFICIOS_INICIALES = 5;
+
+/** Primeros oficios de la categoría; el oficio activo nunca queda escondido tras «Ver todos». */
+function primerosOficios(oficios: Subcategoria[], activoSlug: string | undefined): Subcategoria[] {
+  if (oficios.length <= OFICIOS_INICIALES) return oficios;
+  const iniciales = oficios.slice(0, OFICIOS_INICIALES);
+  if (!activoSlug || iniciales.some((o) => o.slug === activoSlug)) return iniciales;
+  const activo = oficios.find((o) => o.slug === activoSlug);
+  return activo ? [...iniciales.slice(0, OFICIOS_INICIALES - 1), activo] : iniciales;
+}
 
 /** Ícono sencillo para los títulos de grupo. */
 function IconoGrupo({ d }: { d: string }) {
@@ -78,22 +93,27 @@ export function Chip({ activo, onClick, cuenta, ajustar = false, children }: { a
   );
 }
 
-export function PanelFiltros({ base, inicial, mostrarNinos, vecinas, conteos, mostrarCalificacion, alAplicar, modo }: Props & { modo: "escritorio" | "hoja" | "superior" }) {
+export function PanelFiltros({ base, inicial, mostrarNinos, vecinas, conteos, mostrarCalificacion, alAplicar, localidades = [], localidadesCartagena = [], modo }: Props & { modo: "escritorio" | "hoja" | "superior" }) {
   const router = useRouter();
   const idDefiniciones = useId();
+  const idCategorias = useId();
   const [v, setV] = useState<ValoresFiltros>(inicial);
+  const [zona, setZona] = useState(() => new URLSearchParams(base).get("localidad") ?? "");
   const [total, setTotal] = useState<number | null>(null);
   const [definiciones, setDefiniciones] = useState(false);
   const [disponibilidadAbierta, setDisponibilidadAbierta] = useState(false);
+  const [categoriasAbiertas, setCategoriasAbiertas] = useState<Record<string, boolean>>({});
+  const [oficiosExpandidos, setOficiosExpandidos] = useState<Record<string, boolean>>({});
 
   useEffect(() => setV(inicial), [inicial]);
+  useEffect(() => setZona(new URLSearchParams(base).get("localidad") ?? ""), [base]);
 
   // Conteo en vivo (solo en la hoja del celular, donde alimenta el botón).
   useEffect(() => {
     if (modo !== "hoja") return;
     const control = new AbortController();
     const espera = setTimeout(() => {
-      const p = paramsDesdeValores(v, new URLSearchParams(base));
+      const p = paramsConLocalidad(v, base, zona);
       fetch(`/api/v1/buscar/conteo?${p}`, { signal: control.signal })
         .then((r) => r.json())
         .then((d: { total: number }) => setTotal(d.total))
@@ -103,25 +123,40 @@ export function PanelFiltros({ base, inicial, mostrarNinos, vecinas, conteos, mo
       clearTimeout(espera);
       control.abort();
     };
-  }, [v, base, modo]);
+  }, [v, zona, base, modo]);
 
   /** En la hoja el cambio es un borrador; en las barras visibles se aplica al instante. */
   const cambiar = (parcial: Partial<ValoresFiltros>) => {
     const nuevo = { ...v, ...parcial };
     setV(nuevo);
-    if (modo !== "hoja") router.push(`/proveedores?${paramsDesdeValores(nuevo, new URLSearchParams(base))}`, { scroll: false });
+    if (modo !== "hoja") router.push(`/proveedores?${paramsConLocalidad(nuevo, base, zona)}`, { scroll: false });
   };
   const alternarInsignia = (c: InsigniaFiltro) =>
     cambiar({ insignias: v.insignias.includes(c) ? v.insignias.filter((i) => i !== c) : [...v.insignias, c] });
   const alternarVecina = (s: string) => cambiar({ tambien: v.tambien.includes(s) ? v.tambien.filter((t) => t !== s) : [...v.tambien, s] });
-  const cambiarCal = (c: string) => cambiar({ cal: c as CalificacionFiltro });
 
   const aplicar = () => {
-    router.push(`/proveedores?${paramsDesdeValores(v, new URLSearchParams(base))}`);
+    router.push(`/proveedores?${paramsConLocalidad(v, base, zona)}`);
+    alAplicar?.();
+  };
+  const categoriaActual = new URLSearchParams(base).get("categoria") ?? undefined;
+  // Servicios elegidos en el buscador: Limpiar también los quita (es lo que muestran los chips de la barra).
+  const serviciosActuales = new URLSearchParams(base).getAll("servicio");
+  const irCategoria = (slug: string | null) => {
+    const p = paramsConLocalidad(v, base, zona);
+    if (slug) p.set("categoria", slug); else p.delete("categoria");
+    router.push(`/proveedores?${p}`);
     alAplicar?.();
   };
   const hayFiltros = v.insignias.length > 0 || v.cal !== "0" || v.visita !== "" || v.hoy || v.h24 || v.tambien.length > 0;
-  const limpiar = () => cambiar({ ...FILTROS_VACIOS, tambien: [] });
+  const hayAlgoQueLimpiar = hayFiltros || Boolean(categoriaActual) || serviciosActuales.length > 0;
+  const limpiar = () => {
+    const p = paramsConLocalidad({ ...FILTROS_VACIOS, tambien: [] }, base, zona);
+    // Categoría y servicios del buscador vuelven al listado amplio; q y la zona elegida se conservan.
+    p.delete("categoria"); p.delete("servicio");
+    setV({ ...FILTROS_VACIOS, tambien: [] });
+    router.push(`/proveedores?${p}`);
+  };
 
   const insigniasVisibles = INSIGNIAS_FILTRO.filter((i) => i !== "apto_menores" || mostrarNinos);
   const calificaciones: { v: CalificacionFiltro; t: string; n?: number }[] = [
@@ -154,15 +189,94 @@ export function PanelFiltros({ base, inicial, mostrarNinos, vecinas, conteos, mo
         <button
           type="button"
           onClick={limpiar}
-          aria-disabled={!hayFiltros || undefined}
-          className={`inline-flex min-h-11 items-center text-sm font-semibold ${hayFiltros ? "text-verde hover:text-verde-oscuro" : "cursor-not-allowed text-gris opacity-70"}`}
+          aria-disabled={!hayAlgoQueLimpiar || undefined}
+          className={`inline-flex min-h-11 items-center text-sm font-semibold ${hayAlgoQueLimpiar ? "text-verde hover:text-verde-oscuro" : "cursor-not-allowed text-gris opacity-70"}`}
         >
           Limpiar
         </button>
       </div>
 
-      {/* Desplazamiento propio: ningún chip queda tapado por el botón fijo del celular. */}
+      {/* Desplazamiento propio: ningún chip queda tapado por el botón fijo del celular. Una sola jerarquía; sin doble «Filtros». */}
       <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pb-4 pr-1">
+        {/* En móvil la ubicación vive aquí (la barra de búsqueda solo tiene el campo de texto). */}
+        {modo === "hoja" && localidades.length > 0 && (
+          <div role="group" aria-label="Ubicación" className={grupo}>
+            <span className={legenda}><IconoGrupo d={D_PIN} />Ubicación</span>
+            <select
+              aria-label="Zona"
+              value={zona}
+              onChange={(e) => setZona(e.target.value)}
+              className="h-12 w-full min-w-0 rounded-campo border-[1.5px] border-borde-campo bg-white px-3 text-[15px] font-medium text-tinta"
+            >
+              <option value="">Todas las zonas</option>
+              <optgroup label="Bogotá">
+                <option value="bogota">Toda Bogotá</option>
+                {localidades.map((l) => <option key={l.slug} value={l.slug}>{l.nombre}</option>)}
+              </optgroup>
+              {localidadesCartagena.length > 0 && (
+                <optgroup label="Cartagena">
+                  <option value="cartagena">Toda Cartagena</option>
+                  {localidadesCartagena.map((l) => <option key={l.slug} value={l.slug}>{l.nombre}</option>)}
+                </optgroup>
+              )}
+            </select>
+          </div>
+        )}
+
+        {/* Categorías y servicios: acordeón por categoría; máximo de oficios iniciales + «Ver todos». Sin markup oculto ni duplicados. */}
+        <div role="group" aria-label="Categorías y servicios" className={grupo}>
+          <span className={legenda}><IconoGrupo d={D_ETIQUETA} />Categorías y servicios</span>
+          <ul className="flex flex-col gap-0.5 text-sm">
+            <li>
+              <button type="button" onClick={() => irCategoria(null)} aria-pressed={!categoriaActual} className={`w-full rounded-lg px-2.5 py-1.5 text-left ${!categoriaActual ? "bg-verde-claro font-semibold text-verde-oscuro" : "text-tinta hover:bg-crema"}`}>Todos</button>
+            </li>
+            {CATEGORIAS.map((c) => {
+              const subs = c.subcategorias;
+              const oficioActivoSlug = subs.find((s) => s.slug === categoriaActual)?.slug;
+              const seleccionadaSub = Boolean(oficioActivoSlug);
+              const seleccionadaCat = categoriaActual === c.slug || seleccionadaSub;
+              const abierta = categoriasAbiertas[c.slug] ?? seleccionadaCat;
+              const verTodos = oficiosExpandidos[c.slug] ?? false;
+              const visibles = verTodos ? subs : primerosOficios(subs, oficioActivoSlug);
+              const hayMasOficios = subs.length > OFICIOS_INICIALES;
+              const idOficios = `${idCategorias}-oficios-${c.slug}`;
+              return (
+                <li key={c.slug} className="rounded-lg">
+                  <div className="flex items-center gap-1">
+                    <button type="button" onClick={() => irCategoria(c.slug)} aria-pressed={categoriaActual === c.slug} className={`min-w-0 flex-1 rounded-lg px-2.5 py-1.5 text-left font-semibold ${categoriaActual === c.slug ? "bg-verde-claro text-verde-oscuro" : "text-tinta hover:bg-piedra"}`}>{c.nombre}</button>
+                    <button
+                      type="button"
+                      onClick={() => setCategoriasAbiertas((a) => ({ ...a, [c.slug]: !(a[c.slug] ?? seleccionadaCat) }))}
+                      aria-expanded={abierta}
+                      aria-controls={idOficios}
+                      aria-label={abierta ? `Contraer ${c.nombre}` : `Expandir ${c.nombre}`}
+                      className="flex size-8 flex-none items-center justify-center rounded-lg text-gris hover:bg-piedra hover:text-tinta"
+                    >
+                      <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" className={`size-4 transition ${abierta ? "rotate-180" : ""}`}><path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" /></svg>
+                    </button>
+                  </div>
+                  {abierta && (
+                    <ul id={idOficios} className="mt-0.5 flex flex-col gap-0.5 border-l border-borde-suave pl-2">
+                      {visibles.map((s) => (
+                        <li key={s.slug}>
+                          <button type="button" onClick={() => irCategoria(s.slug)} aria-pressed={categoriaActual === s.slug} className={`w-full rounded-lg px-2.5 py-1.5 text-left text-[13px] ${categoriaActual === s.slug ? "bg-verde-claro font-semibold text-verde-oscuro" : "text-tinta-2 hover:bg-piedra"}`}>{s.nombre}</button>
+                        </li>
+                      ))}
+                      {hayMasOficios && (
+                        <li>
+                          <button type="button" onClick={() => setOficiosExpandidos((a) => ({ ...a, [c.slug]: !verTodos }))} aria-expanded={verTodos} className="w-full rounded-lg px-2.5 py-1.5 text-left text-[12px] font-semibold text-verde hover:bg-verde-claro hover:text-verde-oscuro">
+                            {verTodos ? "Ver menos" : "Ver todos"}
+                          </button>
+                        </li>
+                      )}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
         <div role="group" aria-label="Quiero que el proveedor tenga" className={grupo}>
           <div className={`${legenda} flex-wrap justify-between gap-x-3`}>
             <span className="flex items-center gap-2"><IconoGrupo d={D_PERSONA} />Quiero que el proveedor tenga</span>
@@ -234,12 +348,10 @@ export function PanelFiltros({ base, inicial, mostrarNinos, vecinas, conteos, mo
         </div>
       )}
       {modo === "superior" && (
-        <section aria-label="Filtros" className="flex w-full flex-col gap-3 border-y border-borde-suave bg-white py-4 sm:flex-row sm:items-center">
-          <div className="flex min-w-0 flex-1 flex-wrap gap-2 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:pb-1 max-sm:pr-12 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <InsigniasSuperiores inicial={v.insignias} onAlternar={(clave) => alternarInsignia(clave as any)} conteos={conteos.insignias} />
+        <section aria-label="Filtros" className="flex w-full flex-col gap-2 border-y border-borde-suave bg-white py-3 sm:flex-row sm:items-center">
+          {/* Barra secundaria limpia: solo «Precio visita» y «Disponibilidad», alineadas a la izquierda. */}
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:pb-1 max-sm:pr-12 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <PrecioVisitaSuperior inicial={v.visita} onCambiar={(v) => cambiar({ visita: v as any })} conteos={conteos.visita} />
-            {(mostrarCalificacion || v.cal !== "0") && <CalificacionSuperior inicial={v.cal} onCambiar={cambiarCal} conteos={{ cal4: conteos.cal4, cal45: conteos.cal45 }} />}
-            <LocalidadesVecinasSuperior vecinas={vecinas} inicial={v.tambien} onAlternar={alternarVecina} />
             <div className="relative shrink-0">
               <button type="button" onClick={() => setDisponibilidadAbierta((abierta) => !abierta)} className={`flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold ${v.hoy || v.h24 ? "border-verde bg-verde-suave text-verde-oscuro" : "border-borde text-tinta hover:bg-piedra"}`}>
                 Disponibilidad
@@ -251,7 +363,7 @@ export function PanelFiltros({ base, inicial, mostrarNinos, vecinas, conteos, mo
               </div>}
             </div>
           </div>
-          {hayFiltros && <button type="button" onClick={limpiar} className="min-h-11 shrink-0 px-2 text-sm font-semibold text-verde hover:text-verde-oscuro">Limpiar</button>}
+          {hayAlgoQueLimpiar && <button type="button" onClick={limpiar} className="min-h-11 shrink-0 px-2 text-sm font-semibold text-verde hover:text-verde-oscuro">Limpiar</button>}
         </section>
       )}
     </div>
@@ -263,8 +375,7 @@ export function HojaFiltros({ activos, ...props }: Props & { activos: number }) 
   const ref = useRef<HTMLDialogElement>(null);
   return (
     <>
-      <button type="button" onClick={() => ref.current?.showModal()} className="flex h-11 items-center justify-center gap-2 rounded-[14px] bg-tinta px-5 text-[15px] font-semibold text-white">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></svg>
+      <button type="button" onClick={() => ref.current?.showModal()} className={`${CONTROL_FILA} shrink-0 border-[1.5px] border-borde-campo bg-white px-3 text-tinta`}>
         Filtros{activos > 0 ? ` (${activos})` : ""}
       </button>
       <dialog

@@ -47,6 +47,8 @@ export type Subcategoria = {
   avisoSalud: boolean;
   /** «Pendiente de revisión» en el backoffice (B5), sin bloquear el oficio. */
   pendienteRevision: boolean;
+  /** Opción abierta: el servicio se escribe a mano (p. ej. «Otro curso o capacitación»); sin sugerencias propias. */
+  abierto?: boolean;
 };
 
 export type CategoriaPadre = {
@@ -70,6 +72,8 @@ type Fuente = {
   matricula?: boolean;
   salud?: boolean;
   revision?: boolean;
+  /** Opción abierta: el servicio se escribe a mano (p. ej. «Otro curso o capacitación»); sin sugerencias propias. */
+  abierto?: boolean;
   principal: string;
   relacionadas: string[];
   problemas?: string[];
@@ -96,6 +100,7 @@ export const SINONIMOS_POR_OFICIO: Record<string, string[]> = {
   trasteos: ["acarreo", "trasteo", "mudanza", "camioneta para trasteo", "cargue y descargue"],
   fletes: ["flete", "acarreo", "carry", "camioneta", "cargue y descargue"],
   mensajeria: ["mensajero", "mensajería", "encomienda", "encomiendas", "paquete", "paquetes", "domicilio", "domicilios", "envío", "envíos", "moto mensajero", "diligencia", "diligencias"],
+  fisioterapia: ["fisioterapia", "fisioterapeuta", "masajes", "masaje a domicilio", "masajes a domicilio", "terapia física", "rehabilitación", "terapia manual", "masaje relajante", "masaje descontracturante", "masaje deportivo", "dolor de espalda", "masaje terapéutico"],
   "retiro-de-escombros": ["recolección de escombros", "botar escombros", "escombros", "chatarra", "recolección de chatarra", "retiro de muebles viejos", "botar basura gruesa"],
   electricista: ["electricista", "técnico electricista", "se saltó el taco", "salta el taco", "cambio de interruptores", "interruptores y tacos", "arreglar interruptor", "cambiar toma", "tomacorriente", "corto circuito", "sin luz en una parte de la casa", "tablero eléctrico", "tacos de la luz", "instalar lámpara", "bala led", "ducha eléctrica"],
   plomero: ["plomero", "destapar cañería", "cañería tapada", "destapar bajante", "desagüe tapado", "ácido para destapar cañería", "fuga de agua", "gotera en tubo", "arreglar llave", "grifería", "sanitario tapado", "cisterna", "lavamanos", "lavaplatos", "lavado de tanques", "humedad en pared"],
@@ -143,6 +148,7 @@ function oficio(f: Fuente): Subcategoria {
     claves: [...new Set([f.nombre, base, ...relacionadas])].join(", "),
     avisoSalud: f.salud ?? false,
     pendienteRevision: f.revision ?? false,
+    abierto: f.abierto ?? false,
   };
 }
 
@@ -221,6 +227,24 @@ export const CATEGORIAS: CategoriaPadre[] = [
     ],
   }),
   padre({
+    nombre: "Cursos y capacitaciones",
+    icono: "libro",
+    corto: "Marketing, oficina, programación, diseño, finanzas",
+    descripcion: "Marketing digital, ofimática, programación, diseño, finanzas, música y manualidades",
+    oficios: [
+      { nombre: "Marketing digital y redes sociales", slug: "marketing-digital", detalle: "Redes, contenido y publicidad", principal: "marketing digital en Bogotá", relacionadas: ["community manager", "gestión de redes", "publicidad en redes", "creación de contenido"], problemas: ["Gestión de contenido", "Publicidad pagada", "Creación de contenido"], intro: "Especialistas en marketing digital y gestión de redes sociales: crean contenido, gestionan anuncios y publican para que un negocio sea visible online y llegue a su cliente ideal." },
+      { nombre: "Excel y herramientas de oficina", slug: "excel-y-herramientas-de-oficina", detalle: "Ofimática y análisis", principal: "excel y ofimática en Bogotá", relacionadas: ["ofimática", "tablas dinámicas", "análisis de datos", "presentaciones"], problemas: ["Tablas dinámicas", "Análisis de datos", "Automatización"], intro: "Cursos de Excel, ofimática y manejo de herramientas de oficina para llevar procesos de datos y reportes al siguiente nivel." },
+      { nombre: "Programación y desarrollo", slug: "programacion-y-desarrollo", detalle: "Web, apps, datos, automatización", principal: "programación y desarrollo en Bogotá", relacionadas: ["programación web", "python", "desarrollo de software", "análisis de datos"], problemas: ["Desarrollo web", "Aplicaciones", "Automatización"], intro: "Clases y acompañamiento de programación: desarrollo web, aplicaciones, análisis de datos y automatización de procesos, desde cero o para equipos." },
+      { nombre: "Diseño gráfico y edición", slug: "diseno-grafico-y-edicion", detalle: "Logotipos, branding, edición", principal: "diseño gráfico y edición en Bogotá", relacionadas: ["logotipo", "branding", "edición de fotos", "edición de video"], problemas: ["Logotipos", "Branding", "Edición de fotos"], intro: "Diseño gráfico y edición creativa: logotipos, identidad de marca, piezas para redes y edición de imágenes o video para un negocio." },
+      { nombre: "Finanzas personales y contabilidad", slug: "finanzas-personales-y-contabilidad", detalle: "Presupuestos, ahorro", principal: "finanzas personales y contabilidad en Bogotá", relacionadas: ["presupuesto", "ahorro", "declaración de renta", "contabilidad personal"], problemas: ["Presupuesto", "Ahorro", "Declaración de renta"], intro: "Cursos de finanzas personales y contabilidad básica para organizar presupuestos, ahorros y decisiones financieras con orden y claridad." },
+      { nombre: "Refuerzo escolar y matemáticas", slug: "refuerzo-escolar-y-matematicas", menores: true, detalle: "Matemáticas, tareas", principal: "refuerzo escolar y matemáticas en Bogotá", relacionadas: ["profesor de matemáticas", "tutorías escolares", "nivelación"], problemas: ["Matemáticas", "Tareas", "Nivelación"], intro: "Refuerzo escolar y matemáticas para estudiantes que necesitan apoyo extra: explicación de conceptos, tareas dirigidas y preparación para avanzar de grado." },
+      { nombre: "Música e instrumentos", slug: "musica-e-instrumentos", detalle: "Guitarra, piano, canto", principal: "música e instrumentos en Bogotá", relacionadas: ["clases de guitarra", "clases de piano", "canto", "violín"], problemas: ["Guitarra", "Piano", "Canto"], intro: "Clases de música e instrumentos: guitarra, piano, canto, batería y otros, individuales o en grupo, desde el primer acorde." },
+      { nombre: "Cocina y repostería", slug: "cocina-y-reposteria", detalle: "Cocina casera, repostería", principal: "cocina y repostería en Bogotá", relacionadas: ["chef a domicilio", "repostería", "almuerzos", "postres"], problemas: ["Almuerzos", "Postres", "Repostería"], intro: "Cocina casera y repostería: clases y preparaciones para aprender a cocinar o preparar platillos especiales." },
+      { nombre: "Manualidades y arte", slug: "manualidades-y-arte", detalle: "Manualidades, pintura, cerámica", principal: "manualidades y arte en Bogotá", relacionadas: ["manualidades", "pintura", "arte para niños", "cerámica"], problemas: ["Manualidades", "Pintura", "Arte"], intro: "Manualidades y arte para aprender a crear: pintura, cerámica, tejidos y manualidades, individuales o en grupo." },
+      { nombre: "Otro curso o capacitación", slug: "otro-curso-o-capacitacion", abierto: true, detalle: "Escribe el curso que buscas u ofreces", principal: "capacitación en Bogotá", relacionadas: ["fotografía", "crochet", "oratoria", "barbería", "cerámica"], problemas: [], intro: "Cuéntanos el curso o capacitación que buscas u ofreces: desde fotografía hasta repostería, lo resolvemos con el profesional que corresponda." },
+    ],
+  }),
+  padre({
     nombre: "Acarreos y transporte",
     icono: "camion",
     corto: "Trasteos, fletes y mensajería",
@@ -252,7 +276,35 @@ export const CATEGORIAS: CategoriaPadre[] = [
       { nombre: "Recreacionistas", slug: "recreacionistas", menores: true, principal: "recreacionistas para fiestas infantiles en Bogotá", relacionadas: ["show infantil", "payasos", "magos", "juegos"], problemas: ["Show infantil", "Payasos", "Juegos y dinámicas"], intro: "Recreacionistas para fiestas infantiles: shows, juegos y dinámicas. Quienes trabajan con menores tienen verificación de antecedentes." },
       { nombre: "Letreros y publicidad", slug: "letreros-y-publicidad", principal: "letreros y avisos en Bogotá", relacionadas: ["letrero", "aviso", "luminoso", "valla", "pendón", "stand", "publicidad gran formato"], problemas: ["Letrero para local", "Aviso luminoso", "Pendones", "Stands"], intro: "Letreros, avisos luminosos, vallas, pendones, stands y publicidad de gran formato. Pide la cotización con medidas y material, y acuerda quién tramita los permisos del aviso." },
       { nombre: "Trámites de pasaporte y visa", slug: "tramites-de-pasaporte-y-visa", principal: "trámite de pasaporte y visa en Bogotá", relacionadas: ["pasaporte", "visa", "cita consular", "formularios", "trámite de pasaporte"], problemas: ["Pasaporte", "Visa", "Cita consular", "Formularios"], intro: "Ayuda para tramitar el pasaporte y la visa: formularios, citas consulares y documentos. Los trámites ante las entidades los hace el solicitante; confirma siempre los requisitos en la página oficial." },
-      { nombre: "Fisioterapia", slug: "fisioterapia", rut: true, matricula: true, salud: true, detalle: "Terapia física, rehabilitación", principal: "fisioterapeuta en Bogotá", relacionadas: ["fisioterapeuta", "terapia física", "rehabilitación", "masaje terapéutico"], problemas: ["Terapia física", "Rehabilitación", "Masaje terapéutico"], intro: "Fisioterapeutas para terapia física, rehabilitación y masaje terapéutico. LasTresB solo conecta a clientes y proveedores: no presta ni supervisa este servicio ni responde por su resultado, que se acuerda directamente con el cliente. Aparecen con RUT verificado." },
+      {
+        nombre: "Fisioterapia",
+        slug: "fisioterapia",
+        rut: true,
+        matricula: true,
+        salud: true,
+        detalle: "Terapia física, rehabilitación, masajes a domicilio",
+        principal: "fisioterapeuta en Bogotá",
+        relacionadas: [
+          "fisioterapia", "fisioterapeuta", "fisioterapia a domicilio", "masajes a domicilio",
+          "terapia física", "rehabilitación", "terapia manual", "masaje relajante",
+          "masaje descontracturante", "masaje deportivo", "dolor de espalda", "masaje terapéutico",
+        ],
+        problemas: [
+          "Fisioterapia a domicilio",
+          "Masajes a domicilio",
+          "Terapia manual",
+          "Masaje relajante",
+          "Masaje descontracturante / deportivo",
+        ],
+        problemasDetallados: [
+          { titulo: "Fisioterapia a domicilio", descripcion: "Sesión de fisioterapia en tu casa u oficina para evaluar dolor o movilidad y acordar un plan con el fisioterapeuta. Cuenta si es una lesión, dolor crónico o rehabilitación." },
+          { titulo: "Masajes a domicilio", descripcion: "Masajes a domicilio en Bogotá: relajante, descontracturante o deportivo, en tu casa u oficina. Acuerda duración y zonas a tratar. Son servicios de bienestar, no diagnóstico médico." },
+          { titulo: "Terapia manual", descripcion: "Terapia manual para trabajar tensión, contracturas y movilidad con técnicas manuales. Revisa qué técnicas usa el profesional y confirma contraindicaciones con tu médico." },
+          { titulo: "Masaje relajante", descripcion: "Masaje relajante para reducir tensión y mejorar la sensación de bienestar, a domicilio. Indica el tiempo que quieres y si prefieres presión suave o profunda." },
+          { titulo: "Masaje descontracturante / deportivo", descripcion: "Masaje descontracturante o deportivo para contracturas, dolor muscular o recuperación. Cuenta si hubo lesión o entrenamiento reciente y acuerda la zona a trabajar." },
+        ],
+        intro: "Fisioterapeutas para fisioterapia a domicilio, masajes, terapia manual y rehabilitación. LasTresB solo conecta a clientes y proveedores: no presta ni supervisa este servicio ni responde por su resultado, que se acuerda directamente con el cliente. Aparecen con RUT verificado.",
+      },
     ],
   }),
   padre({
@@ -359,7 +411,7 @@ export const OFICIOS_ELIMINADOS = ["cuidado-de-personas"];
  */
 const PROHIBIDOS = /(conductor|chofer|chófer|taxi|mototaxi|pasajer|ni[ñn]er[oa]|cuidador|cuidado de personas|enfermer|adultos? mayor|terap(ia|eut)|masaje terap|fisioterap|dislexia)/i;
 /** Frases de las excepciones (Fisioterapia): no cuentan como servicio no permitido. Veterinaria nunca estuvo en la lista. */
-const EXCEPCIONES = /(fisioterap\w*|terapia f[ií]sica|masaje terap[eé]utico|rehabilitaci[oó]n)/gi;
+const EXCEPCIONES = /(fisioterap\w*|terapia f[ií]sica|terapia manual|masaje terap[eé]utico|masaje relajante|masaje descontracturante|masaje deportivo|masajes? a domicilio|rehabilitaci[oó]n)/gi;
 export const contieneServicioProhibido = (texto: string) => PROHIBIDOS.test(texto.replace(EXCEPCIONES, " "));
 
 /** Oficios exceptuados con aviso reforzado (veterinaria y fisioterapia). */

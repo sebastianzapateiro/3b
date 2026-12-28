@@ -59,7 +59,7 @@ export function formatoPromedio(promedio: number) {
   return decimal.format(promedio);
 }
 
-/** Tarjeta de proveedor del Home: avatar, datos, nivel del perfil, insignias y contacto. */
+/** Tarjeta de proveedor del Home: avatar, datos, insignias y contacto. */
 export function TarjetaProveedor({ proveedor }: { proveedor: ProveedorResumen }) {
   return (
     <article className="flex min-w-0 flex-col gap-3 rounded-[20px] border border-borde-suave bg-white p-3.5 sm:flex-[1_1_300px] sm:gap-3.5 sm:rounded-[22px] sm:p-[18px]">
@@ -70,7 +70,6 @@ export function TarjetaProveedor({ proveedor }: { proveedor: ProveedorResumen })
           <span className="text-sm text-gris">
             {proveedor.servicio} · {proveedor.localidades.join(", ")}
           </span>
-          <NivelPerfilMarca nivel={proveedor.nivel} />
         </span>
       </Link>
       <div className="flex flex-wrap gap-1.5">

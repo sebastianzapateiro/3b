@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BARRIOS_PRINCIPALES, LOCALIDADES_BOGOTA, type CategoriaPadre, type LocalidadSlug, type Subcategoria } from "@las3b/shared";
+import { BARRIOS_PRINCIPALES, LOCALIDADES_BOGOTA, rutaPrincipalProveedor, type CategoriaPadre, type LocalidadSlug, type Subcategoria } from "@las3b/shared";
 import { Faq } from "@/components/Faq";
 import { JsonLd } from "@/components/JsonLd";
 import { TarjetaResultado } from "@/components/TarjetaResultado";
@@ -96,12 +96,13 @@ export function PaginaServicio({
     { titulo: "Escríbele por WhatsApp o llámalo", texto: "Cuéntale qué necesitas y confirma disponibilidad, precio y fecha directo con él." },
     { titulo: "Acuerda el trabajo sin comisiones", texto: "Lo que pagas va completo al proveedor. LasTresB no cobra por contactarlo." },
   ];
+  const actualizacion = new Intl.DateTimeFormat("es-CO", { month: "long", year: "numeric" }).format(new Date());
 
   return (
     <>
       <JsonLd datos={jsonLdMigas(migas)} />
       <JsonLd datos={jsonLdServicio({ nombre: titulo, descripcion: sub.seo.intro, ruta, categoria: padre.nombre, localidad: localidad?.nombre, problemas: catalogo })} />
-      {resultado.items.length > 0 && <JsonLd datos={jsonLdLista(titulo, resultado.items.map((r) => ({ nombre: r.nombre, ruta: `/${r.slug}` })))} />}
+      {resultado.items.length > 0 && <JsonLd datos={jsonLdLista(titulo, resultado.items.map((r) => ({ nombre: r.nombre, ruta: rutaPrincipalProveedor(r.slug, r.servicios, r.oficioPrincipal) })))} />}
 
       <main className="bg-crema">
         <div className="mx-auto max-w-[1200px] px-5 sm:px-6">
@@ -156,6 +157,12 @@ export function PaginaServicio({
                   </li>
                 ))}
               </ul>
+              {disponibles > 0 && (
+                <p className="text-[13px] leading-normal text-gris">
+                  <span className="font-semibold text-verde-oscuro">{numero.format(disponibles)} {disponibles === 1 ? "especialista activo" : "especialistas activos"}</span>
+                  {" · "}Cobertura en {donde} · Actualizado {actualizacion}
+                </p>
+              )}
             </div>
 
             <aside aria-labelledby="resolvemos" className="rounded-[24px] border border-[#1B2623]/12 bg-[#FFFDF9] p-5 shadow-[0_10px_36px_rgba(27,38,35,0.06)] sm:p-6">

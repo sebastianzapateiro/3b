@@ -2,8 +2,14 @@ import type { Metadata } from "next";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@las3b/db";
 import { FormularioContacto } from "@/components/FormularioContacto";
+import { meta } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Contactar al proveedor", robots: { index: false } };
+export const metadata: Metadata = meta({
+  titulo: "Contactar al proveedor",
+  descripcion: "Paso previo para contactar a un proveedor por WhatsApp en LasTresB.",
+  ruta: "/contactar",
+  noindex: true,
+});
 export const dynamic = "force-dynamic";
 
 /** Paso previo a abrir WhatsApp: aquí se piden nombre, WhatsApp y la autorización de datos (antes se pedían al buscar). */

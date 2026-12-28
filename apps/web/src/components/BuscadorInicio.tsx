@@ -346,7 +346,7 @@ export function BuscadorInicio({ demo = false }: { demo?: boolean }) {
           onFocus={() => setAbierto("sugerencias")}
           onKeyDown={teclado}
           onBlur={() => setTimeout(() => setAbierto((a) => (a === "sugerencias" ? null : a)), 120)}
-          placeholder="¿Qué necesitas? Ej: plomero, clases de inglés" className={`${campo} pr-14`}
+          placeholder="¿Qué necesitas? Ej: plomero, clases de inglés" className={`${campo} pr-14 outline-none focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0`}
           ref={inputRef}
         />
         {/* Un solo botón: abre el catálogo completo de categorías y oficios. */}
