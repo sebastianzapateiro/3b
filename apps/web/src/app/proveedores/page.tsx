@@ -217,7 +217,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
       )}
       {/* Solo en la lista completa: con búsqueda o filtros la persona ya sabe qué hace el sitio. */}
       {listaCompleta && <BandaConfianza />}
-      <main className="mx-auto flex max-w-[1280px] flex-col gap-2 px-4 pb-8 pt-1 sm:gap-3 sm:px-6 sm:pt-3">
+      <main className="mx-auto flex max-w-[1280px] flex-col gap-2 px-4 pb-24 pt-1 sm:gap-3 sm:px-6 sm:pt-3">
         {listaCompleta && (
           <h1 className="font-display text-[20px] font-extrabold leading-[1.2] tracking-[-0.4px] text-tinta sm:text-[32px] sm:tracking-[-0.6px]">
             Encuentra el servicio que necesitas
@@ -253,11 +253,10 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
             </div>
           </aside>
 
-          <div className="flex min-w-0 flex-col gap-2">
+          <div className="flex min-w-0 flex-col items-start gap-2 whitespace-nowrap">
           {enDesarrollo && (
             <p className="rounded-xl bg-amarillo-suave px-3.5 py-2.5 text-sm text-amarillo-oscuro">
               Solo en desarrollo: {demo ? "estás viendo tarjetas de muestra. " : "datos reales. "}
-              <Link href={href({ demo: demo ? "0" : "1", mostrar: null })} className="font-semibold underline">{demo ? "Ver datos reales" : "Ver tarjetas de muestra"}</Link>
             </p>
           )}
           {porServicios && resultado.items.length > 0 && (resultado as PaginaServicios).relacionadoCon && (
