@@ -283,8 +283,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
           <div className="flex flex-col sm:flex-row items-center gap-2 whitespace-nowrap">
             <span className="font-display text-[20px] font-extrabold tracking-[-0.4px] text-tinta sm:text-[32px]">
               {titulo}
-              {resultado.total > 0 && ` · ${resultado.total} ${porServicios ? (resultado.total === 1 ? "servicio" : "servicios") : resultado.total === 1 ? "proveedor" : "proveedores"}`
-            }
+              {resultado.total > 0 && ` · ${resultado.total}`}
             </span>
             <div>
               <nav aria-label="Tipo de vista" className="flex rounded-xl bg-piedra p-1">
