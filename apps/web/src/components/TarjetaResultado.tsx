@@ -82,7 +82,7 @@ export function TarjetaResultado({ r, telefono, origen = "busqueda", contexto = 
     nombre: r.nombre,
   });
 
-  const btn = "flex h-[38px] flex-1 items-center justify-center gap-1.5 rounded-[12px] px-2.5 text-[13px] font-semibold transition-colors";
+  const btn = "flex h-[38px] flex-1 items-center justify-center gap-1.5 rounded-[12px] px-2.5 text-[13px] font-semibold transition-colors max-sm:min-w-0 max-sm:px-1";
 
   return (
     <article className="flex h-full flex-col rounded-[20px] border border-borde-suave bg-white p-4 shadow-[0_2px_10px_rgba(27,38,35,0.05)]">
@@ -148,14 +148,14 @@ export function TarjetaResultado({ r, telefono, origen = "busqueda", contexto = 
         )}
       </p>
 
-      {/* 3 CTAs alineados al fondo, h-38; WhatsApp principal */}
-      <div className="mt-auto flex gap-2 pt-3">
+      {/* 3 CTAs alineados al fondo, h-38; WhatsApp principal. En móvil se reserva la franja derecha para el botón de ayuda. */}
+      <div className="mt-auto flex gap-2 pt-3 max-sm:gap-1.5 max-sm:pr-5">
         <Link href={perfil} className={`${btn} border-[1.5px] border-borde-campo bg-white text-tinta hover:bg-piedra`}>Ver perfil</Link>
         <a
           href={`/api/v1/contactos/ir?p=${r.slug}&origen=${origen}`}
           target="_blank"
           rel="noopener noreferrer"
-          className={`${btn} bg-[#0F6B5C] text-white hover:bg-[#0B5247]`}
+          className={`${btn} bg-[#0F6B5C] text-white hover:bg-[#0B5247] max-sm:flex-[1.2]`}
         >
           <IconoWhatsApp />WhatsApp
         </a>

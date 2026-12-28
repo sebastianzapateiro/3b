@@ -76,8 +76,9 @@ export function TarjetaServicio({ s, telefono, origen = "busqueda" }: { s: Resul
         )}
       </p>
 
-      <div className="mt-auto flex flex-wrap gap-2 pt-3">
-        <Link href={perfil} className="flex h-[38px] min-w-[100px] flex-1 items-center justify-center rounded-[12px] border-[1.5px] border-borde-campo bg-white px-2.5 text-[13px] font-semibold text-tinta hover:bg-piedra">
+      {/* En móvil se reserva la franja derecha para el botón circular de ayuda, sin tapar los CTAs. */}
+      <div className="mt-auto flex flex-wrap gap-2 pt-3 max-sm:gap-1.5 max-sm:pr-5">
+        <Link href={perfil} className="flex h-[38px] min-w-[100px] flex-1 items-center justify-center rounded-[12px] border-[1.5px] border-borde-campo bg-white px-2.5 text-[13px] font-semibold text-tinta hover:bg-piedra max-sm:min-w-0 max-sm:px-1">
           Ver perfil
         </Link>
 
@@ -86,13 +87,13 @@ export function TarjetaServicio({ s, telefono, origen = "busqueda" }: { s: Resul
           href={`/api/v1/contactos/ir?p=${p.slug}&origen=${origen}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex h-[38px] min-w-[100px] flex-[1.2] items-center justify-center gap-1.5 rounded-[12px] bg-[#0F6B5C] px-2.5 text-[13px] font-semibold text-white hover:bg-[#0B5247]">
+          className="flex h-[38px] min-w-[100px] flex-[1.2] items-center justify-center gap-1.5 rounded-[12px] bg-[#0F6B5C] px-2.5 text-[13px] font-semibold text-white hover:bg-[#0B5247] max-sm:min-w-0 max-sm:px-1">
           <IconoWhatsApp />WhatsApp
         </a>
         {telefono && (
           <a
             href={telefono}
-            className="flex h-[38px] min-w-[90px] flex-1 items-center justify-center gap-1.5 rounded-[12px] border-[1.5px] border-borde-campo bg-white px-2.5 text-[13px] font-semibold text-gris hover:bg-piedra hover:text-tinta">
+            className="flex h-[38px] min-w-[90px] flex-1 items-center justify-center gap-1.5 rounded-[12px] border-[1.5px] border-borde-campo bg-white px-2.5 text-[13px] font-semibold text-gris hover:bg-piedra hover:text-tinta max-sm:min-w-0 max-sm:px-1">
             <IconoTelefono />Llamar
           </a>
         )}
