@@ -280,15 +280,13 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
             </ul>
           )}
 
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div className="flex flex-col gap-1">
-              <TituloResultados className="font-display text-[26px] font-extrabold leading-tight tracking-[-0.8px] sm:text-[34px] sm:tracking-[-1px]">{titulo}</TituloResultados>
-              <span role="status" aria-live="polite" aria-atomic="true" className="text-[15px] text-gris">
-                {resultado.total} {porServicios ? (resultado.total === 1 ? "servicio" : "servicios") : resultado.total === 1 ? "proveedor" : "proveedores"}
-              </span>
-            </div>
-            {resultado.items.length > 0 && (
-            <div className="flex items-center gap-3">
+          <div className="flex flex-col sm:flex-row items-center gap-2 whitespace-nowrap">
+            <span className="font-display text-[20px] font-extrabold tracking-[-0.4px] text-tinta sm:text-[32px]">
+              {titulo}
+              {resultado.total > 0 && ` · ${resultado.total} ${porServicios ? (resultado.total === 1 ? "servicio" : "servicios") : resultado.total === 1 ? "proveedor" : "proveedores"}`
+            }
+            </span>
+            <div>
               <nav aria-label="Tipo de vista" className="flex rounded-xl bg-piedra p-1">
                 {([[true, "Por servicios", href({ vista: "servicios", mostrar: null })], [false, "Por proveedores", href({ vista: "proveedores", mostrar: null })]] as const).map(([activa, texto, destino]) => (
                   <Link key={texto} href={destino} aria-current={porServicios === activa ? "page" : undefined} className={`flex h-8 items-center rounded-lg px-3 text-xs font-semibold ${porServicios === activa ? "bg-white text-tinta shadow-sm" : "text-tinta-2 hover:text-tinta"}`}>{texto}</Link>
@@ -296,7 +294,6 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
               </nav>
               <SelectorOrden actual={ordenActual} opciones={opcionesOrden} base={paramsDesdeValores(inicial, base).toString()} />
             </div>
-            )}
           </div>
 
           {resultado.items.length > 0 ? (
