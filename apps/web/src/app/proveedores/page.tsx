@@ -288,7 +288,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
               </span>
             </div>
             {resultado.items.length > 0 && (
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-3">
               <nav aria-label="Tipo de vista" className="flex rounded-xl bg-piedra p-1">
                 {([[true, "Por servicios", href({ vista: "servicios", mostrar: null })], [false, "Por proveedores", href({ vista: "proveedores", mostrar: null })]] as const).map(([activa, texto, destino]) => (
                   <Link key={texto} href={destino} aria-current={porServicios === activa ? "page" : undefined} className={`flex h-8 items-center rounded-lg px-3 text-xs font-semibold ${porServicios === activa ? "bg-white text-tinta shadow-sm" : "text-tinta-2 hover:text-tinta"}`}>{texto}</Link>
