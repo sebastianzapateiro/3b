@@ -6,15 +6,12 @@ import { IconoCategoria, TONO_CATEGORIA } from "@/components/CategoriaVisual";
 export const FONDO_NEUTRO = "";
 export const TARJETA = "rounded-[22px] border border-borde-suave bg-white shadow-[0_8px_30px_rgba(27,38,35,0.06)]";
 
-/** Foto de cada categoría (banco de imágenes del proyecto, ver public/fotos/CREDITOS.md). Acarreos aún no tiene foto. */
+/** Foto de cada categoría (banco de imágenes del proyecto, ver public/fotos/CREDITOS.md). Sin foto se usa el ícono de la categoría. */
 export const FOTO_CATEGORIA: Record<string, string | undefined> = {
   hogar: "/fotos/hogar.jpg",
   "clases-y-refuerzo": "/fotos/clases.jpg",
   "servicios-varios": "/fotos/servicios-varios.jpg",
-  "acarreos-y-transporte": "/fotos/acarreos.jpg",
-  "mascotas-y-veterinaria": "/fotos/mascotas.jpg",
   "servicios-profesionales": "/fotos/profesionales.jpg",
-  "mecanica-y-talleres": "/fotos/mecanica.jpg",
 };
 
 /** Los populares van primero dentro de su grupo; el resto conserva el orden de la taxonomía. */

@@ -125,28 +125,11 @@ export default async function Home() {
             </Link>
           </div>
           <CarruselCategorias conteos={popularidad} />
-
-          {/* Banner de proveedores: una sola franja baja, sin competir con el buscador ni con las categorías. */}
-          <div className="mt-1 flex flex-col gap-4 rounded-2xl border-l-4 border-amarillo bg-verde px-6 py-4 text-white md:flex-row md:items-center md:justify-between">
-            <div className="flex min-w-0 flex-col gap-1">
-              <span className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.12em] text-amarillo">
-                <span className="size-1.5 flex-none rounded-full bg-amarillo" aria-hidden="true" />
-                Para proveedores · Bogotá y Cartagena
-              </span>
-              <p className="font-display text-[17px] font-bold leading-tight sm:text-[19px]">¿Ofreces un oficio o servicio en Bogotá o Cartagena?</p>
-              <p className="text-[13px] leading-snug text-[#DDEBE7] sm:text-sm">Recibe clientes directo en tu WhatsApp sin comisiones.</p>
-            </div>
-            <Link
-              href="/ingreso"
-              className="inline-flex h-11 flex-none items-center justify-center self-start rounded-campo bg-amarillo px-5 text-[15px] font-bold text-tinta transition-colors hover:bg-[#e6ac00] md:self-auto"
-            >
-              Inscribirme gratis →
-            </Link>
-          </div>
         </section>
 
+        {/* Conversión primero: servicios reales justo después de categorías, antes de las garantías. */}
         {(destacados.length > 0 || simulado) && (
-          <section aria-labelledby="servicios-disponibles" className="mx-auto flex max-w-[1200px] flex-col gap-3.5 px-5 pb-7 pt-2 sm:gap-5 sm:px-6 sm:pb-10 sm:pt-0">
+          <section aria-labelledby="servicios-disponibles" className="mx-auto flex max-w-[1200px] flex-col gap-3 px-5 pb-6 pt-0 sm:gap-5 sm:px-6 sm:pb-10">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 id="servicios-disponibles" className={h2}>Servicios disponibles</h2>
             </div>
@@ -157,20 +140,20 @@ export default async function Home() {
           </section>
         )}
 
-        <section className="mx-auto flex max-w-[1200px] flex-col gap-3 px-5 pb-7 pt-2 sm:px-6 sm:py-10">
+        <section className="mx-auto flex max-w-[1200px] flex-col gap-2.5 px-5 pb-5 pt-0 sm:px-6 sm:py-9">
           <h2 className={`${h2} sm:sr-only`}>Por qué confiar</h2>
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:gap-4">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-4">
             {CONFIANZA.map((c) => (
               <div
                 key={c.titulo}
-                className="flex items-start gap-3 rounded-2xl border border-borde-suave bg-white p-3.5 sm:flex-[1_1_300px] sm:gap-3.5 sm:rounded-none sm:border-0 sm:bg-transparent sm:px-0 sm:py-1"
+                className="flex items-start gap-2.5 rounded-2xl border border-borde-suave bg-white p-3 sm:flex-[1_1_300px] sm:gap-3.5 sm:rounded-none sm:border-0 sm:bg-transparent sm:px-0 sm:py-1"
               >
-                <svg className="size-[22px] flex-none sm:size-[26px]" viewBox="0 0 24 24" fill="none" stroke={c.color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <svg className="size-5 flex-none sm:size-[26px]" viewBox="0 0 24 24" fill="none" stroke={c.color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   {c.icono}
                 </svg>
                 <span className="flex flex-col gap-0.5 sm:gap-1">
-                  <b className="text-[15px] sm:text-[16px]">{c.titulo}</b>
-                  <span className="text-sm leading-[1.45] text-tinta-2 sm:text-[15px] sm:leading-normal">
+                  <b className="text-[14px] sm:text-[16px]">{c.titulo}</b>
+                  <span className="text-[13px] leading-[1.4] text-tinta-2 sm:text-[15px] sm:leading-normal">
                     {c.texto}
                     <span className="hidden sm:inline">{c.extra}</span>.
                   </span>
@@ -182,24 +165,25 @@ export default async function Home() {
 
         <ComoFuncionaHome />
 
-        <section className="mx-auto max-w-[1200px] px-5 pb-7 pt-1 sm:px-6 sm:pb-10 sm:pt-0">
-          <div className="flex flex-wrap items-center gap-10 rounded-3xl bg-tinta px-5 py-6 text-white sm:rounded-[32px] sm:px-10 sm:py-11">
-            <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-3 sm:gap-4">
-              <span className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-[1px] text-amarillo">
+        {/* Único llamado a proveedores del Home: consolida la antigua franja verde para no repetir el CTA. */}
+        <section className="mx-auto max-w-[1200px] px-5 pb-6 pt-1 sm:px-6 sm:pb-10 sm:pt-0">
+          <div className="flex flex-wrap items-center gap-6 rounded-3xl bg-tinta px-5 py-5 text-white sm:rounded-[32px] sm:px-10 sm:py-9 sm:gap-10">
+            <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-2.5 sm:gap-4">
+              <span className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-[1px] text-amarillo sm:text-[13px]">
                 <TresPuntos oscuro />
                 Para proveedores
               </span>
-              <h2 className="text-balance font-display text-[26px] font-extrabold leading-[1.1] sm:text-[32px] sm:leading-[1.05] sm:tracking-[-0.8px]">
+              <h2 className="text-balance font-display text-[22px] font-extrabold leading-[1.12] sm:text-[30px] sm:leading-[1.05] sm:tracking-[-0.8px]">
                 ¿Ofreces un servicio? Crea gratis tu página web.
               </h2>
-              <p className="max-w-[520px] text-[15px] leading-normal text-[#D5DCDA] sm:text-[16px] sm:leading-relaxed">
-                Tu portafolio con dirección propia, código QR para tus volantes y reseñas de tus clientes. Es 100% gratis, sin costo de inscripción ni comisión, y tus clientes te escriben directo por WhatsApp.
-                <span className="hidden sm:inline"> Compártelo por WhatsApp y redes, y mira cuántos te visitan.</span>
+              <p className="max-w-[520px] text-[14px] leading-[1.45] text-[#D5DCDA] sm:text-[16px] sm:leading-relaxed">
+                <span className="sm:hidden">Tu portafolio con dirección propia, código QR y reseñas. Gratis, sin comisiones: tus clientes te escriben directo.</span>
+                <span className="hidden sm:inline">Tu portafolio con dirección propia, código QR para tus volantes y reseñas de tus clientes. Es 100% gratis, sin costo de inscripción ni comisión, y tus clientes te escriben directo por WhatsApp. Compártelo por WhatsApp y redes, y mira cuántos te visitan.</span>
               </p>
-              <span className="self-start rounded-lg bg-amarillo px-2.5 py-1.5 font-mono text-sm text-tinta sm:hidden">lastresb.com.co/tu-nombre</span>
+              <span className="font-mono text-[12px] text-[#B9CBC6] sm:hidden">Ejemplo: lastresb.com.co/tu-nombre</span>
               <Link
                 href="/ingreso"
-                className="mt-1 flex h-13 items-center justify-center rounded-campo bg-crema px-7 text-base font-bold text-tinta sm:mt-0 sm:h-[54px] sm:self-start sm:bg-amarillo"
+                className="mt-0.5 flex h-11 items-center justify-center rounded-campo bg-crema px-6 text-[15px] font-bold text-tinta sm:mt-0 sm:h-[50px] sm:self-start sm:bg-amarillo"
               >
                 Registrarme como proveedor
               </Link>

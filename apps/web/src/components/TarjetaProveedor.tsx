@@ -72,17 +72,16 @@ export function TarjetaProveedor({ proveedor }: { proveedor: ProveedorResumen })
           </span>
         </span>
       </Link>
-      <div className="flex flex-wrap gap-1.5">
+      {/* Fila de chips con alto reservado: siempre hay chip de tarifa (o «A convenir») para que ninguna card quede hueca. */}
+      <div className="flex min-h-[26px] flex-wrap gap-1.5">
         {proveedor.insignias.map((i) => (
           <span key={i} className={`flex h-[26px] items-center rounded-[13px] px-2.5 text-xs font-semibold ${INSIGNIA[i].tono}`}>
             {INSIGNIA[i].texto}
           </span>
         ))}
-        {proveedor.precioDesde != null && (
-          <span className="flex h-[26px] items-center rounded-[13px] bg-arena px-2.5 text-xs font-semibold text-tinta-2">
-            Desde {pesos.format(proveedor.precioDesde)}
-          </span>
-        )}
+        <span className="flex h-[26px] items-center rounded-[13px] bg-arena px-2.5 text-xs font-semibold text-tinta-2">
+          {proveedor.precioDesde != null ? `Desde ${pesos.format(proveedor.precioDesde)}` : "A convenir"}
+        </span>
       </div>
       {/* P4: apuntará a /api/v1/contactos (registra el clic y redirige a wa.me). Por ahora abre el portafolio. */}
       <Link

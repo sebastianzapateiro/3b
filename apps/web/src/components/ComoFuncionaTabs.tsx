@@ -55,16 +55,16 @@ export function ComoFuncionaTabs({ pestanas, prefijo, sincronizar = false, etiqu
               tabIndex={on ? 0 : -1}
               onClick={() => elegir(p.id)}
               onKeyDown={(e) => teclas(e, i)}
-              className={`flex min-h-16 flex-col items-center justify-center rounded-[32px] px-2 py-2 transition-colors duration-150 motion-reduce:transition-none ${on ? "bg-verde text-crema" : "text-tinta hover:bg-white/60"}`}
+              className={`flex min-h-12 flex-col items-center justify-center rounded-[32px] px-2 py-1.5 transition-colors duration-150 motion-reduce:transition-none sm:min-h-16 sm:py-2 ${on ? "bg-verde text-crema" : "text-tinta hover:bg-white/60"}`}
             >
-              <span className="font-display text-lg font-extrabold sm:text-xl">{p.titulo}</span>
-              <span className={`text-[13px] ${on ? "text-crema" : "text-tinta-2"}`}>{p.subtexto}</span>
+              <span className="font-display text-base font-extrabold sm:text-xl">{p.titulo}</span>
+              <span className={`text-[12px] sm:text-[13px] ${on ? "text-crema" : "text-tinta-2"}`}>{p.subtexto}</span>
             </button>
           );
         })}
       </div>
       {pestanas.map((p) => (
-        <div key={p.id} role="tabpanel" id={`${prefijo}-panel-${p.id}`} aria-labelledby={`${prefijo}-tab-${p.id}`} hidden={p.id !== activa} className="pt-10">
+        <div key={p.id} role="tabpanel" id={`${prefijo}-panel-${p.id}`} aria-labelledby={`${prefijo}-tab-${p.id}`} hidden={p.id !== activa} className="pt-6 sm:pt-10">
           {p.panel}
         </div>
       ))}

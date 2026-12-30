@@ -8,7 +8,7 @@ Del banco de imágenes del proyecto (Unsplash y Pexels, uso libre), reducidas a 
 | cliente-2.webp | F07 mujer-ayuda-computador | Centre for Ageing Better |
 | cliente-3.webp | F11 cocina-blanca-remodelacion | immo RENOVATION |
 | cliente-4.webp | F03 tecnico-aire-acondicionado | Jose Andres Pacheco |
-| cliente-5.webp | F06 pareja-remodelacion-BN | Tima Miroshnichenko |
+| cliente-5.webp | servicios-varios.jpg (recorte en color; antes F06 pareja-remodelacion-BN) | Gary Barnes / Pexels (antes Tima Miroshnichenko) |
 | proveedor-1.webp | F08 carpintero-sierra | Annie Gray |
 | proveedor-2.webp | F12 rodillo-pintura | Karl Solano |
 | proveedor-3.webp | F04 electricista-toma | Ksenia Chernaya |

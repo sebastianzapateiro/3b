@@ -37,7 +37,8 @@ export function IconoComo({ icono, className = "size-12" }: { icono: IconoPaso; 
 /** Rellena su contenedor (que debe ser `relative` y con `overflow-hidden`): foto si existe, degradado con icono si no. */
 export function MediaPaso({ paso, sizes, tamanoIcono = "size-12" }: { paso: PasoComo; sizes: string; tamanoIcono?: string }) {
   const c = COLOR[paso.color];
-  if (paso.imagen) return <Image src={paso.imagen} alt={paso.alt} fill sizes={sizes} className="object-cover" />;
+  // Tono cálido común para que las miniaturas del recorrido se vean como una sola serie.
+  if (paso.imagen) return <Image src={paso.imagen} alt={paso.alt} fill sizes={sizes} className="object-cover saturate-[.9] sepia-[.12]" />;
   return (
     <span className={`absolute inset-0 flex items-center justify-center ${c.degradado} ${c.icono}`} role="img" aria-label={paso.alt}>
       <IconoComo icono={paso.icono} className={tamanoIcono} />
