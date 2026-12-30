@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { rutaProveedor } from "@las3b/shared";
 import type { ResultadoServicio } from "@/lib/busqueda";
 import { avatarClass, getAvatarInfo } from "@/lib/avatar-helper";
 import { fotoGenericaPara } from "@/lib/foto-generica";
@@ -31,7 +32,7 @@ function IconoTelefono() {
 
 export function TarjetaServicio({ s, telefono, origen = "busqueda" }: { s: ResultadoServicio; telefono?: string; origen?: string }) {
   const p = s.proveedor;
-  const perfil = `/${p.slug}`;
+  const perfil = rutaProveedor(p.slug, s.oficio ?? undefined);
   // Misma cascada que el perfil y la tarjeta de proveedor: una sola regla en `getAvatarInfo`
   // (foto de perfil → trabajos → silueta del oficio → iniciales como último recurso).
   const avatar = getAvatarInfo({
@@ -63,6 +64,12 @@ export function TarjetaServicio({ s, telefono, origen = "busqueda" }: { s: Resul
         )}
         <b className="line-clamp-2 font-display text-base leading-tight">{p?.nombre || ""}</b>
       </div>
+
+      {s.serviciosMas ? (
+        <Link href={perfil} className="mt-1 self-start text-[12px] font-semibold leading-tight text-verde-oscuro underline">
+          Ver {s.serviciosMas} {s.serviciosMas === 1 ? "servicio más" : "servicios más"}
+        </Link>
+      ) : null}
 
       <p className="mt-3 self-start rounded-xl border border-borde-suave bg-gris-claro px-3 py-2 text-[14px] text-tinta">
         {s.precioDesde != null ? (

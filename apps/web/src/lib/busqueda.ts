@@ -12,6 +12,7 @@ import { expandirTokens, patronLike, tokensBase } from "@/lib/busqueda-texto";
 import { serviciosDesdeParams } from "@/lib/buscador-params";
 import { distanciaALocalidades, type Punto } from "@/lib/ubicacion";
 import { nivelDePerfil } from "@/lib/nivel";
+import { ordenarProveedoresPorCalidad, ordenarServiciosPorCalidad, prepararListadoServicios, type CalidadProveedor } from "@/lib/listado-calidad";
 import type { NivelPerfil } from "@/lib/demo";
 
 const {
@@ -30,8 +31,8 @@ export { INSIGNIAS_FILTRO, ORDENES, type InsigniaFiltro, type Orden } from "@/li
 import { ORDENES, RESENAS_MINIMAS, TOPES_VISITA, valoresDesdeParams, type ConteosFiltros, type InsigniaFiltro, type Orden } from "@/lib/filtros";
 
 export const POR_PAGINA = 10;
-/** /proveedores: se muestran de a 12 y «Ver más» suma otros 12. */
-export const LOTE_LISTADO = 12;
+/** /proveedores: lote inicial corto de 9 resultados; «Ver más resultados» suma otro lote sin saltos. */
+export const LOTE_LISTADO = 9;
 
 /** Convierte los parámetros de /proveedores (URL) en filtros; lo comparten la página y la API de conteo. */
 export function filtrosDesdeParams(p: URLSearchParams): FiltrosBusqueda {
@@ -88,6 +89,8 @@ export type FiltrosBusqueda = {
   mostrar?: number;
   /** Ubicación exacta del comprador: ordena por cercanía y no filtra por localidad. */
   punto?: Punto;
+  /** Vista por defecto: una tarjeta representativa por proveedor, ordenada por calidad. */
+  agruparPorProveedor?: boolean;
 };
 
 export type ResultadoBusqueda = {
@@ -129,7 +132,9 @@ export type ResultadoServicio = {
   /** null = sin precio publicado («a convenir»). */
   precioDesde: number | null;
   unidad: string;
-  proveedor: { slug: string; nombre: string; nivel: NivelPerfil; fotoPerfil: string | null };
+  /** Cuántos otros servicios del proveedor quedaron agrupados en esta tarjeta (vista por defecto). */
+  serviciosMas?: number;
+  proveedor: { slug: string; nombre: string; nivel: NivelPerfil; fotoPerfil: string | null } & CalidadProveedor;
 };
 
 export type PaginaServicios = {
@@ -200,6 +205,20 @@ const precioMinimo = sql<string | null>`(SELECT MIN(s.precio_desde) FROM servici
 
 /** Precio «desde» más bajo entre los servicios visibles con unidad «visita»: el precio de la visita. */
 const precioVisitaSql = sql<string | null>`(SELECT MIN(s.precio_desde) FROM servicios_proveedor s WHERE s.proveedor_id = "proveedores"."id" AND s.visible AND s.unidad = 'visita' AND s.precio_desde IS NOT NULL)`;
+
+/** Insignia «verificado» vigente: primera señal del ranking por calidad. */
+const verificadoSql = sql<boolean>`EXISTS (SELECT 1 FROM proveedor_insignias pi JOIN insignias i ON i.id = pi.insignia_id WHERE pi.proveedor_id = "proveedores"."id" AND i.clave = 'verificado' AND (pi.vence IS NULL OR pi.vence >= CURRENT_DATE))`;
+
+/** Foto de perfil real o trabajo publicado (no la silueta genérica por oficio). */
+const conFotoRealSql = sql<boolean>`("proveedores"."foto_perfil" IS NOT NULL OR EXISTS (SELECT 1 FROM portafolio_fotos pf WHERE pf.proveedor_id = "proveedores"."id" AND pf.estado = 'visible'))`;
+
+/** Orden SQL previo al ranking en JS: prioriza perfiles verificados, con foto y con tarifa numérica. */
+const ordenCalidadSql: SQL[] = [
+  sql`${verificadoSql} DESC`,
+  sql`${conFotoRealSql} DESC`,
+  sql`${proveedores.promedio} DESC`,
+  sql`${proveedores.totalResenas} DESC`,
+];
 
 const patronDe = (token: string) => patronLike(token); // `%token%`, token ya normalizado
 const matchCampo = (col: SQL, token: string) => sql`${sinTildes(col)} like ${patronDe(token)}`;
@@ -433,6 +452,9 @@ export async function buscarProveedores(f: FiltrosBusqueda): Promise<PaginaResul
   const pagina = Math.max(1, Math.floor(f.pagina ?? 1));
   const limite = f.mostrar ? Math.min(Math.max(1, Math.floor(f.mostrar)), 240) : POR_PAGINA;
   const desde = f.mostrar ? 0 : (pagina - 1) * POR_PAGINA;
+  // En la lista progresiva por defecto se trae un poco más y se ordena por calidad en JS (calidad antes que volumen).
+  const porCalidad = Boolean(f.mostrar) && (f.orden ?? "relevancia") === "relevancia" && !f.punto;
+  const limiteConsulta = porCalidad ? Math.min(240, Math.max(limite * 6, 60)) : limite;
   const { donde, categoria } = await condicionesDe(f);
   const total = await contarProveedores(f);
 
@@ -445,7 +467,7 @@ export async function buscarProveedores(f: FiltrosBusqueda): Promise<PaginaResul
           ? [sql`${precioMinimo} ASC NULLS LAST`, sql`${proveedores.promedio} DESC`]
           : f.orden === "calificacion"
             ? [sql`${proveedores.promedio} DESC`, sql`${proveedores.totalResenas} DESC`]
-            : [sql`${proveedores.promedio} DESC`, sql`${proveedores.totalResenas} DESC`, sql`${proveedores.createdAt} DESC`];
+            : [...ordenCalidadSql, sql`${proveedores.createdAt} DESC`];
 
   const terminosQ = f.q?.trim() ? expandirTokens(f.q.trim()) : [];
   const elegidosOrden = serviciosElegidos(f);
@@ -469,6 +491,8 @@ export async function buscarProveedores(f: FiltrosBusqueda): Promise<PaginaResul
     h24: proveedores.disponible24h,
     fotoPerfil: proveedores.fotoPerfil,
     presentacion: proveedores.presentacion,
+    verificado: verificadoSql,
+    conFotoReal: conFotoRealSql,
   };
   let filas;
   if (f.punto) {
@@ -483,7 +507,7 @@ export async function buscarProveedores(f: FiltrosBusqueda): Promise<PaginaResul
       .from(proveedores)
       .where(donde)
       .orderBy(...orden, sql`${proveedores.createdAt} DESC`)
-      .limit(limite)
+      .limit(limiteConsulta)
       .offset(desde);
   }
 
@@ -560,8 +584,20 @@ export async function buscarProveedores(f: FiltrosBusqueda): Promise<PaginaResul
     f.orden ?? "relevancia",
   );
 
+  const calidadPorSlug = new Map(filas.map((r) => [r.slug, {
+    verificado: Boolean(r.verificado),
+    conFotoReal: Boolean(r.conFotoReal),
+    promedio: Number(r.promedio ?? 0),
+    totalResenas: r.totalResenas,
+    descripcion: (r.presentacion ?? null) as string | null,
+    completitud: r.completitud,
+  }]));
+  const itemsOrdenados = porCalidad
+    ? ordenarProveedoresPorCalidad(itemsConContexto, (i) => calidadPorSlug.get(i.slug)!).slice(0, limite)
+    : itemsConContexto;
+
   return {
-    items: itemsConContexto,
+    items: itemsOrdenados,
     total,
     pagina,
     porPagina: limite,
@@ -592,10 +628,17 @@ export async function buscarServicios(f: FiltrosBusqueda): Promise<PaginaServici
   const pagina = Math.max(1, Math.floor(f.pagina ?? 1));
   const limite = f.mostrar ? Math.min(Math.max(1, Math.floor(f.mostrar)), 240) : POR_PAGINA;
   const desde = f.mostrar ? 0 : (pagina - 1) * POR_PAGINA;
+  const agrupado = Boolean(f.agruparPorProveedor) && (f.orden ?? "relevancia") === "relevancia" && !f.punto;
+  // Para agrupar por proveedor se traen más filas y se elige la mejor tarjeta de cada uno en JS.
+  const limiteConsulta = agrupado ? Math.min(240, Math.max(limite * 10, 90)) : limite;
   const { donde, categoria } = await condicionesDe(f);
   const where = and(eq(serviciosProveedor.visible, true), donde, categoria ? inArray(serviciosProveedor.categoriaId, categoria.ids) : undefined);
 
-  const [c] = await db.select({ total: sql<number>`count(*)::int` }).from(serviciosProveedor).innerJoin(proveedores, eq(proveedores.id, serviciosProveedor.proveedorId)).where(where);
+  const [c] = await db
+    .select({ total: agrupado ? sql<number>`count(distinct ${serviciosProveedor.proveedorId})::int` : sql<number>`count(*)::int` })
+    .from(serviciosProveedor)
+    .innerJoin(proveedores, eq(proveedores.id, serviciosProveedor.proveedorId))
+    .where(where);
   const total = c?.total ?? 0;
 
   // Fallback automático antes de pantalla vacía: no hay servicio con ese match, pero sí categoría/oficio + proveedores/servicios asociados.
@@ -616,7 +659,7 @@ export async function buscarServicios(f: FiltrosBusqueda): Promise<PaginaServici
         ? [sql`${serviciosProveedor.precioDesde} ASC NULLS LAST`, sql`${proveedores.promedio} DESC`]
         : f.orden === "resenas"
           ? [sql`${proveedores.totalResenas} DESC`, sql`${proveedores.promedio} DESC`]
-          : [sql`${proveedores.promedio} DESC`, sql`${proveedores.totalResenas} DESC`, sql`${proveedores.createdAt} DESC`];
+          : [...ordenCalidadSql, sql`${serviciosProveedor.precioDesde} IS NOT NULL DESC`, sql`${proveedores.createdAt} DESC`];
 
   const terminosQServicio = f.q?.trim() ? expandirTokens(f.q.trim()) : [];
   const elegidosServicio = serviciosElegidos(f);
@@ -638,25 +681,48 @@ export async function buscarServicios(f: FiltrosBusqueda): Promise<PaginaServici
       proveedor: proveedores.nombrePublico,
       completitud: proveedores.completitud,
       fotoPerfil: proveedores.fotoPerfil,
+      promedio: proveedores.promedio,
+      totalResenas: proveedores.totalResenas,
+      presentacion: proveedores.presentacion,
+      verificado: verificadoSql,
+      conFotoReal: conFotoRealSql,
     })
     .from(serviciosProveedor)
     .innerJoin(proveedores, eq(proveedores.id, serviciosProveedor.proveedorId))
     .leftJoin(categorias, eq(categorias.id, serviciosProveedor.categoriaId))
     .where(where)
     .orderBy(...orden, serviciosProveedor.orden, serviciosProveedor.id)
-    .limit(limite)
+    .limit(limiteConsulta)
     .offset(desde);
 
+  const mapeados: ResultadoServicio[] = filas.map((r) => ({
+    id: r.id,
+    nombre: r.nombre,
+    descripcion: r.descripcion,
+    oficio: r.oficio,
+    precioDesde: r.precio != null ? Number(r.precio) : null,
+    unidad: r.unidad,
+    proveedor: {
+      slug: r.slug,
+      nombre: r.proveedor,
+      nivel: nivelDePerfil(r.completitud),
+      fotoPerfil: r.fotoPerfil ? urlPublica(r.fotoPerfil) : fotoGenericaPara(r.oficio ? [r.oficio] : []),
+      verificado: Boolean(r.verificado),
+      conFotoReal: Boolean(r.conFotoReal),
+      promedio: Number(r.promedio ?? 0),
+      totalResenas: r.totalResenas,
+      descripcion: (r.presentacion ?? null) as string | null,
+      completitud: r.completitud,
+    },
+  }));
+
+  const contexto = { q: f.q ?? null, categoria: f.categoria ?? null, categoriaNombre: categoria?.nombre ?? null, servicios: elegidosServicio };
+  const items = agrupado
+    ? prepararListadoServicios(mapeados, contexto).slice(0, limite)
+    : (f.orden ?? "relevancia") === "relevancia" ? ordenarServiciosPorCalidad(mapeados, contexto).slice(0, limite) : mapeados;
+
   return {
-    items: filas.map((r) => ({
-      id: r.id,
-      nombre: r.nombre,
-      descripcion: r.descripcion,
-      oficio: r.oficio,
-      precioDesde: r.precio != null ? Number(r.precio) : null,
-      unidad: r.unidad,
-      proveedor: { slug: r.slug, nombre: r.proveedor, nivel: nivelDePerfil(r.completitud), fotoPerfil: r.fotoPerfil ? urlPublica(r.fotoPerfil) : fotoGenericaPara(r.oficio ? [r.oficio] : []) },
-    })),
+    items,
     total,
     pagina,
     porPagina: limite,

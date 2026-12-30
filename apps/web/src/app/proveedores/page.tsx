@@ -1,26 +1,24 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { CIUDADES, LOCALIDADES_BOGOTA, LOCALIDADES_VECINAS, ZONAS_CARTAGENA, rutaPrincipalProveedor, rutaProveedor, type LocalidadSlug } from "@las3b/shared";
+import { CIUDADES, LOCALIDADES_BOGOTA, LOCALIDADES_VECINAS, ZONAS_CARTAGENA, type LocalidadSlug } from "@las3b/shared";
 import { Faq } from "@/components/Faq";
 import { BandaConfianza } from "@/components/BandaConfianza";
 import { AvisoWhatsApp } from "@/components/AvisoWhatsApp";
 import { HojaFiltros, PanelFiltros } from "@/components/PanelFiltros";
 import { TODAS_LAS_SUBCATEGORIAS } from "@las3b/shared";
 import { SelectorOrden } from "@/components/SelectorOrden";
-import { TarjetaResultado } from "@/components/TarjetaResultado";
-import { TarjetaServicio } from "@/components/TarjetaServicio";
-import { BannerProveedores } from "@/components/BannerProveedores";
+import { ListadoResultados } from "@/components/ListadoResultados";
 import { cookies } from "next/headers";
 import { contieneServicioProhibido } from "@las3b/shared";
-import { LOTE_LISTADO, buscarProveedores, buscarServicios, categoriaDeTexto, contarProveedores, contarServicios, conteosDeFiltros, filtrosDesdeParams, type PaginaResultados, type PaginaServicios } from "@/lib/busqueda";
-import { TOTAL_DEMO, modoDemo, proveedoresDemo, serviciosDemo, telefonosDemo } from "@/lib/demo-listado";
+import { LOTE_LISTADO, categoriaDeTexto, contarProveedores, contarServicios, conteosDeFiltros, filtrosDesdeParams } from "@/lib/busqueda";
+import { listadoDemoProveedores, listadoDemoServicios, modoDemo } from "@/lib/demo-listado";
+import { fichasResultados, type LoteListado } from "@/lib/listado-fichas";
+import type { FiltrosUrl } from "@/lib/listado-filtros";
 import { COOKIE_SOLICITUD, obtenerSolicitud } from "@/lib/solicitudes";
 import { ETIQUETA_INSIGNIA, ORDENES, VISTA_PROVEEDORES, VISTA_SERVICIOS, aplicaNinos, etiquetaTope, paramsDesdeValores, valoresDesdeParams, type ConteosFiltros, type Orden } from "@/lib/filtros";
 import { FAQ_BUSCAR } from "@/lib/faqs";
 import { JsonLd } from "@/components/JsonLd";
 import { jsonLdLista, jsonLdMigas, meta } from "@/lib/seo";
-import { telefonosPorSlugs } from "@/lib/telefonos";
-import { intercalarPromocion } from "@/lib/promocion-listado";
 import { BuscadorProveedores } from "@/components/BuscadorProveedores";
 import { limpiarServicios } from "@/lib/buscador-params";
 
@@ -77,7 +75,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
   const params = new URLSearchParams();
   for (const [k, val] of Object.entries(sp)) for (const x of varios(val)) params.append(k, x);
   const { insignias, cal, visita, hoy, h24, tambien } = valoresDesdeParams(params);
-  // De a 12; «Ver más» suma otros 12 (?mostrar=24, 36…).
+  // Lote inicial corto (9); ?mostrar=N conserva el respaldo sin JS y los enlaces antiguos.
   const mostrar = Math.min(240, Math.max(LOTE_LISTADO, Math.ceil((Number(uno(sp.mostrar)) || LOTE_LISTADO) / LOTE_LISTADO) * LOTE_LISTADO));
   // Solo en desarrollo: ?demo=1 muestra tarjetas de muestra (no toca la base). En producción nunca.
   const enDesarrollo = process.env.NODE_ENV !== "production";
@@ -93,40 +91,56 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
   // Con ubicación exacta se ordena por cercanía al proveedor: siempre la vista por proveedores.
   const porServicios = uno(sp.ubic) !== "exacta" && uno(sp.vista) !== "proveedores";
 
-  // Si la base no responde (p. ej. en local sin el túnel) la página se muestra vacía en vez de caerse.
+  // Contrato serializable que comparten el SSR y la acción de «Ver más resultados».
+  const filtrosUrl: FiltrosUrl = {
+    q,
+    localidad,
+    categoria,
+    orden,
+    servicios,
+    insignias,
+    cal,
+    visita,
+    hoy,
+    h24,
+    tambien,
+    vista: porServicios ? "servicios" : "proveedores",
+    ubic: exacta ? "exacta" : undefined,
+    solicitud: enviada || undefined,
+    demo: demo || undefined,
+  };
+
+  // Las tarjetas (con teléfonos resueltos en servidor), el total y el JSON-LD salen de un solo helper,
+  // idéntico al que usa la acción de cargar más. Si la base no responde, la página muestra el aviso vacío.
   let sinBase = false;
-  const [resultado, conteos] = await (demo
-    ? Promise.resolve([
-        porServicios
-          ? ({ items: serviciosDemo(mostrar), total: TOTAL_DEMO, pagina: 1, porPagina: mostrar, categoriaNombre: null } as PaginaServicios)
-          : ({ items: proveedoresDemo(mostrar), total: TOTAL_DEMO, pagina: 1, porPagina: mostrar, categoriaNombre: null } as PaginaResultados),
-        CONTEOS_VACIOS,
-      ] as const)
-    : Promise.all([
-        porServicios ? buscarServicios({ ...filtrosDesdeParams(params), mostrar }) : buscarProveedores({ ...filtrosDesdeParams(params), mostrar, punto }),
-        conteosDeFiltros(filtrosDesdeParams(params)),
-      ])
-  ).catch((e) => {
+  let lote: LoteListado = { fichas: [], cantidad: 0, total: 0, categoriaNombre: null, relacionadoCon: null, elementos: [] };
+  let conteos: ConteosFiltros = CONTEOS_VACIOS;
+  try {
+    [lote, conteos] = await Promise.all([
+      fichasResultados(filtrosUrl, mostrar, 0),
+      demo ? Promise.resolve(CONTEOS_VACIOS) : conteosDeFiltros(filtrosDesdeParams(params)).catch(() => CONTEOS_VACIOS),
+    ]);
+  } catch (e) {
     // Aviso corto (no console.error): en desarrollo Next lo convertiría en una pantalla de error.
     console.warn("[proveedores] sin base de datos:", (e as { cause?: { code?: string } }).cause?.code ?? (e instanceof Error ? e.message.slice(0, 80) : e));
     sinBase = true;
-    const vacio: PaginaResultados = { items: [], total: 0, pagina: 1, porPagina: LOTE_LISTADO, categoriaNombre: null };
-    return [vacio, CONTEOS_VACIOS] as const;
-  });
+  }
+
   // Conteos de las dos vistas para la navegación directa «Servicios · n» / «Proveedores · m».
-  // La vista activa reusa el total ya calculado; la otra se cuenta sin traer filas.
+  // La vista activa reusa el total del lote; la otra se cuenta sin traer filas. En demo se calcula con el mismo filtro.
   let conteoServicios = 0;
   let conteoProveedores = 0;
   if (demo) {
-    conteoServicios = TOTAL_DEMO;
-    conteoProveedores = TOTAL_DEMO;
+    const filtroDemo = { q, categoria, servicios, orden };
+    conteoServicios = listadoDemoServicios(filtroDemo, 240).total;
+    conteoProveedores = listadoDemoProveedores(filtroDemo, 240).total;
   } else if (!sinBase) {
     const filtros = filtrosDesdeParams(params);
     if (porServicios) {
-      conteoServicios = resultado.total;
+      conteoServicios = lote.total;
       conteoProveedores = await contarProveedores(filtros).catch(() => 0);
     } else {
-      conteoProveedores = resultado.total;
+      conteoProveedores = lote.total;
       conteoServicios = await contarServicios(filtros).catch(() => 0);
     }
   }
@@ -135,16 +149,9 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
 
   const nombreLocalidad = localidad === "bogota" || localidad === "cartagena" ? CIUDADES[localidad].todo : [...LOCALIDADES_BOGOTA, ...ZONAS_CARTAGENA].find((l) => l.slug === localidad)?.nombre;
   const lugar = nombreLocalidad ? ` en ${nombreLocalidad}` : exacta ? " cerca de ti" : "";
-  const tema = resultado.categoriaNombre ?? (q ? `«${q}»` : servicios.length > 0 ? servicios.join(", ") : null);
+  const tema = lote.categoriaNombre ?? (q ? `«${q}»` : servicios.length > 0 ? servicios.join(", ") : null);
   const palabra = porServicios ? "Servicios" : "Proveedores";
   const titulo = tema ? `${tema}${lugar}` : nombreLocalidad ? `${palabra} en ${nombreLocalidad}` : palabra;
-  const hayMas = resultado.items.length < resultado.total;
-  // Teléfonos públicos para el botón «Llamar»; nunca pasan por la API ni entran en el JSON-LD.
-  // En la vista de muestra se usa un número ficticio para que el botón también se pruebe.
-  const slugs = porServicios
-    ? (resultado as PaginaServicios).items.map((s) => s.proveedor.slug)
-    : (resultado as PaginaResultados).items.map((r) => r.slug);
-  const telefonos = demo ? telefonosDemo(slugs) : await telefonosPorSlugs(slugs).catch((): Record<string, string> => ({}));
 
   /** URL de /proveedores con los parámetros actuales y los cambios indicados (null = quitar). */
   const href = (cambios: Record<string, string | string[] | null>) => {
@@ -166,7 +173,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
   const activos: { texto: string; quitar: string }[] = [
     // No se renderiza chip del término de búsqueda `q`: ya está en el input y en el H1. Solo filtros secundarios.
     ...(nombreLocalidad && !exacta ? [{ texto: `📍 ${nombreLocalidad}`, quitar: href({ localidad: null, tambien: null, mostrar: null }) }] : []),
-    ...(categoria ? [{ texto: resultado.categoriaNombre ?? TODAS_LAS_SUBCATEGORIAS.find((x) => x.sub.slug === categoria)?.sub.nombre ?? categoria, quitar: href({ categoria: null, mostrar: null }) }] : []),
+    ...(categoria ? [{ texto: lote.categoriaNombre ?? TODAS_LAS_SUBCATEGORIAS.find((x) => x.sub.slug === categoria)?.sub.nombre ?? categoria, quitar: href({ categoria: null, mostrar: null }) }] : []),
     ...insignias.map((i) => ({ texto: ETIQUETA_INSIGNIA[i], quitar: href({ insignia: insignias.filter((x) => x !== i), mostrar: null }) })),
     ...(cal !== "0" ? [{ texto: `★ ${cal.replace(".", ",")}+`, quitar: href({ cal: null, mostrar: null }) }] : []),
     ...(visita ? [{ texto: visita === "convenir" ? "Visita a convenir" : `Visita ${etiquetaTope(Number(visita)).toLowerCase()}`, quitar: href({ visita: null, mostrar: null }) }] : []),
@@ -205,9 +212,9 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
   const paramsSelector = paramsDesdeValores(inicial, base).toString();
 
   // Sin resultados: ¿el texto corresponde a un oficio del catálogo? Si menciona un servicio no permitido no se ofrece el aviso.
-  const sinResultados = resultado.items.length === 0;
+  const sinResultados = lote.cantidad === 0;
   const prohibido = Boolean(q) && contieneServicioProhibido(q!);
-  const oficio = sinResultados && !prohibido ? (resultado.categoriaNombre ?? (q && !sinBase ? (await categoriaDeTexto(q))?.nombre : null) ?? null) : null;
+  const oficio = sinResultados && !prohibido ? (lote.categoriaNombre ?? (q && !sinBase ? (await categoriaDeTexto(q))?.nombre : null) ?? null) : null;
   const textoAviso = oficio ?? q ?? "";
   // Sin búsqueda ni filtros: se muestran los beneficios y el título del buscador.
   const listaCompleta = !["q", "localidad", "categoria", "servicio", "ubic", "solicitud", "orden", "cal", "visita", "hoy", "h24", "insignia", "tambien"].some((k) => sp[k] !== undefined);
