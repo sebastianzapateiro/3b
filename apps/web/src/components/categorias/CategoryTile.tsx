@@ -25,11 +25,11 @@ export function CategoryTile({ tile, prioridad = false, carrusel = false }: { ti
   const oscuro = !foto && tema.textoSinFoto === "tinta";
   // En el carrusel del Home todos miden lo mismo y el contenedor da el ancho; en /categorias/… usan el grid de 12 columnas.
   const columnas = carrusel ? "snap-start" : disposicion.fila === 3 ? COLUMNAS_FILA3 : (COLUMNAS[disposicion.columnas] ?? COLUMNAS[3]);
-  const alto = carrusel ? "h-[142px] sm:h-[210px]" : disposicion.fila === 1 ? "h-[200px] min-[600px]:h-[300px] min-[900px]:h-[330px]" : "h-[200px] min-[600px]:h-[300px]";
+  const alto = carrusel ? "h-[128px] sm:h-[210px]" : disposicion.fila === 1 ? "h-[200px] min-[600px]:h-[300px] min-[900px]:h-[330px]" : "h-[200px] min-[600px]:h-[300px]";
 
   return (
     <article
-      className={`group relative isolate flex ${alto} ${columnas} flex-col justify-end overflow-hidden rounded-[18px] p-3.5 transition-transform duration-200 hover:-translate-y-0.5 focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-tinta motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:rounded-[26px] sm:p-[22px] ${oscuro ? "text-tinta" : "text-white"}`}
+      className={`group relative isolate flex ${alto} ${columnas} flex-col justify-end overflow-hidden rounded-[18px] p-3 transition-transform duration-200 hover:-translate-y-0.5 focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-tinta motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:rounded-[26px] sm:p-[22px] ${oscuro ? "text-tinta" : "text-white"}`}
       style={foto ? undefined : { backgroundImage: `linear-gradient(135deg, ${tema.desde}, ${tema.hasta})` }}
     >
       <Link href={tile.href} aria-label={etiquetaAccesible(tile)} className="absolute inset-0 z-0" />
@@ -40,11 +40,11 @@ export function CategoryTile({ tile, prioridad = false, carrusel = false }: { ti
       )}
       {!oscuro && <span aria-hidden="true" className="absolute inset-0 -z-10" style={{ backgroundImage: velo }} />}
 
-      <span className="pointer-events-none relative z-10 flex flex-col gap-1 sm:gap-1.5">
+      <span className="pointer-events-none relative z-10 flex flex-col gap-0.5 sm:gap-1.5">
         {tile.etiqueta && <span className="hidden text-xs font-bold uppercase tracking-[.14em] opacity-90 sm:block">{tile.etiqueta}</span>}
-        <b className={`font-display font-extrabold leading-[1.05] ${grande ? "text-[28px]" : "text-[17px] sm:text-[23px]"}`}>{tile.nombre}</b>
-        {/* Dos líneas también en móvil: así el tercer oficio del tile (p. ej. Mensajería) no queda oculto. */}
-        <span className="line-clamp-2 text-[11px] opacity-90 sm:text-[13px]">
+        <b className={`font-display font-extrabold leading-[1.05] ${grande ? "text-[28px]" : "text-[16px] sm:text-[23px]"}`}>{tile.nombre}</b>
+        {/* Sin recorte con «...»: los oficios se acomodan completos en las líneas que necesiten. */}
+        <span className="text-[10px] leading-[1.25] opacity-90 sm:text-[13px]">
           {tile.oficios.map((oficio, i) => (
             <Fragment key={oficio.slug}>
               {i > 0 && <span aria-hidden="true"> · </span>}
@@ -54,9 +54,8 @@ export function CategoryTile({ tile, prioridad = false, carrusel = false }: { ti
             </Fragment>
           ))}
         </span>
-        <span className="mt-1 flex items-center justify-between gap-2 sm:mt-2">
-          <span className="text-[11px] font-bold sm:text-[13px]">{tile.total} oficios</span>
-          <span className="hidden rounded-full bg-white px-3.5 py-1.5 text-[13px] font-bold sm:inline-flex" style={{ color: tema.pildora }}>Ver todo</span>
+        <span className="hidden justify-end sm:mt-2 sm:flex">
+          <span className="rounded-full bg-white px-3.5 py-1.5 text-[13px] font-bold" style={{ color: tema.pildora }}>Ver todo</span>
         </span>
       </span>
     </article>

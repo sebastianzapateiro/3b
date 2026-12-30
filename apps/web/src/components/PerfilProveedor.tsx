@@ -74,11 +74,11 @@ function BotonLlamar({ href, clase }: { href: string | null; clase: string }) {
   );
 }
 
-function Verificacion({ ok, texto }: { ok: boolean; texto: string }) {
+function Verificacion({ texto }: { texto: string }) {
   return (
-    <li className={`flex items-center gap-2.5 ${ok ? "" : "text-gris"}`}>
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={ok ? "#0F6B5C" : "#8C9592"} strokeWidth={ok ? 2.5 : 2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        {ok ? <path d="M20 6 9 17l-5-5" /> : <circle cx="12" cy="12" r="8" />}
+    <li className="flex items-center gap-2.5">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0F6B5C" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M20 6 9 17l-5-5" />
       </svg>
       {texto}
     </li>
@@ -292,10 +292,10 @@ export function PerfilProveedor({ proveedor: p }: { proveedor: PortafolioComplet
           <div className={`${tarjeta} flex flex-col gap-3 p-5`}>
             <b className="text-base">Verificaciones</b>
             <ul className="flex flex-col gap-2 text-[15px]">
-              <Verificacion ok texto="Documento de identidad revisado" />
-              <Verificacion ok texto="WhatsApp confirmado" />
-              <Verificacion ok={tiene("formalizado")} texto={tiene("formalizado") ? "RUT vigente" : "RUT (sin cargar)"} />
-              <Verificacion ok={tiene("certificado")} texto={tiene("certificado") ? "Certificado de oficio" : "Certificado de oficio (sin cargar)"} />
+              <Verificacion texto="Documento de identidad revisado" />
+              <Verificacion texto="WhatsApp confirmado" />
+              {tiene("formalizado") && <Verificacion texto="RUT vigente" />}
+              {tiene("certificado") && <Verificacion texto="Certificado de oficio" />}
             </ul>
             <span className="text-[13px] leading-[1.45] text-gris">En LasTresB desde {desde}</span>
           </div>
