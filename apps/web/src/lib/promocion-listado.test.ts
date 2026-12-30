@@ -29,4 +29,15 @@ describe("promoción del listado de proveedores", () => {
     expect(salida).toHaveLength(CADA_PROMOCION + 2);
     expect(salida.at(-1)).toBe(`ficha-${CADA_PROMOCION}`);
   });
+
+  it("en un lote sucesivo cuenta desde la posición global y conserva el ritmo de cada 9", () => {
+    // Segundo lote: ya van 9 globales; las siguientes 9 fichas (10..18) llevan promo tras la 18.
+    const lote = Array.from({ length: CADA_PROMOCION }, (_, i) => `ficha-${9 + i}`);
+    const salida = intercalarPromocion(lote, promo, CADA_PROMOCION, 9);
+    expect(salida).toHaveLength(CADA_PROMOCION + 1);
+    expect(salida[9]).toBe("promo-17");
+    // Un lote corto en medio no inserta si no cruza un múltiplo de 9.
+    const corto = intercalarPromocion(["a", "b"], promo, CADA_PROMOCION, 2);
+    expect(corto).toEqual(["a", "b"]);
+  });
 });

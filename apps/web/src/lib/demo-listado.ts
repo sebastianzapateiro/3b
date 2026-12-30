@@ -108,7 +108,7 @@ function contextoDe(f: FiltroDemo): ContextoCard {
   return f.contexto ?? { q: f.q ?? null, categoria: f.categoria ?? null, categoriaNombre: f.categoriaNombre ?? null, servicios: f.servicios ?? [] };
 }
 
-function nombresCategoria(categoria?: string): string[] {
+function nombresCategoria(categoria?: string | null): string[] {
   if (!categoria) return [];
   return categoria.split(",").map((s) => subcategoriaPorSlug(s.trim())?.sub.nombre ?? s.trim().replace(/-/g, " ")).filter(Boolean);
 }

@@ -221,29 +221,13 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
   // Un solo h1 siempre visible: cambia con la búsqueda/categoría/zona y vuelve al título base sin contexto.
   const tituloEncabezado = !listaCompleta && (tema || nombreLocalidad || exacta) ? titulo : "Encuentra el servicio que necesitas";
 
-  // Banner rotativo cada 9 fichas (CU-30), solo en la vista general: con búsqueda o filtros se oculta
-  // para dejar los resultados limpios. Solo aparece cuando hay al menos 9 resultados.
-  const fichas = porServicios
-    ? (resultado as PaginaServicios).items.map((s) => <TarjetaServicio key={s.id} s={s} telefono={telefonos[s.proveedor.slug]} origen="listado" />)
-    : (resultado as PaginaResultados).items.map((r) => (
-        <TarjetaResultado key={r.slug} r={r} telefono={telefonos[r.slug]} origen="listado" contexto={{ q: q ?? null, categoria: categoria ?? null, categoriaNombre: resultado.categoriaNombre ?? null, servicios }} />
-      ));
-  const conPromocion = listaCompleta ? intercalarPromocion(fichas, (i) => <BannerProveedores key={`banner-${i}`} />) : fichas;
-
   return (
     <>
       {/* Datos estructurados solo en la lista completa (las búsquedas con parámetros no se indexan). */}
-      {Object.keys(sp).length === 0 && resultado.items.length > 0 && (
+      {Object.keys(sp).length === 0 && lote.elementos.length > 0 && (
         <>
           <JsonLd datos={jsonLdMigas([{ nombre: "Inicio", ruta: "/" }, { nombre: "Proveedores", ruta: "/proveedores" }])} />
-          <JsonLd
-            datos={jsonLdLista(
-              "Proveedores y servicios en Bogotá",
-              porServicios
-                ? (resultado as PaginaServicios).items.map((s) => ({ nombre: `${s.nombre} · ${s.proveedor.nombre}`, ruta: rutaProveedor(s.proveedor.slug, s.oficio ?? undefined) }))
-                : (resultado as PaginaResultados).items.map((r) => ({ nombre: r.nombre, ruta: rutaPrincipalProveedor(r.slug, r.servicios, r.oficioPrincipal) })),
-            )}
-          />
+          <JsonLd datos={jsonLdLista("Proveedores y servicios en Bogotá", lote.elementos)} />
         </>
       )}
       {/* Solo en la lista completa: con búsqueda o filtros la persona ya sabe qué hace el sitio. */}
@@ -297,8 +281,8 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
               Solo en desarrollo: {demo ? "estás viendo tarjetas de muestra. " : "datos reales. "}
             </p>
           )}
-          {porServicios && resultado.items.length > 0 && (resultado as PaginaServicios).relacionadoCon && (
-            <p className="rounded-xl bg-verde-claro px-3.5 py-2.5 text-sm font-semibold text-verde-oscuro">Mostrando resultados relacionados con {(resultado as PaginaServicios).relacionadoCon}</p>
+          {porServicios && lote.cantidad > 0 && lote.relacionadoCon && (
+            <p className="rounded-xl bg-verde-claro px-3.5 py-2.5 text-sm font-semibold text-verde-oscuro">Mostrando resultados relacionados con {lote.relacionadoCon}</p>
           )}
 
           {activos.length > 0 && (
@@ -327,22 +311,21 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
             </div>
           </div>
 
-          {resultado.items.length > 0 ? (
-            <section aria-label="Resultados" className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
-              {conPromocion}
-            </section>
+          {lote.cantidad > 0 ? (
+            // La key re-crea el estado de lotes al navegar con filtros/orden/vista distintos;
+            // al pulsar «Ver más» no cambia la URL y el estado interno se conserva y anexa.
+            <ListadoResultados
+              key={params.toString()}
+              filtros={filtrosUrl}
+              inicial={lote.fichas}
+              cantidadInicial={lote.cantidad}
+              totalInicial={lote.total}
+              lote={LOTE_LISTADO}
+              etiquetaBoton={porServicios ? "Ver más servicios" : "Ver más proveedores"}
+            />
           ) : null}
 
-          {hayMas && (
-            <div className="flex flex-col items-center gap-1 pt-2">
-              <Link href={href({ mostrar: String(mostrar + LOTE_LISTADO) })} scroll={false} className="flex h-12 items-center rounded-[14px] border-[1.5px] border-tinta px-6 text-[15px] font-semibold text-tinta hover:bg-tinta hover:text-white">
-                {porServicios ? "Ver más servicios" : "Ver más proveedores"}
-              </Link>
-              <span className="text-[13px] text-gris">Mostrando {resultado.items.length} de {resultado.total}</span>
-            </div>
-          )}
-
-          {exacta && resultado.items.length > 0 && !punto && (
+          {exacta && lote.cantidad > 0 && !punto && (
             <p className="rounded-xl bg-piedra px-3.5 py-3 text-sm text-tinta-2">No pudimos medir tu ubicación, así que los ordenamos por calificación. Igual compartimos tu dirección con el proveedor que contactes.</p>
           )}
 

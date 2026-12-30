@@ -22,10 +22,9 @@ import type { ContextoCard } from "@/lib/contexto-proveedores";
 import { listadoDemoProveedores, listadoDemoServicios, telefonosDemo } from "@/lib/demo-listado";
 import { COOKIE_SOLICITUD, obtenerSolicitud } from "@/lib/solicitudes";
 import { telefonosPorSlugs } from "@/lib/telefonos";
-import { CADA_PROMOCION } from "@/lib/promocion-listado";
+import { CADA_PROMOCION, intercalarPromocion } from "@/lib/promocion-listado";
 import { listaCompletaDe, paramsDeFiltros, type FiltrosUrl } from "@/lib/listado-filtros";
 
-export { paramsDeFiltros, listaCompletaDe };
 export type { FiltrosUrl };
 
 export type ElementoLista = { nombre: string; ruta: string };
@@ -41,6 +40,9 @@ export type LoteListado = {
   /** URLs públicas del lote para el JSON-LD ItemList (sin teléfonos ni datos privados). */
   elementos: ElementoLista[];
 };
+
+/** Respuesta de la acción de «Ver más»: un lote o un error para que el cliente ofrezca reintentar. */
+export type ResultadoMas = LoteListado | { error: true };
 
 const LOTE_VACIO: LoteListado = {
   fichas: [],
@@ -159,13 +161,11 @@ function fichasDemo(
  */
 function conPromocion(base: LoteListado, tarjetas: ReactNode[], desde: number, listaCompleta: boolean): LoteListado {
   if (!listaCompleta) return { ...base, fichas: tarjetas, cantidad: tarjetas.length };
-  const fichas: ReactNode[] = [];
-  for (let i = 0; i < tarjetas.length; i++) {
-    fichas.push(tarjetas[i]!);
-    const numeroGlobal = desde + i + 1;
-    if (numeroGlobal % CADA_PROMOCION === 0) {
-      fichas.push(<BannerProveedores key={`banner-${numeroGlobal}`} />);
-    }
-  }
+  const fichas = intercalarPromocion(
+    tarjetas,
+    (indiceGlobal) => <BannerProveedores key={`banner-${indiceGlobal + 1}`} />,
+    CADA_PROMOCION,
+    desde,
+  );
   return { ...base, fichas, cantidad: tarjetas.length };
 }
